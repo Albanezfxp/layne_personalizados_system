@@ -1,0 +1,64 @@
+.grupo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.opcao {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+}
+
+label.opcao {
+  cursor: pointer;
+}
+
+.input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.ponto {
+  inline-size: 22px;
+  block-size: 22px;
+  border-radius: 50%;
+  background: var(--cor-swatch);
+  box-shadow: inset 0 0 0 1px var(--cor-contorno);
+  transition: box-shadow var(--dur-rapida) var(--ease-padrao);
+}
+
+/* Transparente: metade papel, metade tom do material */
+.translucida {
+  background: linear-gradient(135deg, var(--papel) 50%, var(--cor-swatch) 50%);
+}
+
+.input:checked + .ponto {
+  box-shadow:
+    inset 0 0 0 1px var(--cor-contorno),
+    0 0 0 2px var(--anel-fundo, var(--cor-fundo)),
+    0 0 0 3.5px var(--cor-texto);
+}
+
+.input:focus-visible + .ponto {
+  outline: 3px solid var(--cor-foco);
+  outline-offset: 4px;
+}
+
+.pequeno .opcao {
+  inline-size: 20px;
+  block-size: 20px;
+}
+
+.pequeno .ponto {
+  inline-size: 14px;
+  block-size: 14px;
+}

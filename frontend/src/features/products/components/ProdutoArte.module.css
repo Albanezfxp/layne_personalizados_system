@@ -1,0 +1,26 @@
+.arte {
+  height: auto;
+  color: var(--cor-texto);
+  overflow: visible;
+}
+
+/* A estampa "pinga" quando a cor da tinta muda */
+.estampa {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pingar var(--dur-pingo) var(--ease-padrao);
+}
+
+@keyframes pingar {
+  0% {
+    opacity: 0;
+    transform: scale(0.82);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+  100% {
+    transform: scale(1);
+  }
+}

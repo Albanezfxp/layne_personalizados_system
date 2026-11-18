@@ -1,0 +1,19 @@
+.vazio {
+  display: grid;
+  justify-items: start;
+  gap: var(--esp-3);
+  padding: var(--esp-8) var(--esp-6);
+  border: 1px dashed var(--cor-borda-campo);
+  border-radius: var(--raio-md);
+}
+
+.titulo {
+  font-family: var(--fonte-titulo);
+  font-size: var(--texto-title);
+  font-weight: 700;
+}
+
+.dica {
+  max-width: 48ch;
+  color: var(--cor-texto-apoio);
+}

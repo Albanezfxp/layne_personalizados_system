@@ -1,0 +1,417 @@
+// Schema do e-commerce de personalizados (Layne).
+// RASCUNHO para revisão: nenhuma migration foi criada nem rodada.
+// Prisma ainda não está instalado no backend. Se for usar Prisma 7+, o `url` sai
+// daqui e vai para prisma.config.ts, e o generator passa a ser "prisma-client".
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ───────────────────────────── Enums ─────────────────────────────
+
+enum OrderStatus {
+  RECEBIDO
+  AGUARDANDO_APROVACAO
+  EM_PRODUCAO
+  PRONTO
+  ENTREGUE
+}
+
+enum PaymentStatus {
+  PENDENTE
+  PAGO
+  FALHOU
+  EXPIRADO
+  REEMBOLSADO
+}
+
+enum PaymentMethod {
+  PIX
+  CREDITO
+  DEBITO
+  Á_VISTA
+}
+
+enum DeliveryType {
+  RETIRADA
+  ENTREGA
+}
+
+enum CustomizationMode {
+  EDITOR_2D // cliente monta/posiciona a arte no editor
+  UPLOAD_SIMPLES // cliente envia a arte + preferências de posicionamento em texto
+}
+
+enum ArtFileType {
+  ORIGINAL // imagem enviada pelo cliente
+  PREVIEW // visualização aplicada na foto do produto
+  FINAL_HD // imagem em alta resolução que vai para produção
+}
+
+enum ArtApprovalStatus {
+  PENDENTE
+  APROVADA
+  AJUSTE_SOLICITADO
+}
+
+enum NotificationChannel {
+  EMAIL
+}
+
+enum NotificationType {
+  PEDIDO_CONFIRMADO
+  STATUS_ALTERADO
+  ARTE_PARA_APROVAR
+}
+
+enum NotificationStatus {
+  PENDENTE
+  ENVIADO
+  FALHOU
+}
+
+enum ImportStatus {
+  PROCESSANDO
+  CONCLUIDO
+  CONCLUIDO_COM_ERROS
+  FALHOU
+}
+
+// ───────────────────────────── Catálogo ─────────────────────────────
+
+model Category {
+  id       String     @id @default(uuid())
+  name     String
+  slug     String     @unique
+  order    Int        @default(0)
+  parentId String?
+  parent   Category?  @relation("CategoryTree", fields: [parentId], references: [id])
+  children Category[] @relation("CategoryTree")
+  products Product[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Product {
+  id             String  @id @default(uuid())
+  name           String
+  slug           String  @unique
+  description    String?
+  basePrice      Decimal @db.Decimal(10, 2)
+  active         Boolean @default(true)
+  isCustomizable Boolean @default(true)
+
+  // Chave da linha na planilha da Layne, usada pelo importador para fazer upsert.
+  // Opcional: se a planilha não tiver código, o importador casa por nome.
+  externalCode String? @unique
+
+  categoryId String
+  category   Category @relation(fields: [categoryId], references: [id])
+
+  // Todo produto tem ao menos 1 variante (a "padrão" quando não há cor/tamanho),
+  // porque o estoque fica sempre na variante.
+  variants        ProductVariant[]
+  images          ProductImage[]
+  designTemplates DesignTemplate[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([categoryId])
+  @@index([active])
+}
+
+model ProductVariant {
+  id         String   @id @default(uuid())
+  productId  String
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  color      String?
+  size       String?
+  price      Decimal? @db.Decimal(10, 2) // null = usa Product.basePrice
+  stock      Int      @default(0)
+  active     Boolean  @default(true)
+  orderItems OrderItem[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([productId, color, size])
+  @@index([productId])
+}
+
+model ProductImage {
+  id        String  @id @default(uuid())
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  url       String
+  alt       String?
+  order     Int     @default(0)
+
+  @@index([productId])
+}
+
+// Template do editor 2D: foto do produto + área exata de impressão.
+model DesignTemplate {
+  id        String  @id @default(uuid())
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  name      String // ex.: "Frente", "Verso"
+
+  baseImageUrl String
+  // Área de impressão sobre a imagem base (em px do template)
+  printX      Int
+  printY      Int
+  printWidth  Int
+  printHeight Int
+  // Tamanho físico da área (para validar resolução e gerar a arte final)
+  printWidthMm  Int
+  printHeightMm Int
+  minDpi        Int @default(150)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([productId])
+}
+
+model ImportJob {
+  id          String       @id @default(uuid())
+  fileName    String
+  status      ImportStatus @default(PROCESSANDO)
+  totalRows   Int          @default(0)
+  successRows Int          @default(0)
+  errorRows   Int          @default(0)
+  // [{ "row": 14, "message": "preço inválido" }, ...]
+  errors      Json?
+  createdAt   DateTime     @default(now())
+  finishedAt  DateTime?
+}
+
+// ───────────────────────────── Cliente e pedido ─────────────────────────────
+
+// Cadastro leve, sem senha. Reaproveitado por e-mail no checkout.
+model Customer {
+  id       String  @id @default(uuid())
+  name     String
+  email    String  @unique
+  whatsapp String
+  orders   Order[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([whatsapp])
+}
+
+model Order {
+  id String @id @default(uuid())
+
+  // Número amigável (#1042). Formatar na aplicação (ex.: "LAY-1042").
+  number Int @unique @default(autoincrement())
+
+  // Token não adivinhável usado no link de acompanhamento.
+  trackingToken String @unique @default(uuid())
+
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id])
+
+  status        OrderStatus   @default(RECEBIDO)
+  paymentStatus PaymentStatus @default(PENDENTE)
+
+  subtotal    Decimal @db.Decimal(10, 2)
+  shippingFee Decimal @default(0) @db.Decimal(10, 2)
+  total       Decimal @db.Decimal(10, 2)
+
+  deliveryType   DeliveryType
+  shippingZoneId String?
+  shippingZone   ShippingZone? @relation(fields: [shippingZoneId], references: [id])
+
+  // Endereço "embutido" (snapshot). Nulo quando for RETIRADA.
+  addressZip          String?
+  addressStreet       String?
+  addressNumber       String?
+  addressComplement   String?
+  addressNeighborhood String?
+  addressCity         String?
+  addressState        String?
+
+  notes String? // observações gerais do pedido
+
+  items         OrderItem[]
+  payments      Payment[]
+  statusHistory OrderStatusHistory[]
+  notifications Notification[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([customerId])
+  @@index([status, paymentStatus])
+  @@index([createdAt])
+}
+
+model OrderItem {
+  id      String @id @default(uuid())
+  orderId String
+  order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  // Referência viva (pode virar null se o produto for apagado)...
+  variantId String?
+  variant   ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+
+  // ...e snapshots do momento da compra.
+  productName String
+  variantName String? // ex.: "Branca / 325ml"
+  unitPrice   Decimal @db.Decimal(10, 2)
+  quantity    Int
+  totalPrice  Decimal @db.Decimal(10, 2)
+
+  customization ItemCustomization?
+
+  @@index([orderId])
+  @@index([variantId])
+}
+
+model ItemCustomization {
+  id          String    @id @default(uuid())
+  orderItemId String    @unique
+  orderItem   OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+
+  mode CustomizationMode
+
+  text             String?
+  notes            String? // observações do cliente
+  positioningNotes String? // preferências de posicionamento (modo UPLOAD_SIMPLES)
+
+  // O cliente decide se quer aprovar a arte antes da produção.
+  wantsArtApproval Boolean @default(false)
+
+  // Estado do canvas (Fabric.js/Konva). Só no modo EDITOR_2D.
+  designJson Json?
+
+  files     ArtFile[]
+  approvals ArtApproval[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model ArtFile {
+  id              String            @id @default(uuid())
+  customizationId String
+  customization   ItemCustomization @relation(fields: [customizationId], references: [id], onDelete: Cascade)
+
+  type        ArtFileType
+  storagePath String // caminho no storage (VPS ou R2), nunca o binário
+  mimeType    String
+  sizeBytes   Int
+  width       Int?
+  height      Int?
+
+  createdAt DateTime @default(now())
+
+  @@index([customizationId])
+}
+
+// Uma linha por rodada de aprovação (permite ajustes e nova prova).
+model ArtApproval {
+  id              String            @id @default(uuid())
+  customizationId String
+  customization   ItemCustomization @relation(fields: [customizationId], references: [id], onDelete: Cascade)
+
+  status          ArtApprovalStatus @default(PENDENTE)
+  adminMessage    String? // mensagem da Layne ao enviar a prova
+  customerComment String? // pedido de ajuste do cliente
+  sentAt          DateTime          @default(now())
+  respondedAt     DateTime?
+
+  @@index([customizationId])
+  @@index([status])
+}
+
+model OrderStatusHistory {
+  id         String       @id @default(uuid())
+  orderId    String
+  order      Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  fromStatus OrderStatus?
+  toStatus   OrderStatus
+  changedBy  String? // nome/identificação de quem mudou (login é compartilhado)
+  createdAt  DateTime     @default(now())
+
+  @@index([orderId])
+}
+
+// ───────────────────────────── Pagamento e notificação ─────────────────────────────
+
+model Payment {
+  id      String @id @default(uuid())
+  orderId String
+  order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  gateway    String        @default("MERCADO_PAGO")
+  externalId String?       @unique // id do pagamento no gateway
+  method     PaymentMethod
+  status     PaymentStatus @default(PENDENTE)
+  amount     Decimal       @db.Decimal(10, 2)
+
+  // Pix
+  pixCode      String? // copia e cola
+  pixExpiresAt DateTime?
+
+  // Último payload recebido no webhook (auditoria/depuração)
+  webhookPayload Json?
+  paidAt         DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([orderId])
+}
+
+model Notification {
+  id      String @id @default(uuid())
+  orderId String
+  order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  channel   NotificationChannel @default(EMAIL)
+  type      NotificationType
+  status    NotificationStatus  @default(PENDENTE)
+  error     String?
+  sentAt    DateTime?
+  createdAt DateTime            @default(now())
+
+  @@index([orderId])
+  @@index([status])
+}
+
+// ───────────────────────────── Admin e frete ─────────────────────────────
+
+// Login único compartilhado (Layne + funcionárias).
+model AdminUser {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+}
+
+// Frete da Layne por bairro e/ou faixa de CEP. Retirada = sem zona (frete 0).
+model ShippingZone {
+  id            String  @id @default(uuid())
+  name          String // ex.: "Centro"
+  neighborhood  String? // casa por bairro...
+  cepStart      String? // ...ou por faixa de CEP (8 dígitos, sem hífen)
+  cepEnd        String?
+  fee           Decimal @db.Decimal(10, 2)
+  estimatedDays Int?
+  active        Boolean @default(true)
+  orders        Order[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

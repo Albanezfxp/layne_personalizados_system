@@ -1,0 +1,53 @@
+.botao {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background-color: transparent;
+  color: var(--cor-texto);
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--dur-rapida) var(--ease-padrao);
+}
+
+@media (hover: hover) {
+  .botao:hover {
+    background-color: var(--cor-superficie);
+  }
+}
+
+/* A bolinha "pinga" uma vez a cada item adicionado */
+.contador {
+  position: absolute;
+  top: 1px;
+  right: -2px;
+  min-inline-size: 20px;
+  block-size: 20px;
+  padding: 0 5px;
+  border-radius: var(--raio-pill);
+  background-color: var(--cor-acao);
+  color: var(--cor-sobre-acao);
+  font-family: var(--fonte-titulo);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  animation: pingar var(--dur-pingo) var(--ease-padrao);
+}
+
+@keyframes pingar {
+  0% {
+    transform: scale(0.4);
+  }
+  60% {
+    transform: scale(1.18);
+  }
+  100% {
+    transform: scale(1);
+  }
+}

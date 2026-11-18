@@ -1,0 +1,44 @@
+# Dependências e builds
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Segredos e variáveis de ambiente
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+id_rsa*
+*credentials*.json
+*secret*.json
+service-account*.json
+
+# Configs locais do Claude/IDE
+.claude/settings.local.json
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Banco local, uploads e logs
+*.sqlite
+*.sqlite3
+*.db
+uploads/
+logs/
+*.log
+
+# SO
+.DS_Store
+Thumbs.db
+
+# Skills/ferramentas de IA (não fazem parte do sistema)
+.claude/
+.agents/
+skills-lock.json

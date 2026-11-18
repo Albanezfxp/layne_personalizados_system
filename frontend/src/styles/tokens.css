@@ -1,0 +1,138 @@
+/*
+ * Tokens da Layne Personalizados (fonte da verdade: DESIGN.md na raiz).
+ * Primitivos medidos na logo (src/assets/images/logo-layne.png).
+ * O código da interface consome apenas os tokens semânticos.
+ */
+:root {
+  /* Primitivos: marca */
+  --rosa-tinta: #f4274f;
+  --rosa-tinta-forte: #d81b43;
+  --rosa-tinta-profunda: #b3123a;
+  --rosa-tinta-suave: #fde9ed;
+
+  /* Primitivos: neutros */
+  --grafite: #3d3d3d;
+  --grafite-suave: #4b4b4b;
+  --grafite-profundo: #262626;
+  --cinza-texto: #5f5f5f;
+  --cinza-borda-campo: #bdbdbd;
+  --cinza-borda: #e4e4e4;
+  --cinza-card: #f4f4f4;
+  --cinza-sutil: #fafafa;
+  --papel: #ffffff;
+  --papel-quente: #fefefe;
+
+  /* Primitivos: acentos de tinta (pingos) */
+  --verde-tinta: #06ac3f;
+  --verde-tinta-texto: #047a2d;
+  --verde-tinta-suave: #e1f5e8;
+  --azul-tinta: #0092d9;
+  --azul-tinta-texto: #00689a;
+  --azul-tinta-suave: #e0f2fa;
+  --roxo-tinta: #703a9c;
+  --roxo-tinta-suave: #eee7f3;
+  --amarelo-tinta: #fcd00f;
+  --amarelo-tinta-texto: #6b5400;
+  --amarelo-tinta-suave: #fef9e2;
+  --vermelho-erro: #c4122f;
+
+  /* Semânticos: superfícies e texto */
+  --cor-fundo: var(--papel);
+  --cor-superficie: var(--cinza-card);
+  --cor-superficie-sutil: var(--cinza-sutil);
+  --cor-borda: var(--cinza-borda);
+  --cor-borda-campo: var(--cinza-borda-campo);
+  --cor-contorno: rgb(61 61 61 / 0.22);
+  --cor-texto: var(--grafite);
+  --cor-texto-apoio: var(--cinza-texto);
+  --cor-slogan: var(--grafite-suave);
+
+  /* Semânticos: marca e ação (rosa forte em botões e preços; rosa da logo em ícones, bordas e foco) */
+  --cor-marca: var(--rosa-tinta);
+  --cor-acao: var(--rosa-tinta-forte);
+  --cor-acao-hover: var(--rosa-tinta-profunda);
+  --cor-acao-suave: var(--rosa-tinta-suave);
+  --cor-sobre-acao: var(--papel);
+  --cor-escura: var(--grafite);
+  --cor-escura-hover: var(--grafite-profundo);
+  --cor-sobre-escura: var(--papel);
+  --cor-sobre-escura-apoio: rgb(255 255 255 / 0.78);
+  --cor-veu: rgb(38 38 38 / 0.45);
+  --cor-foco: var(--rosa-tinta);
+  --cor-erro: var(--vermelho-erro);
+  --cor-sucesso: var(--verde-tinta-texto);
+  --cor-selecao-fundo: var(--rosa-tinta-suave);
+  --cor-selecao-texto: var(--rosa-tinta-profunda);
+
+  /* Semânticos: pingos de tinta (swatches, ícones e detalhes pequenos; nunca fundo de seção) */
+  --cor-pingo-verde: var(--verde-tinta);
+  --cor-pingo-azul: var(--azul-tinta);
+  --cor-pingo-roxo: var(--roxo-tinta);
+  --cor-pingo-amarelo: var(--amarelo-tinta);
+
+  /* Semânticos: selos e tags (Regra do Pingo: um acento por card) */
+  --cor-selo-destaque-fundo: var(--amarelo-tinta);
+  --cor-selo-destaque-texto: var(--grafite);
+  --cor-selo-novo-fundo: var(--roxo-tinta);
+  --cor-selo-novo-texto: var(--papel);
+  --cor-tag-azul-fundo: var(--azul-tinta-suave);
+  --cor-tag-azul-texto: var(--azul-tinta-texto);
+  --cor-tag-verde-fundo: var(--verde-tinta-suave);
+  --cor-tag-verde-texto: var(--verde-tinta-texto);
+  --cor-tag-roxo-fundo: var(--roxo-tinta-suave);
+  --cor-tag-roxo-texto: var(--roxo-tinta);
+  --cor-tag-amarelo-fundo: var(--amarelo-tinta-suave);
+  --cor-tag-amarelo-texto: var(--amarelo-tinta-texto);
+  --cor-tag-neutro-fundo: var(--cinza-card);
+  --cor-tag-neutro-texto: var(--grafite);
+
+  /* Tipografia: só sans-serif (Montserrat nos títulos, Nunito Sans no corpo) */
+  --fonte-titulo: 'Montserrat Variable', 'Montserrat', 'Segoe UI', system-ui, sans-serif;
+  --fonte-corpo: 'Nunito Sans Variable', 'Nunito Sans', 'Segoe UI', system-ui, sans-serif;
+  --texto-label: 0.8125rem;
+  --texto-sm: 0.875rem;
+  --texto-base: 1rem;
+  --texto-title: 1.125rem;
+  --texto-preco: 1.25rem;
+  --texto-headline: 1.5rem;
+  --texto-display: clamp(2.25rem, 1.8rem + 2vw, 3rem);
+  --tracking-label: 0.08em;
+
+  /* Raios */
+  --raio-sm: 6px;
+  --raio-md: 12px;
+  --raio-lg: 20px;
+  --raio-pill: 999px;
+
+  /* Espaçamento (base 4px) */
+  --esp-1: 4px;
+  --esp-2: 8px;
+  --esp-3: 12px;
+  --esp-4: 16px;
+  --esp-6: 24px;
+  --esp-8: 32px;
+  --esp-12: 48px;
+  --esp-16: 64px;
+
+  /* Layout */
+  --largura-max: 1200px;
+  --gutter: 16px;
+
+  /* Sombras (planas em repouso, sombra como resposta a estado) */
+  --sombra-card: 0 1px 2px rgb(61 61 61 / 0.06);
+  --sombra-card-hover: 0 8px 24px rgb(61 61 61 / 0.12);
+  --sombra-acao: 0 4px 14px rgb(216 27 67 / 0.28);
+  --sombra-modal: 0 16px 48px rgb(61 61 61 / 0.2);
+
+  /* Movimento */
+  --ease-padrao: cubic-bezier(0.2, 0, 0, 1);
+  --dur-rapida: 120ms;
+  --dur-media: 200ms;
+  --dur-pingo: 300ms;
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --gutter: 24px;
+  }
+}

@@ -1,0 +1,47 @@
+.rodape {
+  margin-top: var(--esp-16);
+  border-top: 1px solid var(--cor-borda);
+  background-color: var(--cor-fundo);
+}
+
+.interno {
+  display: grid;
+  justify-items: start;
+  gap: var(--esp-4);
+  max-width: var(--largura-max);
+  margin-inline: auto;
+  padding: var(--esp-8) var(--gutter) calc(var(--esp-8) + env(safe-area-inset-bottom));
+}
+
+.logo {
+  width: 200px;
+  height: auto;
+}
+
+.suporte {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  font-weight: 600;
+}
+
+.icone {
+  color: var(--cor-marca);
+}
+
+.legal {
+  color: var(--cor-texto-apoio);
+  font-size: var(--texto-sm);
+}
+
+@media (min-width: 768px) {
+  .interno {
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: var(--esp-8);
+  }
+
+  .suporte {
+    justify-self: center;
+  }
+}

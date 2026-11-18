@@ -1,0 +1,81 @@
+.faixa {
+  background-color: var(--cor-escura);
+  color: var(--cor-sobre-escura);
+  font-family: var(--fonte-titulo);
+  font-size: var(--texto-label);
+  font-weight: 600;
+}
+
+.faixa :focus-visible {
+  outline-color: var(--cor-sobre-escura);
+}
+
+.interno {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  min-height: 48px;
+  max-width: var(--largura-max);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.voltar {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-1);
+  min-height: 44px;
+  color: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.voltar:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.atual {
+  display: none;
+  white-space: nowrap;
+}
+
+.nota {
+  color: var(--cor-sobre-escura-apoio);
+  font-weight: 500;
+}
+
+.lista {
+  display: flex;
+  gap: var(--esp-1);
+  margin: 0 0 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.numero {
+  display: grid;
+  place-items: center;
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: 50%;
+  color: inherit;
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+  transition: background-color var(--dur-rapida) var(--ease-padrao);
+}
+
+.numero:hover {
+  background-color: var(--cor-escura-hover);
+}
+
+.numero[aria-current='page'] {
+  background-color: var(--cor-fundo);
+  color: var(--cor-texto);
+}
+
+@media (min-width: 640px) {
+  .atual {
+    display: block;
+  }
+}

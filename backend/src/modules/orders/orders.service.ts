@@ -1,0 +1,204 @@
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { PrismaService } from '../../database/prisma.service.js';
+import {
+  buildPaginated,
+  toSkipTake,
+} from '../../common/pagination/pagination.js';
+import {
+  camposEnderecoObrigatorios,
+  type CreateOrderDto,
+  type ListOrdersQuery,
+  type UpdateOrderDto,
+  type UpdateOrderStatusDto,
+} from './orders.schema.js';
+
+// Status que exigem pagamento confirmado.
+const STATUS_EXIGEM_PAGAMENTO = ['EM_PRODUCAO', 'PRONTO', 'ENTREGUE'];
+
+@Injectable()
+export class OrdersService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async findAll(query: ListOrdersQuery) {
+    const { status, paymentStatus, customerId, deliveryType } = query;
+    const where: Prisma.OrderWhereInput = {
+      ...(status && { status }),
+      ...(paymentStatus && { paymentStatus }),
+      ...(customerId && { customerId }),
+      ...(deliveryType && { deliveryType }),
+    };
+
+    const [data, total] = await this.prisma.$transaction([
+      this.prisma.order.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        ...toSkipTake(query),
+        include: { customer: { select: { id: true, name: true } } },
+      }),
+      this.prisma.order.count({ where }),
+    ]);
+    return buildPaginated(data, total, query);
+  }
+
+  async findOne(id: string) {
+    const order = await this.prisma.order.findUnique({
+      where: { id },
+      include: {
+        customer: true,
+        items: { include: { customization: { include: { files: true } } } },
+        payments: true,
+        statusHistory: { orderBy: { createdAt: 'asc' } },
+      },
+    });
+    if (!order) throw new NotFoundException('Pedido não encontrado.');
+    return order;
+  }
+
+  // Acompanhamento público: apenas dados seguros (sem dados pessoais do cliente).
+  async findByTrackingToken(token: string) {
+    const order = await this.prisma.order.findUnique({
+      where: { trackingToken: token },
+      select: {
+        number: true,
+        status: true,
+        paymentStatus: true,
+        deliveryType: true,
+        total: true,
+        items: {
+          select: {
+            productName: true,
+            variantName: true,
+            quantity: true,
+            unitPrice: true,
+            totalPrice: true,
+          },
+        },
+        statusHistory: {
+          orderBy: { createdAt: 'asc' },
+          select: { fromStatus: true, toStatus: true, createdAt: true },
+        },
+      },
+    });
+    if (!order) throw new NotFoundException('Pedido não encontrado.');
+    return order;
+  }
+
+  async create(dto: CreateOrderDto) {
+    const total =
+      dto.total ?? this.calcularTotal(dto.subtotal, dto.shippingFee ?? '0');
+    try {
+      return await this.prisma.order.create({
+        data: {
+          ...dto,
+          total,
+          // Cria o primeiro registro do histórico junto com o pedido.
+          statusHistory: { create: { toStatus: dto.status ?? 'RECEBIDO' } },
+        },
+      });
+    } catch (e) {
+      this.tratarErroPrisma(e);
+    }
+  }
+
+  async update(id: string, dto: UpdateOrderDto) {
+    const atual = await this.prisma.order.findUnique({ where: { id } });
+    if (!atual) throw new NotFoundException('Pedido não encontrado.');
+
+    // Valida endereço sobre o registro já mesclado.
+    const mesclado = { ...atual, ...dto };
+    if (mesclado.deliveryType === 'ENTREGA') {
+      const faltando = camposEnderecoObrigatorios.filter((c) => !mesclado[c]);
+      if (faltando.length) {
+        throw new BadRequestException(
+          `Endereço obrigatório para entrega. Campos faltando: ${faltando.join(', ')}.`,
+        );
+      }
+    }
+
+    // Recalcula o total se subtotal/frete mudaram e o total não foi informado.
+    const data: Prisma.OrderUncheckedUpdateInput = { ...dto };
+    if (
+      dto.total === undefined &&
+      (dto.subtotal !== undefined || dto.shippingFee !== undefined)
+    ) {
+      data.total = this.calcularTotal(
+        dto.subtotal ?? atual.subtotal.toString(),
+        dto.shippingFee ?? atual.shippingFee.toString(),
+      );
+    }
+
+    try {
+      return await this.prisma.order.update({ where: { id }, data });
+    } catch (e) {
+      this.tratarErroPrisma(e);
+    }
+  }
+
+  async updateStatus(id: string, dto: UpdateOrderStatusDto) {
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const atual = await tx.order.findUnique({ where: { id } });
+        if (!atual) throw new NotFoundException('Pedido não encontrado.');
+
+        if (
+          STATUS_EXIGEM_PAGAMENTO.includes(dto.status) &&
+          atual.paymentStatus !== 'PAGO'
+        ) {
+          throw new BadRequestException(
+            'Não é possível avançar o pedido sem o pagamento confirmado.',
+          );
+        }
+
+        const order = await tx.order.update({
+          where: { id },
+          data: { status: dto.status },
+        });
+        await tx.orderStatusHistory.create({
+          data: {
+            orderId: id,
+            fromStatus: atual.status,
+            toStatus: dto.status,
+            changedBy: dto.changedBy,
+          },
+        });
+        return order;
+      });
+    } catch (e) {
+      this.tratarErroPrisma(e);
+    }
+  }
+
+  async remove(id: string) {
+    try {
+      return await this.prisma.order.delete({ where: { id } });
+    } catch (e) {
+      this.tratarErroPrisma(e);
+    }
+  }
+
+  private calcularTotal(subtotal: string, shippingFee: string): string {
+    return new Prisma.Decimal(subtotal).plus(shippingFee).toFixed(2);
+  }
+
+  // Converte erros conhecidos do Prisma em exceções HTTP.
+  private tratarErroPrisma(e: unknown): never {
+    if (e instanceof Prisma.PrismaClientKnownRequestError) {
+      if (e.code === 'P2025')
+        throw new NotFoundException('Pedido não encontrado.');
+      if (e.code === 'P2002')
+        throw new ConflictException('Já existe um pedido com esses dados.');
+      if (e.code === 'P2003') {
+        throw new BadRequestException(
+          'Referência inválida (cliente/zona de entrega inexistente) ou o pedido possui registros vinculados.',
+        );
+      }
+    }
+    throw e;
+  }
+}
