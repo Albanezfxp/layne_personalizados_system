@@ -3,6 +3,14 @@ import { paginationQuerySchema } from '../../common/pagination/pagination.js';
 
 const slugRegex = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
+export const CATEGORY_ACCENTS = [
+  'AZUL',
+  'VERDE',
+  'ROXO',
+  'AMARELO',
+  'NEUTRO',
+] as const;
+
 export const createCategorySchema = z.object({
   name: z
     .string({ error: 'O nome é obrigatório.' })
@@ -21,6 +29,11 @@ export const createCategorySchema = z.object({
   order: z
     .number({ error: 'A ordem deve ser um número.' })
     .int('A ordem deve ser um número inteiro.')
+    .optional(),
+  accent: z
+    .enum(CATEGORY_ACCENTS, {
+      error: 'Acento inválido. Use AZUL, VERDE, ROXO, AMARELO ou NEUTRO.',
+    })
     .optional(),
   parentId: z
     .uuid('O identificador da categoria pai é inválido.')

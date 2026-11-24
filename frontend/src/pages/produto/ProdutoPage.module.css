@@ -1,0 +1,578 @@
+/*
+ * Página do produto: proposta V1 "Clássica", fiel ao artboard do Paper (1440 x 900).
+ * Desktop: cabeçalho (28/64), colunas 280 | prévia | 360 com 40 de espaço, barra de compra (18/64).
+ * Mobile-first: no celular a prévia vem primeiro, as colunas viram pilha e a barra mostra só a compra.
+ */
+
+.pagina {
+  --altura-barra: 81px;
+  --margem: var(--gutter);
+  /* O aviso flutuante sobe para não cobrir a barra de compra */
+  --deslocamento-aviso: var(--altura-barra);
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  background-color: var(--papel);
+}
+
+/* Cabeçalho: logo | sacola */
+.cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--esp-4) var(--margem);
+}
+
+.marca {
+  justify-self: start;
+  display: inline-flex;
+  border-radius: var(--raio-sm);
+}
+
+.logo {
+  height: 32px;
+  width: auto;
+}
+
+.voltar {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--grafite);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+@media (hover: hover) {
+  .voltar:hover {
+    color: var(--cor-marca);
+  }
+}
+
+.sacola {
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--grafite);
+}
+
+.contador {
+  display: grid;
+  place-items: center;
+  min-inline-size: 20px;
+  block-size: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background-color: var(--cor-marca);
+  color: var(--papel);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 14px;
+}
+
+/* Container principal: "Voltar" logo abaixo da logo e, depois, as colunas */
+.principal {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 0 var(--margem) calc(var(--altura-barra) + var(--esp-8));
+}
+
+.corpo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--esp-8);
+  padding-top: 4px;
+}
+
+.previa {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+/* Coluna de informações */
+.info {
+  order: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 28px;
+}
+
+.textos {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.nome {
+  color: var(--cor-texto-forte);
+  font-family: var(--fonte-titulo);
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 38px;
+  letter-spacing: -0.02em;
+  text-wrap: pretty;
+}
+
+.descricao {
+  color: var(--cor-texto-apoio);
+  font-size: 15px;
+  line-height: 23px;
+}
+
+/* Prévia: caneca, dica e abas (nesta ordem, com 18px entre eles) */
+.palco {
+  order: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  min-width: 0;
+}
+
+.arteSimples {
+  width: 100%;
+  max-width: 400px;
+}
+
+.dicaGiro {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--cor-texto-apoio);
+  font-size: 13px;
+  line-height: 16px;
+}
+
+.dicaGiro svg {
+  flex: none;
+  color: var(--cor-texto-apoio);
+}
+
+.abas {
+  display: flex;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 999px;
+  background-color: var(--cor-superficie);
+}
+
+.aba {
+  padding: 7px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--cor-texto-apoio);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.aba[aria-pressed='true'] {
+  background-color: var(--papel);
+  color: var(--grafite-profundo);
+}
+
+/* Coluna de opções */
+.opcoes {
+  order: 3;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 22px;
+}
+
+.opcao {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rotulo {
+  padding: 0;
+  color: var(--grafite-profundo);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* Na legenda do fieldset, o espaço vem do gap do .opcao */
+legend.rotulo {
+  margin-bottom: 10px;
+}
+
+.capacidades {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.capacidade {
+  padding: 9px 14px;
+  border: 1.5px solid var(--grafite-profundo);
+  border-radius: 999px;
+  background-color: var(--grafite-profundo);
+  color: var(--papel);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 16px;
+}
+
+.preco {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-block: 14px;
+  border-block: 1px solid var(--cor-borda);
+}
+
+.precoRotulo {
+  color: var(--cor-texto-apoio);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.precoValor {
+  color: var(--cor-acao);
+  font-family: var(--fonte-titulo);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 28px;
+}
+
+/* Cores: bolinhas de 30px, a escolhida com anel grafite afastado 3px */
+.cores {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 5px;
+  margin: -5px;
+}
+
+.cor {
+  position: relative;
+  display: flex;
+  cursor: pointer;
+}
+
+.corInput {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.corPonto {
+  inline-size: 30px;
+  block-size: 30px;
+  border-radius: 999px;
+  background: var(--cor-swatch);
+  box-shadow: inset 0 0 0 1.5px var(--cor-contorno);
+}
+
+.corTranslucida {
+  background: linear-gradient(135deg, var(--papel) 50%, var(--cor-swatch) 50%);
+}
+
+.corInput:checked + .corPonto {
+  outline: 2px solid var(--grafite-profundo);
+  outline-offset: 3px;
+}
+
+.corInput:focus-visible + .corPonto {
+  outline: 3px solid var(--cor-foco);
+  outline-offset: 3px;
+}
+
+.semPersonalizacao {
+  padding: 18px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 16px;
+  background-color: var(--cor-superficie-sutil);
+  color: var(--cor-texto-apoio);
+  font-size: 14px;
+}
+
+/* Barra de compra */
+.barra {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-4);
+  padding: 18px var(--margem) calc(18px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--cor-borda);
+  background-color: var(--papel);
+}
+
+.barraEsquerda,
+.navegacao {
+  display: none;
+}
+
+.navegacao {
+  align-items: center;
+  gap: 28px;
+}
+
+.seta {
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  border: 0;
+  border-radius: var(--raio-sm);
+  background: none;
+  color: var(--grafite);
+}
+
+.indicador {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.lado {
+  /* 6,4:1 sobre branco; o antigo #9a9a9a dava 2,81:1 em texto de 12px */
+  color: var(--cor-texto-apoio);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+  transition: color var(--dur-media) var(--ease-padrao);
+}
+
+.ladoAtivo {
+  color: var(--cor-texto);
+}
+
+.trilho {
+  display: flex;
+  inline-size: 60px;
+  block-size: 2px;
+  background-color: var(--cor-borda);
+}
+
+.trilhoCheio {
+  display: block;
+  inline-size: 30px;
+  block-size: 2px;
+  background-color: var(--grafite-profundo);
+}
+
+.compra {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+}
+
+.quantidade {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 4px;
+  height: 44px;
+  padding: 0 1px;
+  border: 1.5px solid var(--cor-borda);
+  border-radius: 999px;
+}
+
+.quantidade button {
+  display: grid;
+  place-items: center;
+  inline-size: 40px;
+  block-size: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--cor-texto-forte);
+}
+
+.quantidade button:disabled {
+  color: var(--cor-borda-campo);
+  cursor: not-allowed;
+}
+
+.quantidade input {
+  inline-size: 4ch;
+  min-inline-size: 1ch;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  color: var(--grafite-profundo);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.adicionar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  max-width: 320px;
+  height: 44px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 999px;
+  background-color: var(--cor-marca);
+  color: var(--papel);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 16px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition:
+    background-color var(--dur-rapida) var(--ease-padrao),
+    transform var(--dur-rapida) var(--ease-padrao);
+}
+
+.adicionar:active {
+  transform: scale(0.98);
+}
+
+@media (hover: hover) {
+  .adicionar:hover {
+    background-color: var(--cor-acao);
+  }
+}
+
+.adicionar:disabled {
+  background-color: var(--cor-borda);
+  color: var(--cor-texto-apoio);
+  cursor: progress;
+}
+
+/* Tablet: prévia ao lado das opções */
+@media (min-width: 900px) {
+  .pagina {
+    --margem: 40px;
+  }
+
+  .corpo {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    grid-template-areas:
+      'palco opcoes'
+      'info opcoes';
+    gap: var(--esp-8) 40px;
+  }
+
+  .palco {
+    grid-area: palco;
+  }
+
+  .info {
+    grid-area: info;
+  }
+
+  .opcoes {
+    grid-area: opcoes;
+  }
+
+  .barraEsquerda {
+    display: flex;
+  }
+
+  .compra {
+    flex: none;
+  }
+
+  .adicionar {
+    flex: none;
+  }
+}
+
+/* Desktop: as três colunas do layout */
+@media (min-width: 1200px) {
+  .pagina {
+    --margem: 64px;
+  }
+
+  .cabecalho {
+    padding-block: 28px;
+  }
+
+  .logo {
+    height: 34px;
+  }
+
+  .corpo {
+    display: flex;
+    flex-direction: row;
+    gap: 40px;
+    min-height: calc(100svh - 134px - var(--altura-barra));
+  }
+
+  .info {
+    order: 0;
+    flex: none;
+    width: 280px;
+  }
+
+  .palco {
+    order: 0;
+    flex: 1;
+    position: sticky;
+    top: 0;
+    align-self: flex-start;
+    min-height: calc(100svh - 134px - var(--altura-barra) - 40px);
+  }
+
+  .opcoes {
+    order: 0;
+    flex: none;
+    width: 360px;
+  }
+
+  .barraEsquerda,
+  .compra {
+    flex: none;
+    width: 360px;
+  }
+
+  .navegacao {
+    display: flex;
+  }
+}
+
+@media (min-width: 1200px) {
+  /* Informações centralizadas na altura da tela, como no layout, mesmo com o painel aberto */
+  .info {
+    position: sticky;
+    top: 0;
+    align-self: flex-start;
+    min-height: calc(100svh - 134px - var(--altura-barra) - 40px);
+  }
+}

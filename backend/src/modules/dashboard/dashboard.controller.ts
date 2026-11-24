@@ -1,0 +1,26 @@
+import { Controller, Get, Query } from '@nestjs/common';
+import { DashboardService } from './dashboard.service.js';
+import {
+  visaoGeralQuerySchema,
+  type VisaoGeralQuery,
+} from './dashboard.schema.js';
+
+/**
+ * Endpoints exclusivos do painel da Layne (só leitura).
+ * TODO: proteger com guard de admin quando o módulo auth existir.
+ */
+@Controller('dashboard')
+export class DashboardController {
+  constructor(private readonly dashboardService: DashboardService) {}
+
+  @Get('visao-geral')
+  visaoGeral(@Query({ schema: visaoGeralQuerySchema }) query: VisaoGeralQuery) {
+    return this.dashboardService.visaoGeral(query.periodo);
+  }
+
+  /** Bolinhas do menu lateral (produção e estoque). */
+  @Get('contadores-menu')
+  contadoresMenu() {
+    return this.dashboardService.contadoresMenu();
+  }
+}

@@ -1,0 +1,470 @@
+- generic [ref=e3]:
+  - link "Pular para os produtos" [ref=e4] [cursor=pointer]:
+    - /url: "#produtos"
+  - banner [ref=e5]:
+    - generic [ref=e6]:
+      - link "Layne Personalizados, catálogo" [ref=e7] [cursor=pointer]:
+        - /url: /catalogo
+        - img "Layne Personalizados" [ref=e8]
+      - button "Carrinho, 0 itens" [ref=e10] [cursor=pointer]
+  - main [ref=e14]:
+    - region "Do seu jeito." [ref=e15]:
+      - generic [ref=e16]:
+        - generic [ref=e17]:
+          - heading "Do seu jeito." [level=1] [ref=e18]
+          - paragraph [ref=e19]: Canecas, copos, xícaras e squeezes com o seu nome, a sua foto ou a sua logo. Escolha, personalize e pague aqui mesmo, pelo celular.
+          - search [ref=e20]:
+            - generic [ref=e21]: Buscar produtos
+            - searchbox "Buscar produtos" [ref=e26]
+          - list [ref=e27]:
+            - listitem [ref=e28]: Pix ou cartão
+            - listitem [ref=e32]: Envio ou retirada
+            - listitem [ref=e37]: Aprovação de arte, se quiser
+        - group "Exemplos de produtos personalizados" [ref=e41]:
+          - list [ref=e43]:
+            - listitem [ref=e44]:
+              - img "Caneca branca estampada com corações coloridos" [ref=e45]
+            - listitem [ref=e46]:
+              - img "Copo térmico rosa com gravação de flores em traço fino" [ref=e47]
+            - listitem [ref=e48]:
+              - img "Copos long drink rosa, azul e amarelo com desenhos de estrela, coração e sol" [ref=e49]
+            - listitem [ref=e50]:
+              - img "Squeeze de alumínio verde com estampa de ondas amarelas e brancas" [ref=e51]
+            - listitem [ref=e52]:
+              - img "Xícara de café com pires e caixa de presente kraft com laço rosa" [ref=e53]
+            - listitem [ref=e54]:
+              - img "Caneca preta com flor colorida e taça de gin com desenho de limões" [ref=e55]
+            - listitem [aria-hidden] [ref=e56]
+            - listitem [aria-hidden] [ref=e57]
+            - listitem [aria-hidden] [ref=e58]
+            - listitem [aria-hidden] [ref=e59]
+            - listitem [aria-hidden] [ref=e60]
+            - listitem [aria-hidden] [ref=e61]
+    - region "Todos os produtos" [ref=e62]:
+      - generic [ref=e63]:
+        - generic [ref=e64]:
+          - heading "Todos os produtos" [level=2] [ref=e65]
+          - paragraph [ref=e66]: 18 produtos
+        - generic [ref=e67]:
+          - button "Filtrar" [ref=e68] [cursor=pointer]
+          - generic [ref=e74]:
+            - generic [ref=e75]: Ordenar por
+            - combobox "Ordenar por" [ref=e77] [cursor=pointer]:
+              - option "Relevância" [selected]
+              - option "Menor preço"
+              - option "Maior preço"
+              - option "Nome (A a Z)"
+      - group "Categorias" [ref=e78]:
+        - button "Todos" [pressed] [ref=e79] [cursor=pointer]
+        - button "Canecas" [ref=e80] [cursor=pointer]
+        - button "Xícaras" [ref=e81] [cursor=pointer]
+        - button "Copos" [ref=e82] [cursor=pointer]
+        - button "Taças" [ref=e83] [cursor=pointer]
+        - button "Squeezes e garrafas" [ref=e84] [cursor=pointer]
+        - button "Embalagens" [ref=e85] [cursor=pointer]
+        - button "Carregadores" [ref=e86] [cursor=pointer]
+        - button "Capinhas" [ref=e87] [cursor=pointer]
+      - list [ref=e88]:
+        - listitem [ref=e89]:
+          - article [ref=e90]:
+            - generic [ref=e91]:
+              - generic [ref=e92]: Mais vendido
+              - button [aria-hidden] [ref=e93] [cursor=pointer]
+            - generic [ref=e108]:
+              - paragraph [ref=e109]: Canecas
+              - heading "Caneca de porcelana 325 ml" [level=3] [ref=e110]
+              - generic [ref=e111]:
+                - paragraph [ref=e112]: R$ 39,90
+                - generic [ref=e113]: Só personalizado
+              - group "Cor de Caneca de porcelana 325 ml" [ref=e117]:
+                - generic "Branco" [ref=e119] [cursor=pointer]:
+                  - radio "Branco" [checked] [ref=e120]
+                - generic "Rosa" [ref=e123] [cursor=pointer]:
+                  - radio "Rosa" [ref=e124]
+                - generic "Azul" [ref=e127] [cursor=pointer]:
+                  - radio "Azul" [ref=e128]
+                - generic "Verde" [ref=e131] [cursor=pointer]:
+                  - radio "Verde" [ref=e132]
+                - generic "Preto" [ref=e135] [cursor=pointer]:
+                  - radio "Preto" [ref=e136]
+              - button "Personalizar Caneca de porcelana 325 ml" [ref=e140] [cursor=pointer]:
+                - text: Personalizar
+                - generic [ref=e141]: Caneca de porcelana 325 ml
+        - listitem [ref=e142]:
+          - article [ref=e143]:
+            - generic [ref=e144]:
+              - generic [ref=e145]: Novo
+              - button [aria-hidden] [ref=e146] [cursor=pointer]
+            - generic [ref=e161]:
+              - paragraph [ref=e162]: Canecas
+              - heading "Caneca mágica 325 ml" [level=3] [ref=e163]
+              - generic [ref=e164]:
+                - paragraph [ref=e165]: R$ 54,90
+                - generic [ref=e166]: Só personalizado
+              - list "Cor de Caneca mágica 325 ml" [ref=e170]:
+                - listitem "Preto" [ref=e171]
+              - button "Personalizar Caneca mágica 325 ml" [ref=e175] [cursor=pointer]:
+                - text: Personalizar
+                - generic [ref=e176]: Caneca mágica 325 ml
+        - listitem [ref=e177]:
+          - article [ref=e178]:
+            - button [aria-hidden] [ref=e180] [cursor=pointer]
+            - generic [ref=e197]:
+              - paragraph [ref=e198]: Canecas
+              - heading "Caneca de chope 475 ml" [level=3] [ref=e199]
+              - generic [ref=e200]:
+                - paragraph [ref=e201]: R$ 49,90
+                - generic [ref=e202]: Só personalizado
+              - list "Cor de Caneca de chope 475 ml" [ref=e206]:
+                - listitem "Transparente" [ref=e207]
+              - button "Personalizar Caneca de chope 475 ml" [ref=e211] [cursor=pointer]:
+                - text: Personalizar
+                - generic [ref=e212]: Caneca de chope 475 ml
+        - listitem [ref=e213]:
+          - article [ref=e214]:
+            - button [aria-hidden] [ref=e216] [cursor=pointer]
+            - generic [ref=e233]:
+              - paragraph [ref=e234]: Xícaras
+              - heading "Xícara de café com pires 90 ml" [level=3] [ref=e235]
+              - generic [ref=e236]:
+                - paragraph [ref=e237]: R$ 29,90
+                - generic [ref=e238]: Só personalizado
+              - group "Cor de Xícara de café com pires 90 ml" [ref=e242]:
+                - generic "Branco" [ref=e244] [cursor=pointer]:
+                  - radio "Branco" [checked] [ref=e245]
+                - generic "Preto" [ref=e248] [cursor=pointer]:
+                  - radio "Preto" [ref=e249]
+              - button "Personalizar Xícara de café com pires 90 ml" [ref=e253] [cursor=pointer]:
+                - text: Personalizar
+                - generic [ref=e254]: Xícara de café com pires 90 ml
+        - listitem [ref=e255]:
+          - article [ref=e256]:
+            - button [aria-hidden] [ref=e258] [cursor=pointer]
+            - generic [ref=e275]:
+              - paragraph [ref=e276]: Xícaras
+              - heading "Xícara de chá com pires 200 ml" [level=3] [ref=e277]
+              - generic [ref=e278]:
+                - paragraph [ref=e279]: R$ 34,90
+                - generic [ref=e280]: Só personalizado
+              - group "Cor de Xícara de chá com pires 200 ml" [ref=e284]:
+                - generic "Branco" [ref=e286] [cursor=pointer]:
+                  - radio "Branco" [checked] [ref=e287]
+                - generic "Rosa" [ref=e290] [cursor=pointer]:
+                  - radio "Rosa" [ref=e291]
+                - generic "Azul" [ref=e294] [cursor=pointer]:
+                  - radio "Azul" [ref=e295]
+              - button "Personalizar Xícara de chá com pires 200 ml" [ref=e299] [cursor=pointer]:
+                - text: Personalizar
+                - generic [ref=e300]: Xícara de chá com pires 200 ml
+        - listitem [ref=e301]:
+          - article [ref=e302]:
+            - generic [ref=e303]:
+              - generic [ref=e304]: Mais vendido
+              - button [aria-hidden] [ref=e305] [cursor=pointer]
+            - generic [ref=e317]:
+              - paragraph [ref=e318]: Copos
+              - heading "Copo long drink 350 ml" [level=3] [ref=e319]
+              - generic [ref=e320]:
+                - paragraph [ref=e321]: R$ 14,90
+                - generic [ref=e322]: Só personalizado
+              - group "Cor de Copo long drink 350 ml" [ref=e326]:
+                - generic "Transparente" [ref=e328] [cursor=pointer]:
+                  - radio "Transparente" [checked] [ref=e329]
+                - generic "Rosa" [ref=e332] [cursor=pointer]:
+                  - radio "Rosa" [ref=e333]
+                - generic "Azul" [ref=e336] [cursor=pointer]:
+                  - radio "Azul" [ref=e337]
+                - generic "Verde" [ref=e340] [cursor=pointer]:
+                  - radio "Verde" [ref=e341]
+                - generic "Amarelo" [ref=e344] [cursor=pointer]:
+                  - radio "Amarelo" [ref=e345]
+                - generic "Roxo" [ref=e348] [cursor=pointer]:
+                  - radio "Roxo" [ref=e349]
+              - button "Personalizar Copo long drink 350 ml" [ref=e353] [cursor=pointer]:
+                - text: Personalizar
+                - generic [ref=e354]: Copo long drink 350 ml
+        - listitem [ref=e355]:
+          - article [ref=e356]:
+            - generic [ref=e357]:
+              - generic [ref=e358]: Novo
+              - button [aria-hidden] [ref=e359] [cursor=pointer]
+            - generic [ref=e371]:
+              - paragraph [ref=e372]: Copos
+              - heading "Copo térmico inox 473 ml" [level=3] [ref=e373]
+              - generic [ref=e374]:
+                - paragraph [ref=e375]: R$ 89,90
+                - generic [ref=e376]: Só personalizado
+              - group "Cor de Copo térmico inox 473 ml" [ref=e380]:
+                - generic "Preto" [ref=e382] [cursor=pointer]:
+                  - radio "Preto" [checked] [ref=e383]
+                - generic "Branco" [ref=e386] [cursor=pointer]:
+                  - radio "Branco" [ref=e387]
+                - generic "Rosa" [ref=e390] [cursor=pointer]:
+                  - radio "Rosa" [ref=e391]
+                - generic "Azul" [ref=e394] [cursor=pointer]:
+                  - radio "Azul" [ref=e395]
+                - generic "Verde" [ref=e398] [cursor=pointer]:
+                  - radio "Verde" [ref=e399]
+              - button "Personalizar Copo térmico inox 473 ml" [ref=e403] [cursor=pointer]:
+                - text: Personalizar
+                - generic [ref=e404]: Copo térmico inox 473 ml
+        - listitem [ref=e405]:
+          - article [ref=e406]:
+            - button [aria-hidden] [ref=e408] [cursor=pointer]
+            - generic [ref=e437]:
+              - paragraph [ref=e438]: Copos
+              - heading "Copo twister com canudo 500 ml" [level=3] [ref=e439]
+              - generic [ref=e440]:
+                - paragraph [ref=e441]: R$ 19,90
+                - generic [ref=e442]: Só personalizado
+              - group "Cor de Copo twister com canudo 500 ml" [ref=e446]:
+                - generic "Rosa" [ref=e448] [cursor=pointer]:
+                  - radio "Rosa" [checked] [ref=e449]
+                - generic "Azul" [ref=e452] [cursor=pointer]:
+                  - radio "Azul" [ref=e453]
+                - generic "Verde" [ref=e456] [cursor=pointer]:
+                  - radio "Verde" [ref=e457]
+                - generic "Amarelo" [ref=e460] [cursor=pointer]:
+                  - radio "Amarelo" [ref=e461]
+                - generic "Roxo" [ref=e464] [cursor=pointer]:
+                  - radio "Roxo" [ref=e465]
+              - button "Personalizar Copo twister com canudo 500 ml" [ref=e469] [cursor=pointer]:
+                - text: Personalizar
+                - generic [ref=e470]: Copo twister com canudo 500 ml
+        - listitem [ref=e471]:
+          - article [ref=e472]:
+            - button [aria-hidden] [ref=e474] [cursor=pointer]
+            - generic [ref=e489]:
+              - paragraph [ref=e490]: Taças
+              - heading "Taça de gin 580 ml" [level=3] [ref=e491]
+              - generic [ref=e492]:
+                - paragraph [ref=e493]: R$ 24,90
+                - generic [ref=e494]: Só personalizado
+              - group "Cor de Taça de gin 580 ml" [ref=e498]:
+                - generic "Transparente" [ref=e500] [cursor=pointer]:
+                  - radio "Transparente" [checked] [ref=e501]
+                - generic "Rosa" [ref=e504] [cursor=pointer]:
+                  - radio "Rosa" [ref=e505]
+                - generic "Roxo" [ref=e508] [cursor=pointer]:
+                  - radio "Roxo" [ref=e509]
+              - button "Personalizar Taça de gin 580 ml" [ref=e513] [cursor=pointer]:
+                - text: Personalizar
+                - generic [ref=e514]: Taça de gin 580 ml
+        - listitem [ref=e515]:
+          - article [ref=e516]:
+            - button [aria-hidden] [ref=e518] [cursor=pointer]
+            - generic [ref=e532]:
+              - paragraph [ref=e533]: Squeezes e garrafas
+              - heading "Squeeze de alumínio 500 ml" [level=3] [ref=e534]
+              - generic [ref=e535]:
+                - paragraph [ref=e536]: R$ 39,90
+                - generic [ref=e537]: Só personalizado
+              - group "Cor de Squeeze de alumínio 500 ml" [ref=e541]:
+                - generic "Prata" [ref=e543] [cursor=pointer]:
+                  - radio "Prata" [checked] [ref=e544]
+                - generic "Preto" [ref=e547] [cursor=pointer]:
+                  - radio "Preto" [ref=e548]
+                - generic "Rosa" [ref=e551] [cursor=pointer]:
+                  - radio "Rosa" [ref=e552]
+                - generic "Azul" [ref=e555] [cursor=pointer]:
+                  - radio "Azul" [ref=e556]
+              - button "Personalizar Squeeze de alumínio 500 ml" [ref=e560] [cursor=pointer]:
+                - text: Personalizar
+                - generic [ref=e561]: Squeeze de alumínio 500 ml
+        - listitem [ref=e562]:
+          - article [ref=e563]:
+            - button [aria-hidden] [ref=e565] [cursor=pointer]
+            - generic [ref=e577]:
+              - paragraph [ref=e578]: Squeezes e garrafas
+              - heading "Garrafa térmica inox 750 ml" [level=3] [ref=e579]
+              - generic [ref=e580]:
+                - paragraph [ref=e581]: R$ 99,90
+                - generic [ref=e582]: Só personalizado
+              - group "Cor de Garrafa térmica inox 750 ml" [ref=e586]:
+                - generic "Preto" [ref=e588] [cursor=pointer]:
+                  - radio "Preto" [checked] [ref=e589]
+                - generic "Branco" [ref=e592] [cursor=pointer]:
+                  - radio "Branco" [ref=e593]
+                - generic "Verde" [ref=e596] [cursor=pointer]:
+                  - radio "Verde" [ref=e597]
+              - button "Personalizar Garrafa térmica inox 750 ml" [ref=e601] [cursor=pointer]:
+                - text: Personalizar
+                - generic [ref=e602]: Garrafa térmica inox 750 ml
+        - listitem [ref=e603]:
+          - article [ref=e604]:
+            - button [aria-hidden] [ref=e606] [cursor=pointer]
+            - generic [ref=e621]:
+              - paragraph [ref=e622]: Embalagens
+              - heading "Caixa para presente" [level=3] [ref=e623]
+              - generic [ref=e624]:
+                - paragraph [ref=e625]: R$ 9,90
+                - button "Adicionar Caixa para presente, cor kraft, ao carrinho" [ref=e626] [cursor=pointer]
+              - list "Cor de Caixa para presente" [ref=e630]:
+                - listitem "Kraft" [ref=e631]
+              - button "Ver detalhes de Caixa para presente" [ref=e635] [cursor=pointer]:
+                - text: Ver detalhes
+                - generic [ref=e636]: de Caixa para presente
+        - listitem [ref=e637]:
+          - article [ref=e638]:
+            - generic [ref=e639]:
+              - generic [ref=e640]: Mais vendido
+              - button [aria-hidden] [ref=e641] [cursor=pointer]
+            - generic [ref=e660]:
+              - paragraph [ref=e661]: Carregadores
+              - heading "Carregador turbo USB-C 20 W" [level=3] [ref=e662]
+              - paragraph [ref=e664]: R$ 69,90
+              - group "Cor de Carregador turbo USB-C 20 W" [ref=e665]:
+                - generic "Branco" [ref=e667] [cursor=pointer]:
+                  - radio "Branco" [checked] [ref=e668]
+                - generic "Preto" [ref=e671] [cursor=pointer]:
+                  - radio "Preto" [ref=e672]
+              - button "Ver detalhes de Carregador turbo USB-C 20 W" [ref=e676] [cursor=pointer]:
+                - text: Ver detalhes
+                - generic [ref=e677]: de Carregador turbo USB-C 20 W
+        - listitem [ref=e678]:
+          - article [ref=e679]:
+            - button [aria-hidden] [ref=e681] [cursor=pointer]
+            - generic [ref=e700]:
+              - paragraph [ref=e701]: Carregadores
+              - heading "Carregador duplo USB-C + USB-A 35 W" [level=3] [ref=e702]
+              - paragraph [ref=e704]: R$ 89,90
+              - group "Cor de Carregador duplo USB-C + USB-A 35 W" [ref=e705]:
+                - generic "Branco" [ref=e707] [cursor=pointer]:
+                  - radio "Branco" [checked] [ref=e708]
+                - generic "Preto" [ref=e711] [cursor=pointer]:
+                  - radio "Preto" [ref=e712]
+              - button "Ver detalhes de Carregador duplo USB-C + USB-A 35 W" [ref=e716] [cursor=pointer]:
+                - text: Ver detalhes
+                - generic [ref=e717]: de Carregador duplo USB-C + USB-A 35 W
+        - listitem [ref=e718]:
+          - article [ref=e719]:
+            - generic [ref=e720]:
+              - generic [ref=e721]: Novo
+              - button [aria-hidden] [ref=e722] [cursor=pointer]
+            - generic [ref=e738]:
+              - paragraph [ref=e739]: Carregadores
+              - heading "Carregador por indução 15 W" [level=3] [ref=e740]
+              - generic [ref=e741]:
+                - paragraph [ref=e742]: R$ 79,90
+                - button "Adicionar Carregador por indução 15 W, cor branco, ao carrinho" [ref=e743] [cursor=pointer]
+              - group "Cor de Carregador por indução 15 W" [ref=e747]:
+                - generic "Branco" [ref=e749] [cursor=pointer]:
+                  - radio "Branco" [checked] [ref=e750]
+                - generic "Preto" [ref=e753] [cursor=pointer]:
+                  - radio "Preto" [ref=e754]
+                - generic "Rosa" [ref=e757] [cursor=pointer]:
+                  - radio "Rosa" [ref=e758]
+              - button "Ver detalhes de Carregador por indução 15 W" [ref=e762] [cursor=pointer]:
+                - text: Ver detalhes
+                - generic [ref=e763]: de Carregador por indução 15 W
+        - listitem [ref=e764]:
+          - article [ref=e765]:
+            - generic [ref=e766]:
+              - generic [ref=e767]: Mais vendido
+              - button [aria-hidden] [ref=e768] [cursor=pointer]
+            - generic [ref=e798]:
+              - paragraph [ref=e799]: Capinhas
+              - heading "Capinha de silicone aveludado" [level=3] [ref=e800]
+              - paragraph [ref=e802]: R$ 49,90
+              - group "Cor de Capinha de silicone aveludado" [ref=e803]:
+                - generic "Rosa" [ref=e805] [cursor=pointer]:
+                  - radio "Rosa" [checked] [ref=e806]
+                - generic "Roxo" [ref=e809] [cursor=pointer]:
+                  - radio "Roxo" [ref=e810]
+                - generic "Azul" [ref=e813] [cursor=pointer]:
+                  - radio "Azul" [ref=e814]
+                - generic "Verde" [ref=e817] [cursor=pointer]:
+                  - radio "Verde" [ref=e818]
+                - generic "Amarelo" [ref=e821] [cursor=pointer]:
+                  - radio "Amarelo" [ref=e822]
+                - generic "Preto" [ref=e825] [cursor=pointer]:
+                  - radio "Preto" [ref=e826]
+              - button "Ver detalhes de Capinha de silicone aveludado" [ref=e830] [cursor=pointer]:
+                - text: Ver detalhes
+                - generic [ref=e831]: de Capinha de silicone aveludado
+        - listitem [ref=e832]:
+          - article [ref=e833]:
+            - button [aria-hidden] [ref=e835] [cursor=pointer]
+            - generic [ref=e866]:
+              - paragraph [ref=e867]: Capinhas
+              - heading "Capinha transparente anti-impacto" [level=3] [ref=e868]
+              - paragraph [ref=e870]: R$ 39,90
+              - list "Cor de Capinha transparente anti-impacto" [ref=e871]:
+                - listitem "Transparente" [ref=e872]
+              - button "Ver detalhes de Capinha transparente anti-impacto" [ref=e876] [cursor=pointer]:
+                - text: Ver detalhes
+                - generic [ref=e877]: de Capinha transparente anti-impacto
+        - listitem [ref=e878]:
+          - article [ref=e879]:
+            - generic [ref=e880]:
+              - generic [ref=e881]: Novo
+              - button [aria-hidden] [ref=e882] [cursor=pointer]
+            - generic [ref=e912]:
+              - paragraph [ref=e913]: Capinhas
+              - heading "Capinha com cordão" [level=3] [ref=e914]
+              - paragraph [ref=e916]: R$ 69,90
+              - group "Cor de Capinha com cordão" [ref=e917]:
+                - generic "Preto" [ref=e919] [cursor=pointer]:
+                  - radio "Preto" [checked] [ref=e920]
+                - generic "Rosa" [ref=e923] [cursor=pointer]:
+                  - radio "Rosa" [ref=e924]
+                - generic "Roxo" [ref=e927] [cursor=pointer]:
+                  - radio "Roxo" [ref=e928]
+              - button "Ver detalhes de Capinha com cordão" [ref=e932] [cursor=pointer]:
+                - text: Ver detalhes
+                - generic [ref=e933]: de Capinha com cordão
+    - region "Para o seu celular" [ref=e934]:
+      - generic [ref=e935]:
+        - paragraph [ref=e936]: Pronta entrega
+        - heading "Para o seu celular" [level=2] [ref=e939]
+        - paragraph [ref=e940]: "Sem personalização e sem espera de produção: escolheu, pagou, é seu."
+      - list [ref=e941]:
+        - listitem [ref=e942]:
+          - generic [ref=e1035]:
+            - paragraph [ref=e1036]: Veste o celular
+            - heading "Capinhas" [level=3] [ref=e1037]
+            - paragraph [ref=e1038]: Silicone aveludado, transparente anti-impacto e com cordão, do iPhone ao Galaxy.
+            - paragraph [ref=e1039]:
+              - generic [ref=e1040]: 3 produtos
+              - generic [aria-hidden] [ref=e1041]: ·
+              - generic [ref=e1042]:
+                - text: a partir de
+                - strong [ref=e1043]: R$ 39,90
+            - button "Ver capinhas" [ref=e1044] [cursor=pointer]
+        - listitem [ref=e1047]:
+          - generic [ref=e1103]:
+            - paragraph [ref=e1104]: Bateria cheia
+            - heading "Carregadores" [level=3] [ref=e1105]
+            - paragraph [ref=e1106]: Turbo de tomada, duplo e por indução, com o cabo que combina com o seu aparelho.
+            - paragraph [ref=e1107]:
+              - generic [ref=e1108]: 3 produtos
+              - generic [aria-hidden] [ref=e1109]: ·
+              - generic [ref=e1110]:
+                - text: a partir de
+                - strong [ref=e1111]: R$ 69,90
+            - button "Ver carregadores" [ref=e1112] [cursor=pointer]
+    - region "Como funciona" [ref=e1115]:
+      - heading "Como funciona" [level=2] [ref=e1116]
+      - list [ref=e1117]:
+        - listitem [ref=e1118]:
+          - generic [aria-hidden] [ref=e1119]: "1"
+          - paragraph [ref=e1120]:
+            - strong [ref=e1121]: Escolha o produto
+            - text: ", a cor e toque em Personalizar."
+        - listitem [ref=e1122]:
+          - generic [aria-hidden] [ref=e1123]: "2"
+          - paragraph [ref=e1124]:
+            - strong [ref=e1125]: Crie a sua arte
+            - text: "no editor: texto, fonte, cor, imagem e posição."
+        - listitem [ref=e1126]:
+          - generic [aria-hidden] [ref=e1127]: "3"
+          - paragraph [ref=e1128]:
+            - strong [ref=e1129]: Pague com Pix ou cartão
+            - text: e acompanhe o pedido pelo link ou e-mail.
+      - paragraph [ref=e1130]: Quer aprovar a arte antes de imprimirmos? Você escolhe no pedido.
+  - contentinfo [ref=e1134]:
+    - generic [ref=e1135]:
+      - img "Layne Personalizados" [ref=e1136]
+      - paragraph [ref=e1138]: Dúvidas? Fale com a gente pelo WhatsApp.
+      - paragraph [ref=e1141]: © 2026 Layne Personalizados
+  - status

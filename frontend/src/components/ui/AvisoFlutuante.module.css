@@ -1,7 +1,7 @@
 .regiao {
   position: fixed;
   inset-inline: 0;
-  bottom: calc(var(--esp-4) + env(safe-area-inset-bottom));
+  bottom: calc(var(--deslocamento-aviso, 0px) + var(--esp-4) + env(safe-area-inset-bottom));
   z-index: 60;
   display: flex;
   justify-content: center;
@@ -13,32 +13,61 @@
   display: flex;
   align-items: center;
   gap: var(--esp-3);
-  max-inline-size: 30rem;
-  padding: var(--esp-3) var(--esp-4) var(--esp-3) var(--esp-3);
+  inline-size: min(30rem, 100%);
+  padding: var(--esp-2) var(--esp-2) var(--esp-2) var(--esp-3);
   border-radius: var(--raio-md);
-  background-color: var(--cor-escura);
-  color: var(--cor-sobre-escura);
   box-shadow: var(--sombra-modal);
-  font-size: var(--texto-sm);
-  font-weight: 600;
-  line-height: 1.4;
-  animation: entrar var(--dur-media) var(--ease-padrao);
+  background-color: var(--cor-fundo);
+  color: var(--cor-texto);
+  animation: entrar var(--dur-media) var(--ease-saida);
 }
 
-.icone {
+/* Confirmação: o ícone diz "deu certo" junto com o texto (não só a cor) */
+.selo {
   display: grid;
   place-items: center;
   flex: none;
   inline-size: 28px;
   block-size: 28px;
   border-radius: 50%;
-  background-color: var(--cor-acao);
-  color: var(--cor-sobre-acao);
+  background-color: var(--cor-tag-verde-fundo);
+  color: var(--cor-sucesso);
+}
+
+.titulo {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--texto-sm);
+  font-weight: 600;
+  line-height: 1.4;
 }
 
 @keyframes entrar {
   from {
     opacity: 0;
     transform: translateY(10px);
+  }
+}
+
+/* O aviso ignora o ponteiro; só o botão de ação (ex.: "Ver sacola") recebe. */
+.acao {
+  min-height: 44px;
+  padding: 0 var(--esp-3);
+  border: 1px solid var(--cor-borda-campo);
+  border-radius: var(--raio-pill);
+  background: none;
+  color: var(--cor-texto);
+  font-family: var(--fonte-titulo);
+  font-size: var(--texto-label);
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: auto;
+  transition: background-color var(--dur-rapida) var(--ease-padrao);
+}
+
+@media (hover: hover) {
+  .acao:hover {
+    background-color: var(--cor-superficie-sutil);
   }
 }

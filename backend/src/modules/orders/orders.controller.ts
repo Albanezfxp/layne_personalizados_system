@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
   Param,
   Patch,
   Post,
@@ -43,6 +44,12 @@ export class OrdersController {
   @Post()
   create(@Body({ schema: createOrderSchema }) dto: CreateOrderDto) {
     return this.ordersService.create(dto);
+  }
+
+  @Post(':id/notify-received')
+  @HttpCode(200)
+  notifyReceived(@Param('id') id: string) {
+    return this.ordersService.notifyReceived(id);
   }
 
   @Patch(':id/status')

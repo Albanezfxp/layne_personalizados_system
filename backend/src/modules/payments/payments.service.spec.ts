@@ -7,14 +7,20 @@ import { Prisma } from '@prisma/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PrismaService } from '../../database/prisma.service.js';
 import { modelMock, prismaError } from '../../common/testing/prisma-mock.js';
+import type { EmailDispatcherService } from '../emails/email-dispatcher.service.js';
 import { PaymentsService } from './payments.service.js';
 
 function setup() {
   const payment = modelMock();
   const order = modelMock();
-  const prisma = { payment, order, $transaction: vi.fn() };
-  const service = new PaymentsService(prisma as unknown as PrismaService);
-  return { service, prisma, payment, order };
+  const notification = modelMock();
+  const prisma = { payment, order, notification, $transaction: vi.fn() };
+  const emails = { dispatch: vi.fn().mockResolvedValue(undefined) };
+  const service = new PaymentsService(
+    prisma as unknown as PrismaService,
+    emails as unknown as EmailDispatcherService,
+  );
+  return { service, prisma, payment, order, notification, emails };
 }
 
 describe('PaymentsService', () => {

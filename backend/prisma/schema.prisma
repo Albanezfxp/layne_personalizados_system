@@ -1,7 +1,6 @@
 // Schema do e-commerce de personalizados (Layne).
-// RASCUNHO para revisão: nenhuma migration foi criada nem rodada.
-// Prisma ainda não está instalado no backend. Se for usar Prisma 7+, o `url` sai
-// daqui e vai para prisma.config.ts, e o generator passa a ser "prisma-client".
+// Se for usar Prisma 7+, o `url` sai daqui e vai para prisma.config.ts,
+// e o generator passa a ser "prisma-client".
 
 generator client {
   provider = "prisma-client-js"
@@ -75,6 +74,21 @@ enum NotificationStatus {
   FALHOU
 }
 
+// Cor de destaque da categoria na vitrine (tokens do front).
+enum CategoryAccent {
+  AZUL
+  VERDE
+  ROXO
+  AMARELO
+  NEUTRO
+}
+
+// Selo do produto no catálogo.
+enum ProductHighlight {
+  MAIS_VENDIDO
+  NOVO
+}
+
 enum ImportStatus {
   PROCESSANDO
   CONCLUIDO
@@ -85,13 +99,14 @@ enum ImportStatus {
 // ───────────────────────────── Catálogo ─────────────────────────────
 
 model Category {
-  id       String     @id @default(uuid())
+  id       String         @id @default(uuid())
   name     String
-  slug     String     @unique
-  order    Int        @default(0)
+  slug     String         @unique
+  order    Int            @default(0)
+  accent   CategoryAccent @default(NEUTRO)
   parentId String?
-  parent   Category?  @relation("CategoryTree", fields: [parentId], references: [id])
-  children Category[] @relation("CategoryTree")
+  parent   Category?      @relation("CategoryTree", fields: [parentId], references: [id])
+  children Category[]     @relation("CategoryTree")
   products Product[]
 
   createdAt DateTime @default(now())
@@ -107,7 +122,17 @@ model Product {
   active         Boolean @default(true)
   isCustomizable Boolean @default(true)
 
-  // Chave da linha na planilha da Layne, usada pelo importador para fazer upsert.
+  // Silhueta SVG do produto no front (TipoArte: "caneca", "taca", "capinha"...).
+  // Funciona como molde do editor e da prévia; os desenhos ficam no front.
+  artKey       String
+  capacity     String? // "325 ml", "20 W"
+  highlight    ProductHighlight?
+  // Rótulo da opção guardada em ProductVariant.size ("Cabo", "Modelo do celular").
+  variantLabel String?
+  // Ordem de relevância na vitrine (menor primeiro).
+  position     Int               @default(0)
+
+  // SKU / chave da linha na planilha da Layne, usada pelo importador para fazer upsert.
   // Opcional: se a planilha não tiver código, o importador casa por nome.
   externalCode String? @unique
 
@@ -128,21 +153,42 @@ model Product {
 }
 
 model ProductVariant {
-  id         String   @id @default(uuid())
+  id         String      @id @default(uuid())
   productId  String
-  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
-  color      String?
-  size       String?
-  price      Decimal? @db.Decimal(10, 2) // null = usa Product.basePrice
-  stock      Int      @default(0)
-  active     Boolean  @default(true)
+  product    Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  colorId    String?
+  color      Color?      @relation(fields: [colorId], references: [id])
+  size       String? // opção da variação (ver Product.variantLabel)
+  price      Decimal?    @db.Decimal(10, 2) // null = usa Product.basePrice
+  stock      Int         @default(0)
+  active     Boolean     @default(true)
   orderItems OrderItem[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@unique([productId, color, size])
+  @@unique([productId, colorId, size])
   @@index([productId])
+  @@index([colorId])
+}
+
+// Paleta de cores dos produtos. O slug é gerado na criação e nunca muda
+// (renomear a cor não quebra filtros, carrinhos nem links).
+model Color {
+  id          String  @id @default(uuid())
+  slug        String  @unique
+  name        String  @unique
+  hex         String // "#F4274F"
+  // Material translúcido (ex.: transparente): o front desenha com opacidade.
+  translucent Boolean @default(false)
+  order       Int     @default(0)
+  active      Boolean @default(true)
+
+  variants ProductVariant[]
+  images   ProductImage[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model ProductImage {
@@ -152,27 +198,36 @@ model ProductImage {
   url       String
   alt       String?
   order     Int     @default(0)
+  // Foto específica de uma cor (null = vale para todas).
+  colorId   String?
+  color     Color?  @relation(fields: [colorId], references: [id])
 
   @@index([productId])
 }
 
-// Template do editor 2D: foto do produto + área exata de impressão.
+// Template do editor 2D: molde do produto + área exata de impressão.
 model DesignTemplate {
   id        String  @id @default(uuid())
   productId String
   product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
   name      String // ex.: "Frente", "Verso"
 
-  baseImageUrl String
-  // Área de impressão sobre a imagem base (em px do template)
-  printX      Int
-  printY      Int
-  printWidth  Int
-  printHeight Int
-  // Tamanho físico da área (para validar resolução e gerar a arte final)
+  // Foto/molde base. Null = usa a silhueta SVG do front (Product.artKey).
+  baseImageUrl  String?
+  // Sistema de coordenadas da área (viewBox do molde; 160 x 160 nas silhuetas)
+  viewBoxWidth  Int     @default(160)
+  viewBoxHeight Int     @default(160)
+  // Área de impressão sobre o molde (em unidades do viewBox)
+  printX        Int
+  printY        Int
+  printWidth    Int
+  printHeight   Int
+  // Tamanho físico da área (para validar resolução e gerar a arte final).
+  // Em canecas, a largura é a volta inteira imprimível.
   printWidthMm  Int
   printHeightMm Int
-  minDpi        Int @default(150)
+  minDpi        Int     @default(150)
+  idealDpi      Int     @default(300)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -379,12 +434,21 @@ model Notification {
   orderId String
   order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
-  channel   NotificationChannel @default(EMAIL)
-  type      NotificationType
-  status    NotificationStatus  @default(PENDENTE)
-  error     String?
-  sentAt    DateTime?
-  createdAt DateTime            @default(now())
+  channel NotificationChannel @default(EMAIL)
+  type    NotificationType
+  status  NotificationStatus  @default(PENDENTE)
+  error   String?
+  sentAt  DateTime?
+
+  // Fila de envio: a linha nasce PENDENTE junto com o evento e é enviada logo após o commit.
+  recipient         String // e-mail do cliente no momento do evento (snapshot)
+  toStatus          OrderStatus? // status que gerou o e-mail (STATUS_ALTERADO)
+  dedupeKey         String       @unique // "confirmado:{orderId}" | "status:{historyId}"
+  attempts          Int          @default(0)
+  lastAttemptAt     DateTime?
+  providerMessageId String? // id do e-mail no provedor (Resend)
+
+  createdAt DateTime @default(now())
 
   @@index([orderId])
   @@index([status])

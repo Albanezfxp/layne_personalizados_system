@@ -1,0 +1,292 @@
+.galeria {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-3);
+  min-width: 0;
+}
+
+.palco {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: var(--raio-lg);
+  background-color: var(--cor-superficie);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* Fotos da cor anterior, por baixo da revelação */
+.anterior {
+  position: absolute;
+  inset: 0;
+}
+
+.revelar {
+  position: absolute;
+  inset: 0;
+}
+
+/* A cor nova cresce num círculo a partir do produto */
+.animar {
+  animation: revelar 700ms var(--ease-padrao) both;
+}
+
+@keyframes revelar {
+  from {
+    clip-path: circle(0% at 50% 55%);
+  }
+  to {
+    clip-path: circle(75% at 50% 55%);
+  }
+}
+
+.trilho {
+  display: flex;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.trilho::-webkit-scrollbar {
+  display: none;
+}
+
+.slide {
+  flex: 0 0 100%;
+  height: 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+.ampliar {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+  overflow: hidden;
+}
+
+.ampliar:focus-visible {
+  outline: 3px solid var(--cor-foco);
+  outline-offset: -3px;
+}
+
+.imagem {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sobreposicao {
+  position: absolute;
+  top: var(--esp-4);
+  left: var(--esp-4);
+  pointer-events: none;
+}
+
+.seta {
+  position: absolute;
+  top: 50%;
+  display: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-top: -22px;
+  border: 0;
+  border-radius: 50%;
+  background-color: rgb(255 255 255 / 0.9);
+  box-shadow: var(--sombra-card);
+  color: var(--cor-texto);
+  cursor: pointer;
+  opacity: 0;
+  transition:
+    opacity var(--dur-media) var(--ease-padrao),
+    transform var(--dur-rapida) var(--ease-padrao);
+}
+
+.setaEsq {
+  left: var(--esp-3);
+}
+
+.setaDir {
+  right: var(--esp-3);
+}
+
+.seta:focus-visible {
+  opacity: 1;
+  outline: 3px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+.contador,
+.dicaZoom {
+  position: absolute;
+  bottom: var(--esp-3);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: var(--raio-pill);
+  /* Fundo sólido (sem vidro fosco): o texto branco fica legível sobre qualquer foto */
+  background-color: rgb(38 38 38 / 0.8);
+  color: var(--cor-sobre-escura);
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.contador {
+  right: var(--esp-3);
+}
+
+.dicaZoom {
+  left: var(--esp-3);
+  font-weight: 600;
+}
+
+/* Miniaturas: no celular, fazem o papel dos pontinhos */
+.miniaturas {
+  display: flex;
+  gap: var(--esp-2);
+}
+
+.miniatura {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: var(--raio-md);
+  background-color: var(--cor-superficie);
+  overflow: hidden;
+  cursor: pointer;
+  opacity: 0.7;
+  transition:
+    opacity var(--dur-rapida) var(--ease-padrao),
+    border-color var(--dur-rapida) var(--ease-padrao);
+}
+
+.miniatura[aria-current] {
+  border-color: var(--cor-texto);
+  opacity: 1;
+}
+
+.miniatura:focus-visible {
+  outline: 3px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+.miniatura .imagem {
+  border-radius: calc(var(--raio-md) - 2px);
+}
+
+@media (hover: hover) {
+  .miniatura:hover {
+    opacity: 1;
+  }
+
+  .palco:hover .seta {
+    opacity: 1;
+  }
+}
+
+@media (min-width: 1024px) {
+  .seta {
+    display: grid;
+  }
+
+  .miniatura {
+    width: 72px;
+    height: 72px;
+  }
+}
+
+/* ---------- Tela cheia ---------- */
+
+.telaCheia {
+  width: 100vw;
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: rgb(20 20 20 / 0.94);
+  color: var(--papel);
+}
+
+.telaCheia::backdrop {
+  background: transparent;
+}
+
+.telaCheia[open] {
+  display: grid;
+  place-items: center;
+  animation: aparecer var(--dur-media) var(--ease-padrao);
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+}
+
+.telaFoto {
+  width: min(92vw, 80dvh);
+  aspect-ratio: 1;
+  border-radius: var(--raio-md);
+  overflow: hidden;
+}
+
+.fechar,
+.telaNavegacao button {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 50%;
+  background-color: rgb(255 255 255 / 0.14);
+  color: inherit;
+  cursor: pointer;
+}
+
+.fechar:focus-visible,
+.telaNavegacao button:focus-visible {
+  outline: 3px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+.fechar {
+  position: absolute;
+  top: calc(var(--esp-4) + env(safe-area-inset-top));
+  right: var(--esp-4);
+}
+
+.telaNavegacao {
+  position: absolute;
+  bottom: calc(var(--esp-6) + env(safe-area-inset-bottom));
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: var(--esp-4);
+  translate: -50% 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animar,
+  .telaCheia[open] {
+    animation: none;
+  }
+}

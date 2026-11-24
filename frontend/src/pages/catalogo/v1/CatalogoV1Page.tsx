@@ -1,4 +1,4 @@
-import { useRef, type FormEvent } from 'react'
+import { useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { BotaoCarrinho } from '../../../components/layout/BotaoCarrinho'
 import { Logo } from '../../../components/layout/Logo'
@@ -15,9 +15,9 @@ import { useCatalogo } from '../../../features/products/useCatalogo'
 import type { Produto } from '../../../types/produto'
 import { formatarPreco } from '../../../utils/formatarPreco'
 import { rolarAte } from '../../../utils/rolagem'
-import { cx } from '../../../utils/texto'
 import { SeletorPropostas } from '../SeletorPropostas'
 import styles from './CatalogoV1.module.css'
+import { Button } from '@/components/ui/Button'
 
 const POR_PAGINA = 8
 
@@ -46,32 +46,29 @@ function CartaoV1({ produto, onPersonalizar, onAdicionar }: CartaoProps) {
         <div className={styles.acoes}>
           {produto.personalizavel ? (
             <>
-              <button
-                type="button"
-                className={cx('btn btn-primario btn-compacto', styles.personalizar)}
+              <Button
+                tamanho="compacto" className={styles.personalizar}
                 onClick={() => onPersonalizar(produto)}
               >
                 Personalizar<span className="sr-only"> {nome}</span>
-              </button>
-              <button
-                type="button"
-                className={cx('btn-icone', styles.carrinho)}
+              </Button>
+              <Button
+                variante="contorno" tamanho="icone" className={styles.carrinho}
                 onClick={() => onAdicionar(produto)}
                 aria-label={`Adicionar ${nome} ao carrinho`}
                 title="Adicionar ao carrinho"
               >
                 <Icone nome="sacola" />
-              </button>
+              </Button>
             </>
           ) : (
-            <button
-              type="button"
-              className={cx('btn btn-secundario btn-compacto', styles.personalizar)}
+            <Button
+              variante="contorno" tamanho="compacto" className={styles.personalizar}
               onClick={() => onAdicionar(produto)}
             >
               <Icone nome="sacola" tamanho={18} />
               Adicionar<span className="sr-only"> {nome} ao carrinho</span>
-            </button>
+            </Button>
           )}
         </div>
       </article>
@@ -122,8 +119,7 @@ export default function CatalogoV1Page() {
 
   const tituloResultados = catalogo.categoria ? categoriaDe(catalogo.categoria).nome : 'Todos os produtos'
 
-  function buscar(evento: FormEvent<HTMLFormElement>) {
-    evento.preventDefault()
+  function buscar() {
     rolarAte(resultadosRef.current)
   }
 
@@ -160,23 +156,13 @@ export default function CatalogoV1Page() {
                 Canecas, copos, xícaras e squeezes prontos para a sua arte. Escolha o produto e personalize aqui
                 mesmo, pelo celular.
               </p>
-              <form role="search" className={styles.busca} onSubmit={buscar}>
-                <label htmlFor="busca-v1" className="sr-only">
-                  Buscar produtos
-                </label>
-                <Icone nome="busca" className={styles.buscaIcone} />
-                <input
-                  id="busca-v1"
-                  type="search"
-                  value={catalogo.busca}
-                  onChange={(e) => catalogo.definirBusca(e.target.value)}
-                  placeholder="Caneca, copo, xícara…"
-                  autoComplete="off"
-                  enterKeyHint="search"
-                />
-                <button type="submit" className="btn btn-primario btn-compacto">
-                  Buscar
-                </button>
+              <form role="search" className={styles.busca} onSubmit={(e) => { e.preventDefault(); buscar() }}>
+                <label htmlFor="busca-v1" className="sr-only">Buscar produtos</label>
+                <div className={styles.buscaCampo}>
+                  <Icone nome="busca" tamanho={20} className={styles.buscaIcone} />
+                  <input id="busca-v1" type="search" className={styles.buscaInput} value={catalogo.busca} onChange={(e) => catalogo.definirBusca(e.target.value)} placeholder="Caneca, copo, xícara…" autoComplete="off" />
+                </div>
+                <Button type="submit" tamanho="compacto">Buscar</Button>
               </form>
             </div>
             <div className={styles.heroVitrine} aria-hidden="true">

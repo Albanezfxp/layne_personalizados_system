@@ -45,40 +45,46 @@
 }
 
 .busca {
-  grid-area: busca;
   display: flex;
   align-items: center;
   gap: var(--esp-2);
-  padding: 0 var(--esp-4);
-  border-radius: var(--raio-pill);
-  background-color: var(--cor-superficie);
-  box-shadow: inset 0 0 0 1px transparent;
-  transition: box-shadow var(--dur-rapida) var(--ease-padrao);
+  grid-area: busca;
 }
 
-.busca:focus-within {
-  background-color: var(--cor-fundo);
-  box-shadow:
-    inset 0 0 0 1.5px var(--cor-marca),
-    0 0 0 3px var(--cor-acao-suave);
+.buscaCampo {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .buscaIcone {
-  flex: none;
+  position: absolute;
+  top: 50%;
+  left: var(--esp-3);
+  transform: translateY(-50%);
+  color: var(--cor-texto-apoio);
+  pointer-events: none;
+}
+
+.buscaInput {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--esp-3) 0 calc(var(--esp-3) + 28px);
+  border: 1px solid var(--cor-borda-campo);
+  border-radius: var(--raio-md);
+  background-color: var(--cor-fundo);
+  color: var(--cor-texto);
+  font: inherit;
+}
+
+.buscaInput::placeholder {
   color: var(--cor-texto-apoio);
 }
 
-.busca input {
-  flex: 1;
-  min-width: 0;
-  height: 44px;
-  border: 0;
-  background: transparent;
-  font-size: 1rem;
-}
-
-.busca input:focus {
-  outline: none;
+.buscaInput:focus-visible {
+  border-color: var(--cor-foco);
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 1px;
 }
 
 /* Banner de campanha */

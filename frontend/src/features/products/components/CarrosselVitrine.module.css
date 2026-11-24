@@ -1,0 +1,134 @@
+/*
+ * Loop sem emenda: o trilho tem a lista duas vezes e anda exatamente metade do próprio
+ * tamanho. O espaço depois do último item (padding = gap) mantém a conta exata.
+ */
+
+.carrossel {
+  --gap: var(--esp-3);
+  position: relative;
+}
+
+.faixa {
+  overflow: hidden;
+}
+
+.trilho {
+  display: flex;
+  gap: var(--gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  animation: var(--duracao, 36s) linear infinite;
+  will-change: transform;
+}
+
+.carrossel[data-pausado='true'] .trilho {
+  animation-play-state: paused;
+}
+
+/* Pausa a faixa enquanto a pessoa olha (o botão fica fora, para não brigar com ele) */
+@media (hover: hover) {
+  .faixa:hover .trilho {
+    animation-play-state: paused;
+  }
+}
+
+.item {
+  flex: none;
+}
+
+/* Pausar/retomar: fica sobre as fotos, no canto, fora da máscara de esmaecimento */
+.pausa {
+  position: absolute;
+  inset-block-end: var(--esp-3);
+  inset-inline-end: var(--esp-3);
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background-color: var(--cor-fundo);
+  box-shadow: 0 2px 10px rgb(61 61 61 / 0.18);
+  color: var(--cor-texto);
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--dur-rapida) var(--ease-saida);
+}
+
+.pausa:active {
+  transform: scale(0.94);
+}
+
+@media (hover: hover) {
+  .pausa:hover {
+    color: var(--cor-acao);
+  }
+}
+
+.foto {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  border-radius: var(--raio-md);
+  background-color: var(--cor-fundo);
+  object-fit: cover;
+  user-select: none;
+}
+
+/* Celular: faixa horizontal, sangrando até as bordas do painel do hero */
+.horizontal .faixa {
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+
+.horizontal .trilho {
+  width: max-content;
+  padding-inline-end: var(--gap);
+  animation-name: rolarX;
+}
+
+.horizontal .item {
+  width: 148px;
+}
+
+@keyframes rolarX {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Desktop: duas colunas verticais em sentidos opostos */
+.vertical {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap);
+  height: 100%;
+}
+
+.vertical .faixa {
+  height: 100%;
+  mask-image: linear-gradient(180deg, transparent, #000 10%, #000 90%, transparent);
+}
+
+.vertical .trilho {
+  flex-direction: column;
+  padding-block-end: var(--gap);
+  animation-name: rolarY;
+}
+
+.vertical .reverso {
+  animation-direction: reverse;
+}
+
+@keyframes rolarY {
+  to {
+    transform: translateY(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trilho {
+    animation: none;
+  }
+}

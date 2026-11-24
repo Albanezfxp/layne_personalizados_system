@@ -53,6 +53,30 @@ label.opcao {
   outline-offset: 4px;
 }
 
+/* "+N": as cores que não couberam (a escolha completa fica na página do produto) */
+.mais {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 28px;
+  block-size: 32px;
+  color: var(--cor-texto-apoio);
+  font-family: var(--fonte-titulo);
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.opcaoMais {
+  display: grid;
+  place-items: center;
+}
+
+.pequeno .mais {
+  min-inline-size: 20px;
+  block-size: 20px;
+  font-size: 0.6875rem;
+}
+
 .pequeno .opcao {
   inline-size: 20px;
   block-size: 20px;

@@ -1,0 +1,150 @@
+.cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.titulos {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.titulo {
+  color: var(--cor-texto-forte);
+  font: 800 30px/1.1 var(--fonte-titulo);
+  letter-spacing: -0.02em;
+}
+
+.subtitulo {
+  color: var(--cor-texto-apoio);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.ferramentas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.busca {
+  position: relative;
+  min-width: 220px;
+}
+
+.buscaRotulo {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.buscaIcone {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  display: flex;
+  color: var(--cor-texto-apoio);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.buscaCampo {
+  width: 100%;
+  height: 44px;
+  padding: 0 14px 0 40px;
+  border: 1px solid var(--cor-borda-campo);
+  border-radius: 22px;
+  background: #fff;
+  color: var(--cor-texto-forte);
+  font-size: 14px;
+}
+
+.buscaCampo:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+.sino {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--cor-texto-forte);
+}
+
+.sino:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+.sinoPonto {
+  position: absolute;
+  top: 9px;
+  right: 10px;
+  width: 8px;
+  height: 8px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--rosa-tinta);
+}
+
+.perfil {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-left: 4px;
+}
+
+.avatar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--rosa-tinta-suave);
+  color: var(--rosa-tinta-profunda);
+  font: 800 14px/1 var(--fonte-titulo);
+}
+
+.perfilTexto {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  line-height: 1.2;
+}
+
+.perfilNome {
+  color: var(--cor-texto-forte);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.perfilPapel {
+  color: var(--cor-texto-apoio);
+  font-size: 12px;
+}
+
+@media (max-width: 700px) {
+  .titulo {
+    font-size: 26px;
+  }
+
+  .busca {
+    flex: 1 1 100%;
+  }
+}

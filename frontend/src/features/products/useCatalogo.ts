@@ -18,7 +18,7 @@ export interface FaixaPreco {
   max: number | null
 }
 
-interface Filtros {
+export interface Filtros {
   busca: string
   categoria: CategoriaId | null
   cores: string[]
@@ -68,9 +68,13 @@ function ordenar(lista: Produto[], ordem: Ordem): Produto[] {
  * A busca ignora acentos e maiúsculas e exige que todas as palavras apareçam
  * (ex.: "caneca rosa", "xicara").
  */
-export function useCatalogo(produtos: Produto[], opcoes: { porPagina?: number } = {}) {
+export function useCatalogo(
+  produtos: Produto[],
+  opcoes: { porPagina?: number; iniciais?: Partial<Filtros> } = {},
+) {
   const { porPagina } = opcoes
-  const [filtros, setFiltros] = useState<Filtros>(FILTROS_INICIAIS)
+  // Filtros iniciais (ex.: lidos da URL) valem só na montagem.
+  const [filtros, setFiltros] = useState<Filtros>(() => ({ ...FILTROS_INICIAIS, ...opcoes.iniciais }))
   const [pagina, setPagina] = useState(1)
 
   const indice = useMemo(

@@ -1,0 +1,106 @@
+import { useEffect, useRef, useState } from 'react'
+import { Link, NavLink } from 'react-router-dom'
+import { MENU_ADMIN } from '../navegacao'
+import type { ContadoresMenu } from '../tipos'
+import { IconeAdmin, MarcaLayne } from './IconeAdmin'
+import styles from './NavAdmin.module.css'
+
+/**
+ * Menu lateral recolhido: só ícones. Abre por cima do conteúdo no hover e
+ * também com o foco do teclado (:focus-within). No celular vira uma barra no topo.
+ */
+export function NavAdmin({ contadores }: { contadores: ContadoresMenu }) {
+  const [aberto, setAberto] = useState(false)
+  const navRef = useRef<HTMLElement>(null)
+  const timer = useRef<number | undefined>(undefined)
+
+  const cancelarFechamento = () => {
+    window.clearTimeout(timer.current)
+  }
+
+  const abrir = () => {
+    cancelarFechamento()
+    setAberto(true)
+  }
+
+  // Ao tirar o mouse, espera 400ms antes de recolher (e solta o foco deixado pelo clique)
+  const agendarFechamento = () => {
+    cancelarFechamento()
+    timer.current = window.setTimeout(() => {
+      setAberto(false)
+      const ativo = document.activeElement
+      if (ativo instanceof HTMLElement && navRef.current?.contains(ativo)) ativo.blur()
+    }, 400)
+  }
+
+  useEffect(() => cancelarFechamento, [])
+
+  return (
+    <div className={styles.slot}>
+      <nav
+        ref={navRef}
+        className={styles.nav}
+        aria-label="Menu do painel"
+        data-aberto={aberto}
+        onMouseEnter={abrir}
+        onMouseLeave={agendarFechamento}
+        onFocus={(e) => {
+          // só teclado abre por foco; clique com mouse não deve prender o menu aberto
+          if (e.target.matches(':focus-visible')) abrir()
+        }}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) agendarFechamento()
+        }}
+      >
+        <Link className={styles.marca} to="/admin" aria-label="Layne Personalizados, painel da loja">
+          <MarcaLayne className={styles.marcaSimbolo} />
+          <span className={`${styles.rot} ${styles.marcaTexto}`} aria-hidden="true">
+            <span className={styles.marcaNome}>Layne</span>
+            <span className={styles.marcaApoio}>Painel da loja</span>
+          </span>
+        </Link>
+
+        {MENU_ADMIN.map((grupo) => (
+          <div key={grupo.titulo} className={styles.grupoLista} role="group" aria-label={grupo.titulo}>
+            <div className={`${styles.grupo} ${styles.rot}`} aria-hidden="true">
+              {grupo.titulo}
+            </div>
+            {grupo.itens.map((item) => {
+              const n = item.contador ? contadores[item.contador] : 0
+              return (
+                <NavLink
+                  key={item.caminho}
+                  to={item.caminho}
+                  end
+                  className={({ isActive }) => `${styles.item} ${isActive ? styles.ativo : ''}`}
+                >
+                  <span className={styles.ic}>
+                    <IconeAdmin nome={item.icone} />
+                    {n > 0 && <span className={styles.pt} />}
+                  </span>
+                  <span className={`${styles.rot} ${styles.txt}`}>
+                    {item.rotulo}
+                    {n > 0 && <span className="sr-only">, {n} pendentes</span>}
+                  </span>
+                  {n > 0 && (
+                    <span className={`${styles.rot} ${styles.badge}`} aria-hidden="true">
+                      {n}
+                    </span>
+                  )}
+                </NavLink>
+              )
+            })}
+          </div>
+        ))}
+
+        <div className={styles.espaco} />
+        <Link className={styles.item} to="/catalogo">
+          <span className={styles.ic}>
+            <IconeAdmin nome="sair" />
+          </span>
+          <span className={`${styles.rot} ${styles.txt}`}>Sair</span>
+        </Link>
+      </nav>
+    </div>
+  )
+}

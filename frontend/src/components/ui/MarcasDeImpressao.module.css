@@ -1,0 +1,104 @@
+/*
+ * Geometria das marcas, controlada por variáveis que o pai pode sobrescrever:
+ * --marca-folga   distância entre o corte e o início do filete
+ * --marca-tamanho comprimento de cada filete
+ * --marca-cor     cor dos filetes
+ */
+.marcas {
+  --marca-folga: 3px;
+  --marca-tamanho: 9px;
+  --marca-cor: var(--cor-marca-corte);
+  position: absolute;
+  inset: 0;
+  color: var(--marca-cor);
+  pointer-events: none;
+}
+
+/* Canto = ponto de corte; cada pseudo-elemento é um filete alinhado a uma das bordas. */
+.canto {
+  position: absolute;
+  inline-size: 0;
+  block-size: 0;
+}
+
+.canto::before,
+.canto::after {
+  content: '';
+  position: absolute;
+  background-color: currentColor;
+  transition: transform var(--dur-media) var(--ease-saida);
+}
+
+/* Filete horizontal (na linha da borda de cima ou de baixo) */
+.canto::before {
+  inline-size: var(--marca-tamanho);
+  block-size: 1px;
+  inset-block-start: -0.5px;
+}
+
+/* Filete vertical (na linha da borda esquerda ou direita) */
+.canto::after {
+  inline-size: 1px;
+  block-size: var(--marca-tamanho);
+  inset-inline-start: -0.5px;
+}
+
+.canto[data-canto='se'] {
+  inset-block-start: 0;
+  inset-inline-start: 0;
+}
+
+.canto[data-canto='se']::before {
+  inset-inline-end: var(--marca-folga);
+  transform-origin: right;
+}
+
+.canto[data-canto='se']::after {
+  inset-block-end: var(--marca-folga);
+  transform-origin: bottom;
+}
+
+.canto[data-canto='sd'] {
+  inset-block-start: 0;
+  inset-inline-end: 0;
+}
+
+.canto[data-canto='sd']::before {
+  inset-inline-start: var(--marca-folga);
+  transform-origin: left;
+}
+
+.canto[data-canto='sd']::after {
+  inset-block-end: var(--marca-folga);
+  transform-origin: bottom;
+}
+
+.canto[data-canto='ie'] {
+  inset-block-end: 0;
+  inset-inline-start: 0;
+}
+
+.canto[data-canto='ie']::before {
+  inset-inline-end: var(--marca-folga);
+  transform-origin: right;
+}
+
+.canto[data-canto='ie']::after {
+  inset-block-start: var(--marca-folga);
+  transform-origin: top;
+}
+
+.canto[data-canto='id'] {
+  inset-block-end: 0;
+  inset-inline-end: 0;
+}
+
+.canto[data-canto='id']::before {
+  inset-inline-start: var(--marca-folga);
+  transform-origin: left;
+}
+
+.canto[data-canto='id']::after {
+  inset-block-start: var(--marca-folga);
+  transform-origin: top;
+}

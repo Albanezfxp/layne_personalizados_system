@@ -15,6 +15,8 @@ const boolFromQuery = z
   .enum(['true', 'false'], { error: 'Use "true" ou "false"' })
   .transform((v) => v === 'true');
 
+export const PRODUCT_HIGHLIGHTS = ['MAIS_VENDIDO', 'NOVO'] as const;
+
 export const createProductSchema = z.object({
   name: z
     .string({ error: 'O nome é obrigatório' })
@@ -36,6 +38,24 @@ export const createProductSchema = z.object({
   active: z.boolean({ error: 'Valor inválido para "active"' }).optional(),
   isCustomizable: z
     .boolean({ error: 'Valor inválido para "isCustomizable"' })
+    .optional(),
+  // Silhueta SVG do front (TipoArte), ex.: "caneca", "copo-long", "capinha".
+  artKey: z
+    .string({ error: 'A silhueta (artKey) é obrigatória' })
+    .trim()
+    .regex(
+      /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+      'artKey deve conter apenas minúsculas, números e hífens',
+    ),
+  capacity: z.string().trim().min(1).max(40).nullish(),
+  highlight: z
+    .enum(PRODUCT_HIGHLIGHTS, { error: 'Use MAIS_VENDIDO ou NOVO' })
+    .nullish(),
+  variantLabel: z.string().trim().min(1).max(60).nullish(),
+  position: z
+    .number({ error: 'A posição deve ser um número' })
+    .int('A posição deve ser um número inteiro')
+    .min(0, 'A posição não pode ser negativa')
     .optional(),
   externalCode: z.string().trim().min(1).max(100).nullish(),
   categoryId: z

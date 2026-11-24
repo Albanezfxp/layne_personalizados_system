@@ -1,0 +1,176 @@
+<template>
+  <style>
+    @font-face { font-family: 'Layne Montserrat'; src: url('assets/fonts/montserrat-latin-wght-normal.woff2') format('woff2'); font-weight: 100 900; }
+    @font-face { font-family: 'Layne Nunito'; src: url('assets/fonts/nunito-sans-latin-wght-normal.woff2') format('woff2'); font-weight: 200 1000; }
+    #root { position: absolute; inset: 0; overflow: hidden; }
+    #ab-conversa { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 42%, #4a4a4a 0%, #343434 55%, #262626 100%); }
+    #ab-conversa-cam { position: absolute; inset: 0; transform-origin: 960px 620px; }
+    #ab-pilha-foco { position: absolute; inset: 0; }
+    #ab-pilha { position: absolute; left: 520px; top: 0; width: 880px; height: 2184px; }
+    .ab-bolha { position: absolute; max-width: 640px; padding: 20px 30px 22px; border-radius: 30px; font-family: 'Layne Nunito', sans-serif; font-weight: 600; font-size: 33px; line-height: 1.25; display: flex; align-items: flex-end; gap: 18px; opacity: 0; box-shadow: 0 6px 18px rgba(0,0,0,0.18); }
+    .ab-bolha small { font-size: 19px; font-weight: 600; opacity: 0.55; white-space: nowrap; transform: translateY(2px); }
+    .ab-c { left: 0; background: #FFFFFF; color: #3D3D3D; border-bottom-left-radius: 8px; transform-origin: 0% 100%; }
+    .ab-l { right: 0; background: #FDE9ED; color: #B3123A; border-bottom-right-radius: 8px; transform-origin: 100% 100%; }
+    #ab-escurece { position: absolute; inset: 0; background: rgba(22,22,22,0.62); }
+    .ab-linha { position: absolute; left: 0; right: 0; text-align: center; font-family: 'Layne Montserrat', sans-serif; font-weight: 800; letter-spacing: -0.025em; }
+    .ab-palavra { display: inline-block; }
+    #ab-l1 { top: 472px; font-size: 112px; color: #FFFFFF; }
+    #ab-queda { position: absolute; left: 865.6px; top: 0; width: 188.8px; height: 248.8px; transform-origin: 50% 57.5%; filter: drop-shadow(0 18px 30px rgba(0,0,0,0.35)); }
+    #ab-papel-clip, #ab-papel { position: absolute; inset: 0; }
+    #ab-barras { position: absolute; inset: 0; pointer-events: none; }
+    #ab-papel-chao { position: absolute; inset: 0; background: #FEFEFE; }
+    #ab-cam { position: absolute; inset: 0; transform-origin: 732.85px 523.53px; }
+    #ab-logo-texto, #ab-logo-marca { position: absolute; left: 619.0px; top: 320.0px; width: 728.2px; height: 398.2px; }
+    #ab-logo-marca { clip-path: inset(0% 75.8% 0% 0%); }
+    #ab-gota { position: absolute; left: 696.55px; top: 468.50px; width: 72.60px; height: 95.70px; transform-origin: 50% 57.5%; }
+    #ab-gota-forma { position: absolute; inset: 0; transform-origin: 50% 100%; }
+    .ab-pingo { position: absolute; border-radius: 50%; }
+    .ab-sat { position: absolute; border-radius: 50%; background: #F6264E; }
+    #ab-onda { position: absolute; left: 622.8px; top: 534.2px; width: 220px; height: 60px; border-radius: 50%; border: 3px solid rgba(246,38,78,0.55); }
+    #ab-l2 { top: 548px; font-size: 92px; color: #3D3D3D; }
+    .ab-barra { position: absolute; left: 0; width: 1920px; height: 139px; background: #0B0B0B; }
+    #ab-barra-topo { top: 0; }
+    #ab-barra-base { top: 941px; }
+  </style>
+  <div id="root" data-composition-id="abertura" data-width="1920" data-height="1080">
+    <div id="ab-conversa" class="clip" data-start="0" data-duration="8.0" data-layout-allow-overflow data-layout-allow-overlap>
+      <div id="ab-conversa-cam">
+        <div id="ab-pilha-foco" data-layout-ignore><div id="ab-pilha" data-layout-ignore><div class="ab-bolha ab-c" id="ab-b0" style="top:0px"><span>Oi! Quanto fica a caneca com foto?</span><small>09:41</small></div><div class="ab-bolha ab-l" id="ab-b1" style="top:104px"><span>Oi! Me manda a foto por aqui?</span><small>09:42</small></div><div class="ab-bolha ab-c" id="ab-b2" style="top:208px"><span>Mandei! Dá pra colocar o nome?</span><small>09:42</small></div><div class="ab-bolha ab-l" id="ab-b3" style="top:312px"><span>Dá sim! Qual nome?</span><small>09:43</small></div><div class="ab-bolha ab-c" id="ab-b4" style="top:416px"><span>Mel e Bento</span><small>09:47</small></div><div class="ab-bolha ab-c" id="ab-b5" style="top:520px"><span>Ah, e se for rosa?</span><small>09:52</small></div><div class="ab-bolha ab-l" id="ab-b6" style="top:624px"><span>Faço a arte e te mando pra aprovar</span><small>10:05</small></div><div class="ab-bolha ab-c" id="ab-b7" style="top:728px"><span>Pode ser letra maior?</span><small>10:31</small></div><div class="ab-bolha ab-c" id="ab-b8" style="top:832px"><span>A foto ficou cortada…</span><small>11:02</small></div><div class="ab-bolha ab-l" id="ab-b9" style="top:936px"><span>Ajusto e te mando de novo</span><small>11:15</small></div><div class="ab-bolha ab-c" id="ab-b10" style="top:1040px"><span>Tem pra sexta?</span><small>13:40</small></div><div class="ab-bolha ab-c" id="ab-b11" style="top:1144px"><span>É Pix ou cartão?</span><small>14:12</small></div><div class="ab-bolha ab-c" id="ab-b12" style="top:1248px"><span>Retiro aí ou vocês entregam?</span><small>14:13</small></div><div class="ab-bolha ab-c" id="ab-b13" style="top:1352px"><span>Oi? Viu minha mensagem?</span><small>15:20</small></div><div class="ab-bolha ab-c" id="ab-b14" style="top:1456px"><span>Mandei outra foto</span><small>15:21</small></div><div class="ab-bolha ab-l" id="ab-b15" style="top:1560px"><span>Um minutinho…</span><small>15:58</small></div><div class="ab-bolha ab-c" id="ab-b16" style="top:1664px"><span>Quanto deu no total?</span><small>16:30</small></div><div class="ab-bolha ab-c" id="ab-b17" style="top:1768px"><span>Consegue hoje?</span><small>16:31</small></div><div class="ab-bolha ab-c" id="ab-b18" style="top:1872px"><span>Esqueci de falar o prazo</span><small>17:02</small></div><div class="ab-bolha ab-c" id="ab-b19" style="top:1976px"><span>Oi?</span><small>17:45</small></div><div class="ab-bolha ab-c" id="ab-b20" style="top:2080px"><span>Oi!!</span><small>17:46</small></div></div></div>
+      </div>
+      <div id="ab-escurece" data-layout-allow-occlusion data-layout-ignore></div>
+      <div id="ab-l1" class="ab-linha"><span id="ab-l1-w0" class="ab-palavra">Cada</span> <span id="ab-l1-w1" class="ab-palavra">caneca,</span> <span id="ab-l1-w2" class="ab-palavra">uma</span> <span id="ab-l1-w3" class="ab-palavra">conversa.</span> </div>
+      <div id="ab-queda"><svg viewBox="0 0 66 87" width="100%" height="100%" preserveAspectRatio="none" aria-hidden="true">
+  <defs>
+    <radialGradient id="q-luz" cx="36%" cy="58%" r="72%">
+      <stop offset="0" stop-color="#FF6283"/>
+      <stop offset="0.55" stop-color="#F6264E"/>
+      <stop offset="1" stop-color="#C4173F"/>
+    </radialGradient>
+  </defs>
+  <path d="M33 0 L7.2 32.5 A33 33 0 1 0 58.8 32.5 Z" fill="url(#q-luz)"/>
+  <path d="M56.4 55 A23.5 23.5 0 0 1 33.8 76.5" stroke="#FFFFFF" stroke-width="5.2" stroke-linecap="round" fill="none"/>
+</svg></div>
+    </div>
+    <div id="ab-papel-clip" class="clip" data-start="7.476" data-duration="8.224" data-layout-allow-overflow data-layout-allow-overlap>
+     <div id="ab-papel">
+      <div id="ab-papel-chao"></div>
+      <div id="ab-cam">
+        <img id="ab-logo-texto" src="assets/img/logo-layne-alfa.png" alt="" />
+        <img id="ab-logo-marca" src="assets/img/logo-layne-marca-alfa.png" alt="Layne Personalizados" />
+        <div id="ab-onda"></div>
+        <div class="ab-sat" id="ab-sat0" style="left:730.3px;top:555.7px;width:5px;height:5px"></div><div class="ab-sat" id="ab-sat1" style="left:728.8px;top:554.2px;width:8px;height:8px"></div><div class="ab-sat" id="ab-sat2" style="left:730.3px;top:555.7px;width:5px;height:5px"></div><div class="ab-sat" id="ab-sat3" style="left:728.8px;top:554.2px;width:8px;height:8px"></div><div class="ab-sat" id="ab-sat4" style="left:730.3px;top:555.7px;width:5px;height:5px"></div><div class="ab-sat" id="ab-sat5" style="left:728.8px;top:554.2px;width:8px;height:8px"></div><div class="ab-sat" id="ab-sat6" style="left:730.3px;top:555.7px;width:5px;height:5px"></div><div class="ab-sat" id="ab-sat7" style="left:728.8px;top:554.2px;width:8px;height:8px"></div><div class="ab-sat" id="ab-sat8" style="left:730.3px;top:555.7px;width:5px;height:5px"></div>
+        <div class="ab-pingo" id="ab-p0" style="left:650.5px;top:489.9px;width:24.2px;height:24.2px;background:#FDD10F"></div><div class="ab-pingo" id="ab-p1" style="left:668.1px;top:451.6px;width:24.2px;height:24.2px;background:#05AF3E"></div><div class="ab-pingo" id="ab-p2" style="left:702.4px;top:426.3px;width:24.2px;height:24.2px;background:#0091D8"></div><div class="ab-pingo" id="ab-p3" style="left:745.6px;top:424.3px;width:24.2px;height:24.2px;background:#723A9E"></div>
+        <div id="ab-gota"><div id="ab-gota-forma"><svg viewBox="0 0 66 87" width="100%" height="100%" preserveAspectRatio="none" aria-hidden="true">
+  <defs>
+    <radialGradient id="g-luz" cx="36%" cy="58%" r="72%">
+      <stop offset="0" stop-color="#FF6283"/>
+      <stop offset="0.55" stop-color="#F6264E"/>
+      <stop offset="1" stop-color="#C4173F"/>
+    </radialGradient>
+  </defs>
+  <path d="M33 0 L7.2 32.5 A33 33 0 1 0 58.8 32.5 Z" fill="url(#g-luz)"/>
+  <path d="M56.4 55 A23.5 23.5 0 0 1 33.8 76.5" stroke="#FFFFFF" stroke-width="5.2" stroke-linecap="round" fill="none"/>
+</svg></div></div>
+      </div>
+      <div id="ab-l2" class="ab-linha"><span id="ab-l2-w0" class="ab-palavra">Agora</span> <span id="ab-l2-w1" class="ab-palavra">o</span> <span id="ab-l2-w2" class="ab-palavra">pedido</span> <span id="ab-l2-w3" class="ab-palavra">nasce</span> <span id="ab-l2-w4" class="ab-palavra">no</span> <span id="ab-l2-w5" class="ab-palavra">site.</span> </div>
+     </div>
+    </div>
+    <div id="ab-barras" class="clip" data-start="0" data-duration="15.7" data-layout-ignore>
+      <div id="ab-barra-topo" class="ab-barra"></div>
+      <div id="ab-barra-base" class="ab-barra"></div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true })
+    tl.fromTo('#ab-pilha', { y: 532 }, { y: 532, duration: 0.01 }, 0)
+    tl.set('#ab-b0', { opacity: 1, scale: 1 }, 0)
+    tl.set('#ab-b1', { opacity: 1, scale: 1 }, 0)
+    tl.set('#ab-b2', { opacity: 1, scale: 1 }, 0)
+    tl.set('#ab-b3', { opacity: 1, scale: 1 }, 0)
+    tl.fromTo('#ab-b4', { opacity: 0, scale: 0.86, y: 40 }, { opacity: 1, scale: 1, y: 0, duration: 0.32, ease: 'expo.out' }, 0.3)
+    tl.to('#ab-pilha', { y: 428, duration: 0.34, ease: 'expo.out' }, 0.3)
+    tl.fromTo('#ab-b5', { opacity: 0, scale: 0.86, y: 40 }, { opacity: 1, scale: 1, y: 0, duration: 0.32, ease: 'expo.out' }, 0.85)
+    tl.to('#ab-pilha', { y: 324, duration: 0.34, ease: 'expo.out' }, 0.85)
+    tl.fromTo('#ab-b6', { opacity: 0, scale: 0.86, y: 40 }, { opacity: 1, scale: 1, y: 0, duration: 0.32, ease: 'expo.out' }, 1.35)
+    tl.to('#ab-pilha', { y: 220, duration: 0.34, ease: 'expo.out' }, 1.35)
+    tl.fromTo('#ab-b7', { opacity: 0, scale: 0.86, y: 40 }, { opacity: 1, scale: 1, y: 0, duration: 0.32, ease: 'expo.out' }, 1.8)
+    tl.to('#ab-pilha', { y: 116, duration: 0.34, ease: 'expo.out' }, 1.8)
+    tl.fromTo('#ab-b8', { opacity: 0, scale: 0.86, y: 40 }, { opacity: 1, scale: 1, y: 0, duration: 0.32, ease: 'expo.out' }, 2.2)
+    tl.to('#ab-pilha', { y: 12, duration: 0.34, ease: 'expo.out' }, 2.2)
+    tl.fromTo('#ab-b9', { opacity: 0, scale: 0.86, y: 40 }, { opacity: 1, scale: 1, y: 0, duration: 0.32, ease: 'expo.out' }, 2.55)
+    tl.to('#ab-pilha', { y: -92, duration: 0.295, ease: 'expo.out' }, 2.55)
+    tl.fromTo('#ab-b10', { opacity: 0, scale: 0.86, y: 40 }, { opacity: 1, scale: 1, y: 0, duration: 0.32, ease: 'expo.out' }, 2.85)
+    tl.to('#ab-pilha', { y: -196, duration: 0.245, ease: 'expo.out' }, 2.85)
+    tl.fromTo('#ab-b11', { opacity: 0, scale: 0.86, y: 40 }, { opacity: 1, scale: 1, y: 0, duration: 0.32, ease: 'expo.out' }, 3.1)
+    tl.to('#ab-pilha', { y: -300, duration: 0.215, ease: 'expo.out' }, 3.1)
+    tl.fromTo('#ab-b12', { opacity: 0, scale: 0.86, y: 40 }, { opacity: 1, scale: 1, y: 0, duration: 0.32, ease: 'expo.out' }, 3.32)
+    tl.to('#ab-pilha', { y: -404, duration: 0.195, ease: 'expo.out' }, 3.32)
+    tl.fromTo('#ab-b13', { opacity: 0, scale: 0.86, y: 40 }, { opacity: 1, scale: 1, y: 0, duration: 0.32, ease: 'expo.out' }, 3.52)
+    tl.to('#ab-pilha', { y: -508, duration: 0.175, ease: 'expo.out' }, 3.52)
+    tl.fromTo('#ab-b14', { opacity: 0, scale: 0.86, y: 40 }, { opacity: 1, scale: 1, y: 0, duration: 0.32, ease: 'expo.out' }, 3.7)
+    tl.to('#ab-pilha', { y: -612, duration: 0.155, ease: 'expo.out' }, 3.7)
+    tl.fromTo('#ab-b15', { opacity: 0, scale: 0.86, y: 40 }, { opacity: 1, scale: 1, y: 0, duration: 0.32, ease: 'expo.out' }, 3.86)
+    tl.to('#ab-pilha', { y: -716, duration: 0.135, ease: 'expo.out' }, 3.86)
+    tl.fromTo('#ab-b16', { opacity: 0, scale: 0.86, y: 40 }, { opacity: 1, scale: 1, y: 0, duration: 0.32, ease: 'expo.out' }, 4.0)
+    tl.to('#ab-pilha', { y: -820, duration: 0.125, ease: 'expo.out' }, 4.0)
+    tl.fromTo('#ab-b17', { opacity: 0, scale: 0.86, y: 40 }, { opacity: 1, scale: 1, y: 0, duration: 0.32, ease: 'expo.out' }, 4.13)
+    tl.to('#ab-pilha', { y: -924, duration: 0.115, ease: 'expo.out' }, 4.13)
+    tl.fromTo('#ab-b18', { opacity: 0, scale: 0.86, y: 40 }, { opacity: 1, scale: 1, y: 0, duration: 0.32, ease: 'expo.out' }, 4.25)
+    tl.to('#ab-pilha', { y: -1028, duration: 0.105, ease: 'expo.out' }, 4.25)
+    tl.fromTo('#ab-b19', { opacity: 0, scale: 0.86, y: 40 }, { opacity: 1, scale: 1, y: 0, duration: 0.32, ease: 'expo.out' }, 4.36)
+    tl.to('#ab-pilha', { y: -1132, duration: 0.095, ease: 'expo.out' }, 4.36)
+    tl.fromTo('#ab-b20', { opacity: 0, scale: 0.86, y: 40 }, { opacity: 1, scale: 1, y: 0, duration: 0.32, ease: 'expo.out' }, 4.46)
+    tl.to('#ab-pilha', { y: -1236, duration: 0.34, ease: 'expo.out' }, 4.46)
+    tl.fromTo('#ab-conversa-cam', { scale: 1 }, { scale: 1.1, duration: 5.9, ease: 'power1.in' }, 0)
+    tl.fromTo('#ab-pilha-foco', { filter: 'blur(0px)' }, { filter: 'blur(9px)', duration: 0.45, ease: 'power2.inOut' }, 3.3)
+    tl.fromTo('#ab-escurece', { opacity: 0 }, { opacity: 1, duration: 0.45, ease: 'power2.inOut' }, 3.3)
+    tl.fromTo('#ab-l1-w0', { opacity: 0, filter: 'blur(8px)' }, { opacity: 1, filter: 'blur(0px)', duration: 0.16, ease: 'power3.out' }, 3.480)
+    tl.fromTo('#ab-l1-w1', { opacity: 0, filter: 'blur(8px)' }, { opacity: 1, filter: 'blur(0px)', duration: 0.16, ease: 'power3.out' }, 3.570)
+    tl.fromTo('#ab-l1-w2', { opacity: 0, filter: 'blur(8px)' }, { opacity: 1, filter: 'blur(0px)', duration: 0.16, ease: 'power3.out' }, 3.660)
+    tl.fromTo('#ab-l1-w3', { opacity: 0, filter: 'blur(8px)' }, { opacity: 1, filter: 'blur(0px)', duration: 0.16, ease: 'power3.out' }, 3.750)
+    tl.to('#ab-l1', { opacity: 0, filter: 'blur(10px)', duration: 0.2, ease: 'power2.in' }, 5.72)
+    tl.fromTo('#ab-queda', { y: -150, scaleY: 1.1, scaleX: 0.93 }, { y: 396.9, scaleY: 1.06, scaleX: 0.96, duration: 1.776, ease: 'power1.in' }, 5.70)
+    tl.set('#ab-queda', { opacity: 0 }, 7.476)
+    tl.fromTo('#ab-papel', { clipPath: 'circle(0px at 960px 540px)' }, { clipPath: 'circle(2300px at 960px 540px)', duration: 0.34, ease: 'expo.out' }, 7.476)
+    tl.fromTo('#ab-cam', { scale: 2.6, x: 227.15, y: 16.47 }, { scale: 2.6, x: 227.15, y: 16.47, duration: 0.01 }, 7.476)
+    tl.to('#ab-cam', { scale: 1, x: 0, y: 0, duration: 1.45, ease: 'power3.inOut' }, 7.6)
+    tl.fromTo('#ab-gota-forma', { scaleX: 1.2, scaleY: 0.78 }, { scaleX: 1, scaleY: 1, duration: 0.7, ease: 'elastic.out(1, 0.5)' }, 7.476)
+    tl.fromTo('#ab-gota', { opacity: 1 }, { opacity: 1, duration: 0.01 }, 7.476)
+    tl.fromTo('#ab-onda', { scale: 0.2, opacity: 0.7 }, { scale: 1.6, opacity: 0, duration: 0.7, ease: 'expo.out' }, 7.476)
+    tl.fromTo('#ab-sat0', { x: 0, y: 0, scale: 1, opacity: 1 }, { x: -67.6, y: -18.1, scale: 0.2, opacity: 0, duration: 0.55, ease: 'expo.out' }, 7.490)
+    tl.fromTo('#ab-sat1', { x: 0, y: 0, scale: 1, opacity: 1 }, { x: -89.0, y: -59.4, scale: 0.2, opacity: 0, duration: 0.55, ease: 'expo.out' }, 7.502)
+    tl.fromTo('#ab-sat2', { x: 0, y: 0, scale: 1, opacity: 1 }, { x: -51.1, y: -66.6, scale: 0.2, opacity: 0, duration: 0.55, ease: 'expo.out' }, 7.514)
+    tl.fromTo('#ab-sat3', { x: 0, y: 0, scale: 1, opacity: 1 }, { x: -38.9, y: -114.6, scale: 0.2, opacity: 0, duration: 0.55, ease: 'expo.out' }, 7.526)
+    tl.fromTo('#ab-sat4', { x: 0, y: 0, scale: 1, opacity: 1 }, { x: 0.0, y: -98.0, scale: 0.2, opacity: 0, duration: 0.55, ease: 'expo.out' }, 7.538)
+    tl.fromTo('#ab-sat5', { x: 0, y: 0, scale: 1, opacity: 1 }, { x: 24.1, y: -71.0, scale: 0.2, opacity: 0, duration: 0.55, ease: 'expo.out' }, 7.550)
+    tl.fromTo('#ab-sat6', { x: 0, y: 0, scale: 1, opacity: 1 }, { x: 68.2, y: -88.9, scale: 0.2, opacity: 0, duration: 0.55, ease: 'expo.out' }, 7.562)
+    tl.fromTo('#ab-sat7', { x: 0, y: 0, scale: 1, opacity: 1 }, { x: 74.0, y: -49.4, scale: 0.2, opacity: 0, duration: 0.55, ease: 'expo.out' }, 7.574)
+    tl.fromTo('#ab-sat8', { x: 0, y: 0, scale: 1, opacity: 1 }, { x: 121.7, y: -32.6, scale: 0.2, opacity: 0, duration: 0.55, ease: 'expo.out' }, 7.586)
+    tl.fromTo('#ab-p0', { x: 70.3, y: 21.5, scale: 0.3, opacity: 0 }, { x: 0, y: 0, scale: 1, opacity: 1, duration: 0.75, ease: 'expo.out' }, 7.53)
+    tl.fromTo('#ab-p1', { x: 52.7, y: 59.9, scale: 0.3, opacity: 0 }, { x: 0, y: 0, scale: 1, opacity: 1, duration: 0.75, ease: 'expo.out' }, 7.58)
+    tl.fromTo('#ab-p2', { x: 18.4, y: 85.2, scale: 0.3, opacity: 0 }, { x: 0, y: 0, scale: 1, opacity: 1, duration: 0.75, ease: 'expo.out' }, 7.63)
+    tl.fromTo('#ab-p3', { x: -24.9, y: 87.1, scale: 0.3, opacity: 0 }, { x: 0, y: 0, scale: 1, opacity: 1, duration: 0.75, ease: 'expo.out' }, 7.68)
+    tl.fromTo('#ab-logo-texto', { clipPath: 'inset(0% 100% 0% 24.2%)', filter: 'blur(6px)' }, { clipPath: 'inset(0% 0% 0% 24.2%)', filter: 'blur(0px)', duration: 0.7, ease: 'power3.out' }, 8.55)
+    tl.fromTo('#ab-logo-marca', { opacity: 0 }, { opacity: 1, duration: 0.22, ease: 'none' }, 9.08)
+    tl.to(['#ab-gota', '.ab-pingo'], { opacity: 0, duration: 0.22, ease: 'none' }, 9.08)
+    tl.to('#ab-logo-texto', { opacity: 0, filter: 'blur(8px)', duration: 0.26, ease: 'power2.in' }, 10.9)
+    tl.to('#ab-gota', { opacity: 1, duration: 0.12, ease: 'none' }, 10.9)
+    tl.to('#ab-logo-marca', { opacity: 0, duration: 0.12, ease: 'none' }, 10.94)
+    tl.fromTo('.ab-pingo', { opacity: 1 }, { opacity: 0, scale: 0, duration: 0.3, ease: 'power3.in', stagger: 0.03 }, 10.98)
+    tl.to('#ab-gota', { x: 227.15, y: -143.53, scale: 1.6, duration: 0.62, ease: 'power3.inOut' }, 11.0)
+    tl.fromTo('#ab-l2-w0', { opacity: 0, color: '#C9C9C9' }, { opacity: 1, color: '#3D3D3D', duration: 0.18, ease: 'power2.out' }, 11.500)
+    tl.fromTo('#ab-l2-w1', { opacity: 0, color: '#C9C9C9' }, { opacity: 1, color: '#3D3D3D', duration: 0.18, ease: 'power2.out' }, 11.585)
+    tl.fromTo('#ab-l2-w2', { opacity: 0, color: '#C9C9C9' }, { opacity: 1, color: '#3D3D3D', duration: 0.18, ease: 'power2.out' }, 11.670)
+    tl.fromTo('#ab-l2-w3', { opacity: 0, color: '#C9C9C9' }, { opacity: 1, color: '#3D3D3D', duration: 0.18, ease: 'power2.out' }, 11.755)
+    tl.fromTo('#ab-l2-w4', { opacity: 0, color: '#C9C9C9' }, { opacity: 1, color: '#3D3D3D', duration: 0.18, ease: 'power2.out' }, 11.840)
+    tl.fromTo('#ab-l2-w5', { opacity: 0, color: '#C9C9C9' }, { opacity: 1, color: '#F4274F', duration: 0.18, ease: 'power2.out' }, 11.925)
+    tl.to('#ab-l2', { opacity: 0, filter: 'blur(10px)', duration: 0.2, ease: 'power2.in' }, 13.82)
+    tl.to('#ab-gota', { scale: 48, duration: 0.62, ease: 'power3.in' }, 13.98)
+    tl.to('#ab-papel-chao', { opacity: 0, duration: 0.05, ease: 'none' }, 14.85)
+    tl.to('#ab-gota', { x: 345.25, y: -369.93, scale: 0.1829, duration: 0.6, ease: 'expo.out' }, 14.976)
+    tl.to('#ab-gota', { opacity: 0, duration: 0.12, ease: 'none' }, 15.56)
+    tl.fromTo('#ab-barra-topo', { y: 0 }, { y: -150, duration: 0.5, ease: 'power2.inOut' }, 14.98)
+    tl.fromTo('#ab-barra-base', { y: 0 }, { y: 150, duration: 0.5, ease: 'power2.inOut' }, 14.98)
+    window.__timelines['abertura'] = tl
+  </script>
+</template>

@@ -37,7 +37,7 @@ export class ItemCustomizationsService {
   async findOne(id: string) {
     const item = await this.prisma.itemCustomization.findUnique({
       where: { id },
-      include: { files: true, approvals: true },
+      include: { files: true },
     });
     if (!item) throw new NotFoundException(NAO_ENCONTRADO);
     return item;
@@ -46,7 +46,7 @@ export class ItemCustomizationsService {
   async findByOrderItem(orderItemId: string) {
     const item = await this.prisma.itemCustomization.findUnique({
       where: { orderItemId },
-      include: { files: true, approvals: true },
+      include: { files: true },
     });
     if (!item) {
       throw new NotFoundException(

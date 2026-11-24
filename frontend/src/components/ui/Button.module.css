@@ -1,0 +1,176 @@
+/* Botões do sistema. Estados: hover, active, focus-visible, disabled e carregando. */
+
+.botao {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--esp-2);
+  min-height: var(--btn-altura, 48px);
+  padding: 0 var(--esp-6);
+  border: 1.5px solid transparent;
+  border-radius: var(--raio-pill);
+  font-family: var(--fonte-titulo);
+  font-size: var(--texto-label);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color var(--dur-rapida) var(--ease-padrao),
+    border-color var(--dur-rapida) var(--ease-padrao),
+    color var(--dur-rapida) var(--ease-padrao),
+    box-shadow var(--dur-media) var(--ease-padrao),
+    transform var(--dur-rapida) var(--ease-padrao);
+}
+
+.botao:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 3px;
+}
+
+.botao > svg {
+  flex: none;
+}
+
+.compacto {
+  --btn-altura: 44px;
+  padding-inline: var(--esp-4);
+}
+
+.bloco {
+  display: flex;
+  width: 100%;
+}
+
+/* Botão só com ícone (alvo de 44px) */
+.icone {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  inline-size: 44px;
+  block-size: 44px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.primario {
+  background-color: var(--cor-acao);
+  color: var(--cor-sobre-acao);
+}
+
+.secundario {
+  background-color: var(--cor-escura);
+  color: var(--cor-sobre-escura);
+}
+
+.contorno {
+  background-color: var(--cor-fundo);
+  border-color: var(--cor-texto);
+  color: var(--cor-texto);
+}
+
+.fantasma {
+  background-color: transparent;
+  color: var(--cor-texto);
+}
+
+.perigo {
+  background-color: var(--cor-erro);
+  color: var(--cor-sobre-acao);
+}
+
+.botao:active {
+  transform: scale(0.98);
+}
+
+.icone:active {
+  transform: scale(0.94);
+}
+
+.primario:active {
+  background-color: var(--cor-acao-hover);
+  box-shadow: none;
+}
+
+@media (hover: hover) {
+  .primario:hover {
+    background-color: var(--cor-acao-hover);
+    box-shadow: var(--sombra-acao);
+    transform: translateY(-1px);
+  }
+
+  .secundario:hover {
+    background-color: var(--cor-escura-hover);
+  }
+
+  .contorno:hover,
+  .fantasma:hover {
+    background-color: var(--cor-superficie);
+  }
+
+  .perigo:hover {
+    filter: brightness(0.9);
+  }
+}
+
+.botao:disabled {
+  background-color: var(--cor-borda);
+  border-color: transparent;
+  color: var(--cor-texto-apoio);
+  box-shadow: none;
+  transform: none;
+  filter: none;
+  cursor: not-allowed;
+}
+
+.fantasma:disabled {
+  background-color: transparent;
+}
+
+/* Carregando: mantém a cor da variante e mostra o spinner */
+.carregando:disabled {
+  cursor: progress;
+}
+
+.carregando.primario:disabled {
+  background-color: var(--cor-acao);
+  color: var(--cor-sobre-acao);
+}
+
+.carregando.secundario:disabled {
+  background-color: var(--cor-escura);
+  color: var(--cor-sobre-escura);
+}
+
+.carregando.perigo:disabled {
+  background-color: var(--cor-erro);
+  color: var(--cor-sobre-acao);
+}
+
+.spinner {
+  flex: none;
+  inline-size: 1em;
+  block-size: 1em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: girar 700ms linear infinite;
+}
+
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 1800ms;
+  }
+}

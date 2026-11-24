@@ -94,20 +94,12 @@ export default function CatalogoV4Page() {
         </section>
 
         <div className={styles.controles}>
-          <form role="search" className={styles.busca} onSubmit={(e) => e.preventDefault()}>
-            <label htmlFor="busca-v4" className="sr-only">
-              Buscar produtos
-            </label>
-            <Icone nome="busca" tamanho={18} className={styles.buscaIcone} />
-            <input
-              id="busca-v4"
-              type="search"
-              value={catalogo.busca}
-              onChange={(e) => catalogo.definirBusca(e.target.value)}
-              placeholder="buscar"
-              autoComplete="off"
-              enterKeyHint="search"
-            />
+          <form role="search" className={styles.busca} onSubmit={(e) => { e.preventDefault() }}>
+            <label htmlFor="busca-v4" className="sr-only">Buscar produtos</label>
+            <div className={styles.buscaCampo}>
+              <Icone nome="busca" tamanho={20} className={styles.buscaIcone} />
+              <input id="busca-v4" type="search" className={styles.buscaInput} value={catalogo.busca} onChange={(e) => catalogo.definirBusca(e.target.value)} placeholder="Buscar" autoComplete="off" />
+            </div>
           </form>
 
           <div className={styles.categorias} role="group" aria-label="Categorias">

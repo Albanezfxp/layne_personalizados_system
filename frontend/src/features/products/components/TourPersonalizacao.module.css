@@ -1,0 +1,184 @@
+/* Camada que captura todos os cliques: nada abaixo do tour fica clicável. */
+.raiz {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  touch-action: none;
+  overscroll-behavior: contain;
+}
+
+.veuTotal {
+  position: absolute;
+  inset: 0;
+  background: var(--cor-veu);
+  animation: aparecer var(--dur-pingo) var(--ease-padrao);
+}
+
+/* Recorte: a sombra gigante escurece tudo fora do alvo. */
+.destaque {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px solid var(--cor-marca);
+  border-radius: 16px;
+  box-shadow: 0 0 0 9999px var(--cor-veu);
+  pointer-events: none;
+  animation: aparecer var(--dur-pingo) var(--ease-padrao);
+}
+
+.destaqueAnima {
+  transition:
+    top var(--dur-pingo) var(--ease-padrao),
+    left var(--dur-pingo) var(--ease-padrao),
+    width var(--dur-pingo) var(--ease-padrao),
+    height var(--dur-pingo) var(--ease-padrao);
+}
+
+.balao {
+  --seta-tam: 14px;
+  position: absolute;
+  box-sizing: border-box;
+  width: min(340px, calc(100vw - 32px));
+  padding: var(--esp-4);
+  border: 1.5px solid var(--cor-marca);
+  border-radius: var(--raio-md);
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+  box-shadow: var(--sombra-modal);
+  outline: none;
+}
+
+/* Seta: quadrado girado preso à borda voltada para o alvo. */
+.balao[data-seta]:not([data-seta='nenhum'])::before {
+  content: '';
+  position: absolute;
+  width: var(--seta-tam);
+  height: var(--seta-tam);
+  background: var(--cor-fundo);
+  border: 1.5px solid var(--cor-marca);
+  transform: rotate(45deg);
+}
+
+.balao[data-seta='baixo']::before {
+  top: calc(var(--seta-tam) / -2 - 1.5px);
+  left: calc(var(--seta-offset) - var(--seta-tam) / 2);
+  border-right: 0;
+  border-bottom: 0;
+}
+
+.balao[data-seta='cima']::before {
+  bottom: calc(var(--seta-tam) / -2 - 1.5px);
+  left: calc(var(--seta-offset) - var(--seta-tam) / 2);
+  border-left: 0;
+  border-top: 0;
+}
+
+.balao[data-seta='direita']::before {
+  left: calc(var(--seta-tam) / -2 - 1.5px);
+  top: calc(var(--seta-offset) - var(--seta-tam) / 2);
+  border-right: 0;
+  border-top: 0;
+}
+
+.balao[data-seta='esquerda']::before {
+  right: calc(var(--seta-tam) / -2 - 1.5px);
+  top: calc(var(--seta-offset) - var(--seta-tam) / 2);
+  border-left: 0;
+  border-bottom: 0;
+}
+
+/*
+ * Só o conteúdo rola (e só se não couber na tela): o balão em si fica com overflow visível para a
+ * seta não ser cortada. O respiro de 6px evita cortar o anel de foco dos botões.
+ */
+.rolagem {
+  max-height: calc(100dvh - 32px - 2 * var(--esp-4) - 3px);
+  margin: -6px;
+  padding: 6px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Sem deslocamento: mover o conteúdo 6px criava uma barra de rolagem no balão */
+.corpo {
+  animation: aparecer var(--dur-pingo) var(--ease-padrao);
+}
+
+.topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-3);
+  margin-bottom: var(--esp-1);
+}
+
+.contador {
+  font-family: var(--fonte-titulo);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--cor-acao);
+}
+
+.pular {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cor-texto-apoio);
+  font-family: var(--fonte-corpo);
+  font-size: 0.875rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.pular:hover {
+  color: var(--cor-texto);
+}
+
+.titulo {
+  margin: 0 0 var(--esp-2);
+  font-family: var(--fonte-titulo);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.texto {
+  margin: 0;
+  font-family: var(--fonte-corpo);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--cor-texto);
+}
+
+.acoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--esp-2);
+  margin-top: var(--esp-4);
+}
+
+.pular:focus-visible {
+  outline: 3px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .veuTotal,
+  .destaque,
+  .corpo {
+    animation: none;
+  }
+
+  .destaqueAnima {
+    transition: none;
+  }
+}

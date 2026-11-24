@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../database/prisma.service.js';
+import { EmailDispatcherService } from '../emails/email-dispatcher.service.js';
 import {
   buildPaginated,
   toSkipTake,
@@ -18,7 +19,10 @@ import type {
 
 @Injectable()
 export class PaymentsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly emails: EmailDispatcherService,
+  ) {}
 
   async findAll(query: ListPaymentsQuery) {
     const args = {
@@ -62,6 +66,18 @@ export class PaymentsService {
   }
 
   async update(id: string, dto: UpdatePaymentDto) {
+    // Confirmar o pagamento passa sempre pelo markAsPaid: é ele que atualiza o pedido
+    // (paymentStatus) e cria o e-mail de confirmação. Aqui o status PAGO não é gravado direto.
+    if (dto.status === 'PAGO') {
+      const resto = { ...dto };
+      delete resto.status;
+      const pago = await this.markAsPaid(id);
+      return Object.keys(resto).length > 0 ? this.salvar(id, resto) : pago;
+    }
+    return this.salvar(id, dto);
+  }
+
+  private async salvar(id: string, dto: UpdatePaymentDto) {
     const { webhookPayload, ...rest } = dto;
     try {
       return await this.prisma.payment.update({
@@ -92,8 +108,13 @@ export class PaymentsService {
   // Marca o pagamento e o pedido como PAGO (não altera Order.status)
   async markAsPaid(id: string) {
     const payment = await this.findOne(id);
+    // Só avisa o cliente na primeira confirmação (o gateway pode repetir o webhook).
+    const pedido = await this.prisma.order.findUnique({
+      where: { id: payment.orderId },
+      include: { customer: { select: { email: true } } },
+    });
     try {
-      const [updated] = await this.prisma.$transaction([
+      const operacoes = [
         this.prisma.payment.update({
           where: { id },
           data: { status: 'PAGO', paidAt: new Date() },
@@ -102,7 +123,27 @@ export class PaymentsService {
           where: { id: payment.orderId },
           data: { paymentStatus: 'PAGO' },
         }),
+      ] as const;
+      if (!pedido || pedido.paymentStatus === 'PAGO') {
+        const [updated] = await this.prisma.$transaction([...operacoes]);
+        return updated;
+      }
+      // A notificação nasce na mesma transação do pagamento; o upsert evita duplicar.
+      const dedupeKey = `confirmado:${payment.orderId}`;
+      const [updated, , notificacao] = await this.prisma.$transaction([
+        ...operacoes,
+        this.prisma.notification.upsert({
+          where: { dedupeKey },
+          update: {},
+          create: {
+            orderId: payment.orderId,
+            type: 'PEDIDO_CONFIRMADO',
+            recipient: pedido.customer.email,
+            dedupeKey,
+          },
+        }),
       ]);
+      void this.emails.dispatch(notificacao.id);
       return updated;
     } catch (e) {
       this.handleError(e);

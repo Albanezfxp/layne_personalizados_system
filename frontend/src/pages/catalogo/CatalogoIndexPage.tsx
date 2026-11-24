@@ -121,6 +121,7 @@ export default function CatalogoIndexPage() {
   return (
     <div className={styles.pagina}>
       <title>Propostas de catálogo · Layne Personalizados</title>
+      <meta name="robots" content="noindex" />
       <header className={styles.topo}>
         <Logo variante="completa" className={styles.logo} />
       </header>
@@ -155,6 +156,7 @@ export default function CatalogoIndexPage() {
         </ol>
 
         <p className={styles.nota}>
+          <Link to="/catalogo">Ver o catálogo principal</Link>, que junta as partes escolhidas das propostas.{' '}
           Produtos, preços, cores e áreas de impressão são dados de exemplo. As imagens são desenhos provisórios até
           chegarem as fotos reais. Personalizar e o carrinho só mostram um aviso: o editor 2D e o checkout são as
           próximas etapas.

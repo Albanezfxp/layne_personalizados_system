@@ -56,11 +56,16 @@ export class NotificationsService {
     return this.run(() => this.prisma.notification.delete({ where: { id } }));
   }
 
-  markSent(id: string) {
+  markSent(id: string, providerMessageId?: string) {
     return this.run(() =>
       this.prisma.notification.update({
         where: { id },
-        data: { status: 'ENVIADO', sentAt: new Date(), error: null },
+        data: {
+          status: 'ENVIADO',
+          sentAt: new Date(),
+          error: null,
+          ...(providerMessageId && { providerMessageId }),
+        },
       }),
     );
   }

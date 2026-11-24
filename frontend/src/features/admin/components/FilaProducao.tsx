@@ -1,0 +1,88 @@
+import { Link } from 'react-router-dom'
+import { ETAPAS_FILA, STATUS_PEDIDO } from '../statusPedido'
+import type { PedidoFila } from '../tipos'
+import styles from './FilaProducao.module.css'
+
+const ENTREGA = { RETIRADA: 'Retirada', ENTREGA: 'Envio' } as const
+
+/** "2026-11-22" vira "22/11". */
+function diaMes(iso: string | null) {
+  if (!iso) return '—'
+  const [, mes, dia] = iso.split('-')
+  return `${dia}/${mes}`
+}
+
+export function FilaProducao({ pedidos }: { pedidos: PedidoFila[] }) {
+  return (
+    <article className={styles.card}>
+      <div className={styles.topo}>
+        <div className={styles.titulos}>
+          <h2 className={styles.titulo} id="titulo-fila">
+            Fila de produção
+          </h2>
+          <p className={styles.descricao}>Pedidos pagos em aberto, do mais antigo para o mais novo</p>
+        </div>
+        <Link to="/admin/producao" className={styles.verTudo}>
+          Ver fila completa
+        </Link>
+      </div>
+
+      <table className={styles.tabela} aria-labelledby="titulo-fila">
+        <colgroup>
+          <col />
+          <col className={styles.colEtapas} />
+          <col className={styles.colStatus} />
+          <col className={styles.colPrazo} />
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col">Pedido</th>
+            <th scope="col">Etapas</th>
+            <th scope="col">Status</th>
+            <th scope="col" className={styles.prazo}>
+              Prazo
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {pedidos.length === 0 && (
+            <tr>
+              <td colSpan={4} className={styles.linhaApoio}>
+                Nenhum pedido pago em aberto.
+              </td>
+            </tr>
+          )}
+          {pedidos.map((p) => {
+            const meta = STATUS_PEDIDO[p.status]
+            return (
+              <tr key={p.numero} data-status={meta.chave}>
+                <td className={styles.pedido}>
+                  <span className={styles.linhaPrincipal}>
+                    <strong>{p.numero}</strong> · {p.cliente}
+                  </span>
+                  <span className={styles.linhaApoio}>
+                    {p.produto} × {p.quantidade} · {ENTREGA[p.entrega]}
+                  </span>
+                </td>
+                <td className={styles.etapasCelula}>
+                  <span className={styles.etapas} role="img" aria-label={`Etapa ${meta.etapa} de ${ETAPAS_FILA}`}>
+                    {Array.from({ length: ETAPAS_FILA }, (_, i) => (
+                      <span key={i} className={styles.segmento} data-cheio={i < meta.etapa} />
+                    ))}
+                  </span>
+                </td>
+                <td className={styles.statusCelula}>
+                  <span className={styles.pilula}>{meta.rotulo}</span>
+                </td>
+                <td className={styles.prazo}>
+                  <span className={styles.prazoRotulo}>Prazo </span>
+                  {diaMes(p.prazo)}
+                </td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+    </article>
+  )
+}

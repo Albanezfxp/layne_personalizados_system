@@ -37,9 +37,14 @@ describe('enums de notificação', () => {
 });
 
 describe('createNotificationSchema', () => {
-  const base = { orderId: 'o1', type: 'PEDIDO_CONFIRMADO' };
+  const base = {
+    orderId: 'o1',
+    type: 'PEDIDO_CONFIRMADO',
+    recipient: 'ana@exemplo.com',
+    dedupeKey: 'confirmado:o1',
+  };
 
-  it('aceita o mínimo (orderId + type) sem aplicar defaults', () => {
+  it('aceita o mínimo (orderId, type, recipient e dedupeKey) sem aplicar defaults', () => {
     const r = createNotificationSchema.safeParse(base);
     expect(r.success).toBe(true);
     expect(r.data).toEqual(base);

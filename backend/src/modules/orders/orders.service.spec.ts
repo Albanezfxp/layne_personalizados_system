@@ -6,13 +6,18 @@ import {
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PrismaService } from '../../database/prisma.service.js';
 import { modelMock, prismaError } from '../../common/testing/prisma-mock.js';
+import type { EmailDispatcherService } from '../emails/email-dispatcher.service.js';
 import { OrdersService } from './orders.service.js';
 
 function setup() {
   const order = modelMock();
   const prisma = { order, $transaction: vi.fn() };
-  const service = new OrdersService(prisma as unknown as PrismaService);
-  return { service, prisma, order };
+  const emails = { dispatch: vi.fn().mockResolvedValue(undefined) };
+  const service = new OrdersService(
+    prisma as unknown as PrismaService,
+    emails as unknown as EmailDispatcherService,
+  );
+  return { service, prisma, order, emails };
 }
 
 describe('OrdersService', () => {
@@ -160,7 +165,8 @@ describe('OrdersService', () => {
           findUnique: vi.fn().mockResolvedValue(atual),
           update: vi.fn().mockResolvedValue({ id: 'o1' }),
         },
-        orderStatusHistory: { create: vi.fn() },
+        orderStatusHistory: { create: vi.fn().mockResolvedValue({ id: 'h1' }) },
+        notification: { create: vi.fn().mockResolvedValue({ id: 'n1' }) },
       };
       ctx.prisma.$transaction.mockImplementation(
         (cb: (t: typeof tx) => unknown) => cb(tx),
@@ -197,7 +203,12 @@ describe('OrdersService', () => {
     });
 
     it('atualiza e grava histórico com o status anterior', async () => {
-      const tx = runTx({ id: 'o1', status: 'RECEBIDO', paymentStatus: 'PAGO' });
+      const tx = runTx({
+        id: 'o1',
+        status: 'RECEBIDO',
+        paymentStatus: 'PAGO',
+        customer: { email: 'ana@exemplo.com' },
+      });
       await ctx.service.updateStatus('o1', {
         status: 'EM_PRODUCAO',
         changedBy: 'Layne',

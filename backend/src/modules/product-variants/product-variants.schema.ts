@@ -24,12 +24,12 @@ const productIdSchema = z
   .string({ error: 'productId é obrigatório' })
   .min(1, 'productId é obrigatório');
 
-const colorSchema = z.string().trim().min(1, 'Cor inválida').nullish();
+const colorIdSchema = z.string().trim().min(1, 'Cor inválida').nullish();
 const sizeSchema = z.string().trim().min(1, 'Tamanho inválido').nullish();
 
 export const createProductVariantSchema = z.object({
   productId: productIdSchema,
-  color: colorSchema,
+  colorId: colorIdSchema,
   size: sizeSchema,
   price: decimalSchema.nullish(),
   stock: stockSchema.default(0),
@@ -40,7 +40,7 @@ export const createProductVariantSchema = z.object({
 export const updateProductVariantSchema = z
   .object({
     productId: productIdSchema,
-    color: colorSchema,
+    colorId: colorIdSchema,
     size: sizeSchema,
     price: decimalSchema.nullish(),
     stock: stockSchema,

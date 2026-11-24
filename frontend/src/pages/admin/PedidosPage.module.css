@@ -1,0 +1,30 @@
+.divisao {
+  display: grid;
+  grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.vazio {
+  margin: 0;
+  padding: 24px;
+  border-radius: var(--raio-lg);
+  background: var(--papel);
+  color: var(--cor-texto-apoio);
+  box-shadow: var(--sombra-card);
+}
+
+/* Celular: uma tela por vez. Sem pedido na URL mostra a lista; com pedido, a ficha. */
+@media (max-width: 820px) {
+  .divisao {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .divisao[data-detalhe='aberto'] > :first-child {
+    display: none;
+  }
+
+  .divisao[data-detalhe='fechado'] > :not(:first-child) {
+    display: none;
+  }
+}

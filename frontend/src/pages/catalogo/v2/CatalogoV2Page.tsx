@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type FormEvent, type MouseEvent } from 'react'
+import { useId, useRef, useState, type MouseEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { BotaoCarrinho } from '../../../components/layout/BotaoCarrinho'
 import { Logo } from '../../../components/layout/Logo'
@@ -27,13 +27,13 @@ import { rolarAte } from '../../../utils/rolagem'
 import { cx } from '../../../utils/texto'
 import { SeletorPropostas } from '../SeletorPropostas'
 import styles from './CatalogoV2.module.css'
+import { Button } from '@/components/ui/Button'
 
 const PRATELEIRA = [CORES.rosa, CORES.roxo, CORES.azul, CORES.verde, CORES.amarelo, CORES.branco, CORES.preto]
 
 const BENEFICIOS: Array<{ icone: NomeIcone; titulo: string; texto: string }> = [
   { icone: 'cartao', titulo: 'Pix ou cartão', texto: 'Pagamento online, direto no site.' },
   { icone: 'caminhao', titulo: 'Envio ou retirada', texto: 'Você escolhe ao fechar o pedido.' },
-  { icone: 'aprovar', titulo: 'Aprovação de arte', texto: 'Se quiser, você aprova antes de imprimirmos.' },
   { icone: 'mensagem', titulo: 'Dúvidas?', texto: 'Fale com a gente pelo WhatsApp.' },
 ]
 
@@ -142,15 +142,14 @@ function CartaoV2({ produto, onPersonalizar, onAdicionar }: CartaoProps) {
           </h3>
           <div className={styles.linhaPreco}>
             <p className={styles.preco}>{formatarPreco(produto.precoCentavos)}</p>
-            <button
-              type="button"
-              className="btn-icone"
+            <Button
+              variante="contorno" tamanho="icone"
               onClick={() => onAdicionar(produto, cor)}
               aria-label={`Adicionar ${nome}, cor ${cor.nome.toLowerCase()}, ao carrinho`}
               title="Adicionar ao carrinho"
             >
               <Icone nome="sacola" />
-            </button>
+            </Button>
           </div>
           <Swatches
             cores={produto.cores}
@@ -161,9 +160,9 @@ function CartaoV2({ produto, onPersonalizar, onAdicionar }: CartaoProps) {
           />
           <div className={styles.acoes}>
             {produto.personalizavel ? (
-              <button type="button" className="btn btn-primario btn-compacto btn-bloco" onClick={() => onPersonalizar(produto)}>
+              <Button tamanho="compacto" bloco onClick={() => onPersonalizar(produto)}>
                 Personalizar<span className="sr-only"> {nome}</span>
-              </button>
+              </Button>
             ) : (
               <p className={styles.semPersonalizacao}>Item sem personalização</p>
             )}
@@ -182,8 +181,7 @@ export default function CatalogoV2Page() {
 
   const tituloResultados = catalogo.categoria ? categoriaDe(catalogo.categoria).nome : 'Todos os produtos'
 
-  function buscar(evento: FormEvent<HTMLFormElement>) {
-    evento.preventDefault()
+  function buscar() {
     rolarAte(resultadosRef.current)
   }
 
@@ -213,20 +211,12 @@ export default function CatalogoV2Page() {
           <Link to="/catalogo/v2" className={styles.marca} aria-label="Layne Personalizados, catálogo">
             <Logo className={styles.logo} />
           </Link>
-          <form role="search" className={styles.busca} onSubmit={buscar}>
-            <label htmlFor="busca-v2" className="sr-only">
-              Buscar produtos
-            </label>
-            <Icone nome="busca" className={styles.buscaIcone} />
-            <input
-              id="busca-v2"
-              type="search"
-              value={catalogo.busca}
-              onChange={(e) => catalogo.definirBusca(e.target.value)}
-              placeholder="O que você quer personalizar?"
-              autoComplete="off"
-              enterKeyHint="search"
-            />
+          <form role="search" className={styles.busca} onSubmit={(e) => { e.preventDefault(); buscar() }}>
+            <label htmlFor="busca-v2" className="sr-only">Buscar produtos</label>
+            <div className={styles.buscaCampo}>
+              <Icone nome="busca" tamanho={20} className={styles.buscaIcone} />
+              <input id="busca-v2" type="search" className={styles.buscaInput} value={catalogo.busca} onChange={(e) => catalogo.definirBusca(e.target.value)} placeholder="O que você quer personalizar?" autoComplete="off" />
+            </div>
           </form>
           <BotaoCarrinho quantidade={carrinho.quantidade} onClick={carrinho.abrirCarrinho} className={styles.carrinho} />
         </div>
@@ -239,10 +229,10 @@ export default function CatalogoV2Page() {
               Presentes com a sua arte
             </h1>
             <p className={styles.bannerLead}>Canecas, copos e squeezes para o fim de ano. Você cria, a gente imprime.</p>
-            <button type="button" className="btn btn-escuro" onClick={verCanecas}>
+            <Button variante="secundario" onClick={verCanecas}>
               Ver canecas
               <Icone nome="seta-direita" tamanho={18} />
-            </button>
+            </Button>
           </div>
           <div className={styles.prateleira} aria-hidden="true">
             {PRATELEIRA.map((cor) => (
@@ -305,16 +295,15 @@ export default function CatalogoV2Page() {
                 </p>
               </div>
               <div className={styles.barraAcoes}>
-                <button
-                  type="button"
-                  className={cx('btn btn-secundario btn-compacto', styles.filtrar)}
+                <Button
+                  variante="contorno" tamanho="compacto" className={styles.filtrar}
                   onClick={abrirFiltros}
                   aria-haspopup="dialog"
                 >
                   <Icone nome="filtro" tamanho={18} />
                   Filtrar
                   {catalogo.filtrosAtivos > 0 && <span className={styles.filtrarQtd}>{catalogo.filtrosAtivos}</span>}
-                </button>
+                </Button>
                 <SeletorOrdem id="ordem-v2" valor={catalogo.ordem} onMudar={catalogo.definirOrdem} className={styles.ordem} />
               </div>
             </div>
@@ -362,20 +351,20 @@ export default function CatalogoV2Page() {
             <h2 id="folha-titulo-v2" className={styles.folhaTitulo}>
               Filtros
             </h2>
-            <button type="button" className="btn-icone" onClick={fecharFiltros} aria-label="Fechar filtros">
+            <Button variante="contorno" tamanho="icone" onClick={fecharFiltros} aria-label="Fechar filtros">
               <Icone nome="fechar" />
-            </button>
+            </Button>
           </div>
           <div className={styles.folhaCorpo}>
             <PainelFiltros catalogo={catalogo} />
           </div>
           <div className={styles.folhaRodape}>
-            <button type="button" className="btn btn-secundario btn-compacto" onClick={catalogo.limparFiltros}>
+            <Button variante="contorno" tamanho="compacto" onClick={catalogo.limparFiltros}>
               Limpar
-            </button>
-            <button type="button" className="btn btn-primario btn-compacto" onClick={fecharFiltros}>
+            </Button>
+            <Button tamanho="compacto" onClick={fecharFiltros}>
               {catalogo.total === 0 ? 'Nenhum resultado' : `Ver ${rotuloQuantidade(catalogo.total)}`}
-            </button>
+            </Button>
           </div>
         </div>
       </dialog>

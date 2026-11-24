@@ -1,0 +1,49 @@
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 3px 8px;
+  border-radius: var(--raio-pill);
+  background: var(--fundo);
+  color: var(--texto);
+  font: 700 11.5px/1.3 var(--fonte-titulo);
+  white-space: nowrap;
+}
+
+.pill::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ponto);
+}
+
+.pill[data-status='recebido'] {
+  --fundo: var(--cor-status-recebido-fundo);
+  --texto: var(--cor-status-recebido-texto);
+  --ponto: var(--cor-status-recebido);
+}
+
+.pill[data-status='aguardando'] {
+  --fundo: var(--cor-status-aguardando-fundo);
+  --texto: var(--cor-status-aguardando-texto);
+  --ponto: var(--cor-status-aguardando);
+}
+
+.pill[data-status='producao'] {
+  --fundo: var(--cor-status-producao-fundo);
+  --texto: var(--cor-status-producao-texto);
+  --ponto: var(--cor-status-producao);
+}
+
+.pill[data-status='pronto'] {
+  --fundo: var(--cor-status-pronto-fundo);
+  --texto: var(--cor-status-pronto-texto);
+  --ponto: var(--cor-status-pronto);
+}
+
+.pill[data-status='entregue'] {
+  --fundo: var(--cor-status-entregue-fundo);
+  --texto: var(--cor-status-entregue-texto);
+  --ponto: var(--cor-status-entregue);
+}

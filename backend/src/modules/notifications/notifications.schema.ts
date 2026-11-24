@@ -22,6 +22,18 @@ export const createNotificationSchema = z.object({
     .min(1, 'O pedido é obrigatório.'),
   channel: notificationChannelSchema.optional(),
   type: notificationTypeSchema,
+  recipient: z
+    .string({ error: 'O destinatário é obrigatório.' })
+    .email('E-mail do destinatário inválido.'),
+  dedupeKey: z
+    .string({ error: 'A chave de deduplicação é obrigatória.' })
+    .min(1, 'A chave de deduplicação é obrigatória.'),
+  toStatus: z
+    .enum(['RECEBIDO', 'AGUARDANDO_APROVACAO', 'EM_PRODUCAO', 'PRONTO', 'ENTREGUE'], {
+      error: 'Status do pedido inválido.',
+    })
+    .nullable()
+    .optional(),
   status: notificationStatusSchema.optional(),
   error: z.string({ error: 'Erro inválido.' }).nullable().optional(),
   sentAt: z.coerce

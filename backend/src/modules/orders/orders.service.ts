@@ -10,6 +10,8 @@ import {
   buildPaginated,
   toSkipTake,
 } from '../../common/pagination/pagination.js';
+import { EmailDispatcherService } from '../emails/email-dispatcher.service.js';
+import { STATUS_COM_EMAIL } from '../emails/mails/status-alterado.mail.js';
 import {
   camposEnderecoObrigatorios,
   type CreateOrderDto,
@@ -23,7 +25,10 @@ const STATUS_EXIGEM_PAGAMENTO = ['EM_PRODUCAO', 'PRONTO', 'ENTREGUE'];
 
 @Injectable()
 export class OrdersService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly emails: EmailDispatcherService,
+  ) {}
 
   async findAll(query: ListOrdersQuery) {
     const { status, paymentStatus, customerId, deliveryType } = query;
@@ -106,6 +111,34 @@ export class OrdersService {
     }
   }
 
+  /**
+   * Avisa o cliente que o pedido foi recebido. O frontend chama ao terminar de gravar o pedido
+   * (depois dos itens, para o e-mail listá-los). Idempotente: a dedupeKey impede e-mail duplicado.
+   * Enquanto não há pagamento online, é este o aviso enviado ao validar o pedido.
+   */
+  async notifyReceived(id: string) {
+    const order = await this.prisma.order.findUnique({
+      where: { id },
+      include: { customer: { select: { email: true } } },
+    });
+    if (!order) throw new NotFoundException('Pedido não encontrado.');
+
+    const dedupeKey = `recebido:${id}`;
+    const notificacao = await this.prisma.notification.upsert({
+      where: { dedupeKey },
+      update: {},
+      create: {
+        orderId: id,
+        type: 'PEDIDO_CONFIRMADO',
+        recipient: order.customer.email,
+        dedupeKey,
+      },
+    });
+    // Não bloqueia a resposta nem a derruba se o envio falhar (o cron reenvia).
+    void this.emails.dispatch(notificacao.id);
+    return { notificationId: notificacao.id };
+  }
+
   async update(id: string, dto: UpdateOrderDto) {
     const atual = await this.prisma.order.findUnique({ where: { id } });
     if (!atual) throw new NotFoundException('Pedido não encontrado.');
@@ -141,9 +174,13 @@ export class OrdersService {
   }
 
   async updateStatus(id: string, dto: UpdateOrderStatusDto) {
+    let notificationId: string | undefined;
     try {
-      return await this.prisma.$transaction(async (tx) => {
-        const atual = await tx.order.findUnique({ where: { id } });
+      const order = await this.prisma.$transaction(async (tx) => {
+        const atual = await tx.order.findUnique({
+          where: { id },
+          include: { customer: { select: { email: true } } },
+        });
         if (!atual) throw new NotFoundException('Pedido não encontrado.');
 
         if (
@@ -159,7 +196,7 @@ export class OrdersService {
           where: { id },
           data: { status: dto.status },
         });
-        await tx.orderStatusHistory.create({
+        const historico = await tx.orderStatusHistory.create({
           data: {
             orderId: id,
             fromStatus: atual.status,
@@ -167,8 +204,24 @@ export class OrdersService {
             changedBy: dto.changedBy,
           },
         });
+        // A notificação nasce na mesma transação da mudança: se o envio falhar, o cron reenvia.
+        if (dto.status !== atual.status && STATUS_COM_EMAIL.includes(dto.status)) {
+          const notificacao = await tx.notification.create({
+            data: {
+              orderId: id,
+              type: 'STATUS_ALTERADO',
+              toStatus: dto.status,
+              recipient: atual.customer.email,
+              dedupeKey: `status:${historico.id}`,
+            },
+          });
+          notificationId = notificacao?.id;
+        }
         return order;
       });
+      // Depois do commit; não bloqueia a resposta nem a derruba se o envio falhar.
+      if (notificationId) void this.emails.dispatch(notificationId);
+      return order;
     } catch (e) {
       this.tratarErroPrisma(e);
     }

@@ -17,6 +17,15 @@ export type NomeIcone =
   | 'mensagem'
   | 'aprovar'
   | 'area'
+  | 'imagem'
+  | 'pausar'
+  | 'tocar'
+  | 'alerta'
+  | 'lixeira'
+  | 'loja'
+  | 'pix'
+  | 'mais'
+  | 'menos'
 
 /* Ícones desenhados em grade de 24px, traço único de 1,75px. */
 const DESENHOS: Record<NomeIcone, ReactNode> = {
@@ -79,6 +88,42 @@ const DESENHOS: Record<NomeIcone, ReactNode> = {
       <path d="M9 12h6" />
     </>
   ),
+  imagem: (
+    <>
+      <rect x="3.5" y="4.5" width="17" height="15" rx="2" />
+      <circle cx="9" cy="9.5" r="1.6" />
+      <path d="m20.5 15.5-4.6-4.6a1.2 1.2 0 0 0-1.7 0L5.5 19.5" />
+    </>
+  ),
+  pausar: <path d="M9 6.5v11M15 6.5v11" />,
+  tocar: <path d="M8 5.8v12.4a.8.8 0 0 0 1.2.7l9.6-6.2a.8.8 0 0 0 0-1.4L9.2 5.1a.8.8 0 0 0-1.2.7z" />,
+  alerta: (
+    <>
+      <path d="M10.6 4.3 3.2 17.5a1.6 1.6 0 0 0 1.4 2.4h14.8a1.6 1.6 0 0 0 1.4-2.4L13.4 4.3a1.6 1.6 0 0 0-2.8 0z" />
+      <path d="M12 10v3.5M12 16.6v.1" />
+    </>
+  ),
+  lixeira: (
+    <>
+      <path d="M4.5 7h15M9.5 7V5.2A1.2 1.2 0 0 1 10.7 4h2.6a1.2 1.2 0 0 1 1.2 1.2V7" />
+      <path d="m6.5 7 .8 11.6A1.6 1.6 0 0 0 8.9 20h6.2a1.6 1.6 0 0 0 1.6-1.4L17.5 7M10.5 11v5M13.5 11v5" />
+    </>
+  ),
+  loja: (
+    <>
+      <path d="M4 9.5 5.4 5a1.4 1.4 0 0 1 1.3-1h10.6a1.4 1.4 0 0 1 1.3 1L20 9.5" />
+      <path d="M4 9.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0" />
+      <path d="M5.5 12.5V20h13v-7.5M10 20v-4.5h4V20" />
+    </>
+  ),
+  pix: (
+    <>
+      <path d="M9.9 4.6a3 3 0 0 1 4.2 0l5.3 5.3a3 3 0 0 1 0 4.2l-5.3 5.3a3 3 0 0 1-4.2 0l-5.3-5.3a3 3 0 0 1 0-4.2z" />
+      <path d="m7.5 9 3 3-3 3M16.5 9l-3 3 3 3" />
+    </>
+  ),
+  mais: <path d="M12 5.5v13M5.5 12h13" />,
+  menos: <path d="M5.5 12h13" />,
 }
 
 interface IconeProps {

@@ -1,0 +1,207 @@
+/*
+ * Card do catálogo como peça de uma folha de montagem de gráfica:
+ * imagem em papel reticulado, marcas de corte que aparecem na peça em foco,
+ * nome, preço (R$ menor que o número), cores e a ação.
+ */
+
+.item {
+  display: flex;
+}
+
+.card {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+/* Caixa de referência das marcas: o tamanho exato da imagem (a área de corte) */
+.peca {
+  position: relative;
+}
+
+.midia {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 5;
+  border-radius: var(--raio-md);
+  overflow: hidden;
+}
+
+.areaClique {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.arte {
+  width: 88%;
+  transition: transform var(--dur-media) var(--ease-saida);
+}
+
+/* Marcas de corte: escondidas em repouso, crescem do canto quando a peça é marcada.
+   Folga + filete (11px) cabem no respiro de 12px até o nome, sem tocar no texto. */
+.card .marcas {
+  --marca-folga: 3px;
+  --marca-tamanho: 8px;
+  --marca-cor: var(--cor-marca-corte-ativa);
+  opacity: 0;
+  transition: opacity var(--dur-media) var(--ease-saida);
+}
+
+.card .marcas [data-canto]::before,
+.card .marcas [data-canto]::after {
+  transform: scale(0.35);
+}
+
+/* Foco por teclado: a mesma resposta do ponteiro (marcas, arte que sobe e ação com tinta) */
+.card:focus-within .marcas {
+  opacity: 1;
+}
+
+.card:focus-within .marcas [data-canto]::before,
+.card:focus-within .marcas [data-canto]::after {
+  transform: none;
+}
+
+.card:focus-within .arte {
+  transform: translateY(-4px);
+}
+
+.card:focus-within .acaoPersonalizar {
+  border-color: var(--cor-acao);
+  background-color: var(--cor-acao);
+  color: var(--cor-sobre-acao);
+}
+
+@media (hover: hover) {
+  .card:hover .marcas {
+    opacity: 1;
+  }
+
+  .card:hover .marcas [data-canto]::before,
+  .card:hover .marcas [data-canto]::after {
+    transform: none;
+  }
+
+  .card:hover .arte {
+    transform: translateY(-4px);
+  }
+}
+
+.selo {
+  position: absolute;
+  top: var(--esp-2);
+  left: var(--esp-2);
+  z-index: 1;
+  padding: 4px 10px;
+  border-radius: var(--raio-pill);
+  font-family: var(--fonte-titulo);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.selo[data-tipo='mais-vendido'] {
+  background-color: var(--cor-selo-destaque-fundo);
+  color: var(--cor-selo-destaque-texto);
+}
+
+.selo[data-tipo='novo'] {
+  background-color: var(--cor-selo-novo-fundo);
+  color: var(--cor-selo-novo-texto);
+}
+
+.info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding-top: var(--esp-3);
+}
+
+.nome {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.005em;
+}
+
+.capacidade {
+  color: var(--cor-texto-apoio);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.linhaPreco {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-2);
+  min-height: 32px;
+  margin-top: var(--esp-1);
+}
+
+.preco {
+  color: var(--cor-acao);
+  font-family: var(--fonte-titulo);
+  font-size: var(--texto-title);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.swatches {
+  margin: 0 0 0 -5px;
+}
+
+.acoes {
+  margin-top: auto;
+  padding-top: var(--esp-3);
+}
+
+/* Em repouso a ação é calma (contorno); a peça marcada ganha a tinta da marca */
+@media (hover: hover) {
+  .card:hover .acaoPersonalizar {
+    border-color: var(--cor-acao);
+    background-color: var(--cor-acao);
+    color: var(--cor-sobre-acao);
+  }
+
+  .card:hover .acaoPersonalizar:hover {
+    border-color: var(--cor-acao-hover);
+    background-color: var(--cor-acao-hover);
+  }
+}
+
+/* Menos movimento: a peça marcada só muda de cor; marcas aparecem inteiras e a arte não sobe */
+@media (prefers-reduced-motion: reduce) {
+  .card .marcas [data-canto]::before,
+  .card .marcas [data-canto]::after {
+    transform: none;
+    transition: none;
+  }
+
+  .arte,
+  .card:hover .arte,
+  .card:focus-within .arte {
+    transform: none;
+    transition: none;
+  }
+}
+
+/* Cards estreitos (2 colunas em celular pequeno): botão sem ícone e com letras mais juntas */
+@container (max-width: 179px) {
+  .acaoIcone {
+    display: none;
+  }
+
+  .acao {
+    padding-inline: var(--esp-2);
+    letter-spacing: 0.04em;
+  }
+}

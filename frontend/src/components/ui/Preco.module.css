@@ -1,0 +1,11 @@
+.preco {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* O símbolo da moeda acompanha o número, menor e mais leve */
+.moeda {
+  font-size: 0.72em;
+  font-weight: 600;
+  letter-spacing: 0;
+}

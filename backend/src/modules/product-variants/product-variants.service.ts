@@ -45,7 +45,7 @@ export class ProductVariantsService {
     // Unique composto com colunas nulas não é aplicado pelo Postgres: checa manualmente
     await this.assertNotDuplicated(
       data.productId,
-      data.color ?? null,
+      data.colorId ?? null,
       data.size ?? null,
     );
     try {
@@ -61,12 +61,12 @@ export class ProductVariantsService {
     const current = await this.findOne(id);
     if (
       data.productId !== undefined ||
-      data.color !== undefined ||
+      data.colorId !== undefined ||
       data.size !== undefined
     ) {
       await this.assertNotDuplicated(
         data.productId ?? current.productId,
-        data.color !== undefined ? data.color : current.color,
+        data.colorId !== undefined ? data.colorId : current.colorId,
         data.size !== undefined ? data.size : current.size,
         id,
       );
@@ -126,14 +126,14 @@ export class ProductVariantsService {
 
   private async assertNotDuplicated(
     productId: string,
-    color: string | null,
+    colorId: string | null,
     size: string | null,
     excludeId?: string,
   ) {
     const found = await this.prisma.productVariant.findFirst({
       where: {
         productId,
-        color,
+        colorId,
         size,
         ...(excludeId && { NOT: { id: excludeId } }),
       },
@@ -151,7 +151,7 @@ export class ProductVariantsService {
         throw new ConflictException('Variante já cadastrada para este produto');
       }
       if (e.code === 'P2003')
-        throw new BadRequestException('Produto informado não existe');
+        throw new BadRequestException('Produto ou cor informados não existem');
     }
     throw e;
   }
