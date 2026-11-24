@@ -13,6 +13,8 @@ import {
 import { ArtFilesService } from './art-files.service.js';
 import {
   createArtFileSchema,
+  createFromRascunhoSchema,
+  type CreateFromRascunhoDto,
   idParamSchema,
   listArtFilesQuerySchema,
   updateArtFileSchema,
@@ -30,6 +32,19 @@ export class ArtFilesController {
     @Query({ schema: listArtFilesQuerySchema }) query: ListArtFilesQuery,
   ) {
     return this.artFilesService.findAll(query);
+  }
+
+  @Post('from-rascunho')
+  createFromRascunho(
+    @Body({ schema: createFromRascunhoSchema }) dto: CreateFromRascunhoDto,
+  ) {
+    return this.artFilesService.createFromRascunho(dto);
+  }
+
+  // TODO(auth): restringir a admin quando existir guard.
+  @Get(':id/download')
+  download(@Param('id', { schema: idParamSchema }) id: string) {
+    return this.artFilesService.urlDownload(id);
   }
 
   @Get(':id')

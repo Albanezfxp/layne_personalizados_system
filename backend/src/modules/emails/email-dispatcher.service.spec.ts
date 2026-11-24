@@ -85,7 +85,7 @@ describe('EmailDispatcherService', () => {
     await ctx.service.dispatch('n1');
 
     const mail = ctx.mailbox.assertSent({ to: 'ana@exemplo.com' });
-    expect(mail.subject).toBe('Pedido LAY-1042 confirmado');
+    expect(mail.subject).toBe('Pedido LAY-1042 realizado com sucesso');
     const corpo = JSON.stringify(mail);
     expect(corpo).toContain('https://loja.exemplo.com/pedido/tok-123');
     expect(corpo).toContain('69,90');

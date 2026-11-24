@@ -45,6 +45,8 @@ export interface ContagemStatus {
 }
 
 export interface PedidoFila {
+  /** Id do pedido, para abrir a ficha (GET /orders/:id). */
+  id: string;
   numero: string;
   cliente: string;
   produto: string;
@@ -53,6 +55,8 @@ export interface PedidoFila {
   status: StatusEmAberto;
   /** aaaa-mm-dd. Null quando o pedido não tem prazo estimado (ver DashboardService). */
   prazo: string | null;
+  /** Id do ArtFile PREVIEW do 1º item personalizado (miniatura da fila). Null se não houver. */
+  previewId: string | null;
 }
 
 export interface Alerta {

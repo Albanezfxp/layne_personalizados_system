@@ -10,9 +10,14 @@ import { ArtFilesService } from './art-files.service.js';
 
 function setup() {
   const artFile = modelMock();
-  const prisma = { artFile, $transaction: vi.fn() };
-  const service = new ArtFilesService(prisma as unknown as PrismaService);
-  return { service, prisma, artFile };
+  const itemCustomization = { findUnique: vi.fn() };
+  const prisma = { artFile, itemCustomization, $transaction: vi.fn() };
+  const storage = { promoverRascunho: vi.fn(), gerarUrlDownload: vi.fn() };
+  const service = new ArtFilesService(
+    prisma as unknown as PrismaService,
+    storage as never,
+  );
+  return { service, prisma, artFile, itemCustomization, storage };
 }
 
 const dto = {
@@ -194,6 +199,72 @@ describe('ArtFilesService', () => {
       const err = new Error('boom');
       ctx.artFile.delete.mockRejectedValue(err);
       await expect(ctx.service.remove('a1')).rejects.toBe(err);
+    });
+  });
+
+  describe('createFromRascunho', () => {
+    const entrada = {
+      customizationId: 'c1',
+      type: 'FINAL_HD',
+      chaveRascunho: 'rascunhos/0b9f6d3e-5c1a-4a8e-9b7d-2f1c3d4e5f60.png',
+      width: 2000,
+      height: 1000,
+    } as never;
+
+    it('promove o rascunho para o pedido e grava o ArtFile com dados reais do R2', async () => {
+      const { service, itemCustomization, storage, artFile } = ctx;
+      itemCustomization.findUnique.mockResolvedValue({
+        orderItem: { orderId: 'ped1' },
+      });
+      storage.promoverRascunho.mockResolvedValue({
+        chave: 'artes/ped1/x.png',
+        contentType: 'image/png',
+        tamanho: 555,
+      });
+      artFile.create.mockResolvedValue({ id: 'a1' });
+      await service.createFromRascunho(entrada);
+      expect(storage.promoverRascunho).toHaveBeenCalledWith(
+        'rascunhos/0b9f6d3e-5c1a-4a8e-9b7d-2f1c3d4e5f60.png',
+        'ped1',
+      );
+      expect(artFile.create).toHaveBeenCalledWith({
+        data: {
+          customizationId: 'c1',
+          type: 'FINAL_HD',
+          storagePath: 'artes/ped1/x.png',
+          mimeType: 'image/png',
+          sizeBytes: 555,
+          width: 2000,
+          height: 1000,
+        },
+      });
+    });
+
+    it('rejeita personalização inexistente sem mexer no storage', async () => {
+      const { service, itemCustomization, storage } = ctx;
+      itemCustomization.findUnique.mockResolvedValue(null);
+      await expect(service.createFromRascunho(entrada)).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+      expect(storage.promoverRascunho).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('urlDownload', () => {
+    it('gera URL assinada do storagePath', async () => {
+      const { service, artFile, storage } = ctx;
+      artFile.findUnique.mockResolvedValue({
+        id: 'a1',
+        storagePath: 'artes/p/x.png',
+        mimeType: 'image/png',
+      });
+      storage.gerarUrlDownload.mockResolvedValue({
+        url: 'https://r2/x',
+        expiraEm: new Date(),
+      });
+      const res = await service.urlDownload('a1');
+      expect(storage.gerarUrlDownload).toHaveBeenCalledWith('artes/p/x.png');
+      expect(res.url).toBe('https://r2/x');
     });
   });
 });

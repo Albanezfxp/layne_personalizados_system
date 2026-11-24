@@ -10,15 +10,20 @@ import {
   buildPaginated,
   toSkipTake,
 } from '../../common/pagination/pagination.js';
+import { StorageService } from '../storage/storage.service.js';
 import type {
   CreateArtFileDto,
+  CreateFromRascunhoDto,
   ListArtFilesQuery,
   UpdateArtFileDto,
 } from './art-files.schema.js';
 
 @Injectable()
 export class ArtFilesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly storage: StorageService,
+  ) {}
 
   async findAll(query: ListArtFilesQuery) {
     const args = {
@@ -49,6 +54,45 @@ export class ArtFilesService {
     } catch (e) {
       throw this.translate(e);
     }
+  }
+
+  /** Promove o rascunho do R2 para artes/{pedidoId}/ e registra o ArtFile. */
+  async createFromRascunho(dto: CreateFromRascunhoDto) {
+    const customization = await this.prisma.itemCustomization.findUnique({
+      where: { id: dto.customizationId },
+      select: { orderItem: { select: { orderId: true } } },
+    });
+    if (!customization) {
+      throw new BadRequestException('Personalização informada não existe.');
+    }
+    const objeto = await this.storage.promoverRascunho(
+      dto.chaveRascunho,
+      customization.orderItem.orderId,
+    );
+    try {
+      return await this.prisma.artFile.create({
+        data: {
+          customizationId: dto.customizationId,
+          type: dto.type,
+          storagePath: objeto.chave,
+          mimeType: objeto.contentType,
+          sizeBytes: objeto.tamanho,
+          width: dto.width ?? null,
+          height: dto.height ?? null,
+        },
+      });
+    } catch (e) {
+      throw this.translate(e);
+    }
+  }
+
+  /** URL temporária para a Layne baixar a arte gravada (PNG/JPEG). */
+  async urlDownload(id: string) {
+    const arte = await this.findOne(id);
+    const { url, expiraEm } = await this.storage.gerarUrlDownload(
+      arte.storagePath,
+    );
+    return { url, expiraEm, mimeType: arte.mimeType };
   }
 
   async update(id: string, data: UpdateArtFileDto) {

@@ -6,7 +6,7 @@ import { Icone } from '../../components/ui/Icone'
 import { useCarrinho, type LinhaCarrinho } from '../../features/cart/useCarrinho'
 import { EtapasCheckout } from '../../features/cart/components/EtapasCheckout'
 import { ItemSacola } from '../../features/cart/components/ItemSacola'
-import { enviarPedido, type PedidoCriado } from '../../features/cart/enviarPedido'
+import { ArteExpiradaError, enviarPedido, type PedidoCriado } from '../../features/cart/enviarPedido'
 import { DADOS_CHECKOUT_VAZIOS, type DadosCheckout } from '../../features/cart/tipos'
 import { ORDEM_CAMPOS, validarCampo, validarTudo, type CampoCheckout, type ErrosCheckout } from '../../features/cart/validacao'
 import { nomeCompleto } from '../../features/products/catalogo'
@@ -137,7 +137,13 @@ export default function CarrinhoPage() {
           carrinho.limpar()
           window.scrollTo({ top: 0, behavior: 'smooth' })
         })
-        .catch(() => avisar('Não foi possível enviar o pedido agora. Tente novamente em instantes.'))
+        .catch((erro: unknown) =>
+          avisar(
+            erro instanceof ArteExpiradaError
+              ? erro.message
+              : 'Não foi possível enviar o pedido agora. Tente novamente em instantes.',
+          ),
+        )
         .finally(() => setEnviando(false))
       return
     }

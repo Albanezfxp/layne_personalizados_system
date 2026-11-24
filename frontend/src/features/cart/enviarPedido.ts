@@ -1,7 +1,7 @@
 import { api } from '../../lib/api'
 import { nomeCompleto } from '../products/catalogo'
 import type { LinhaCarrinho } from './useCarrinho'
-import type { DadosCheckout } from './tipos'
+import { VALIDADE_ARTE_MS, type DadosCheckout } from './tipos'
 
 /*
  * Envio do pedido ao backend (por enquanto só Pix, sem gateway). Passos: cliente
@@ -20,7 +20,21 @@ export interface PedidoCriado {
 
 const reais = (centavos: number) => (centavos / 100).toFixed(2)
 
+/** A arte do editor sumiu do bucket (ou está prestes a sumir): o cliente precisa refazê-la. */
+export class ArteExpiradaError extends Error {
+  constructor(produto: string) {
+    super(`A personalização de "${produto}" expirou. Remova o item da sacola e personalize de novo.`)
+    this.name = 'ArteExpiradaError'
+  }
+}
+
 export async function enviarPedido(dados: DadosCheckout, linhas: LinhaCarrinho[], subtotalCentavos: number): Promise<PedidoCriado> {
+  // Antes de criar qualquer coisa: não deixa um pedido pela metade por causa de arte vencida.
+  for (const linha of linhas) {
+    const arte = linha.personalizacao?.arte
+    if (arte && Date.now() - arte.enviadaEm > VALIDADE_ARTE_MS) throw new ArteExpiradaError(nomeCompleto(linha.produto))
+  }
+
   const post = <T>(caminho: string, corpo: unknown) =>
     api<T>(caminho, { method: 'POST', body: JSON.stringify(corpo) })
 
@@ -56,12 +70,29 @@ export async function enviarPedido(dados: DadosCheckout, linhas: LinhaCarrinho[]
       totalPrice: reais(linha.totalCentavos),
     })
     if (linha.personalizacao) {
-      await post('/item-customizations', {
+      const { arte, designJson } = linha.personalizacao
+      const personalizacao = await post<{ id: string }>('/item-customizations', {
         orderItemId: item.id,
-        mode: 'UPLOAD_SIMPLES',
+        mode: arte ? 'EDITOR_2D' : 'UPLOAD_SIMPLES',
         text: linha.personalizacao.resumo || null,
         notes: linha.personalizacao.observacoes.trim() || null,
+        ...(arte && designJson != null && { designJson }),
       })
+      if (arte) {
+        // O backend move os rascunhos do R2 para artes/{pedidoId}/ e registra os arquivos.
+        await post('/art-files/from-rascunho', {
+          customizationId: personalizacao.id,
+          type: 'FINAL_HD',
+          chaveRascunho: arte.chaveHd,
+          width: arte.largura,
+          height: arte.altura,
+        })
+        await post('/art-files/from-rascunho', {
+          customizationId: personalizacao.id,
+          type: 'PREVIEW',
+          chaveRascunho: arte.chavePreview,
+        })
+      }
     }
   }
 

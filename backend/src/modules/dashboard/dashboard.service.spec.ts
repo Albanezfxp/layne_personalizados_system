@@ -72,6 +72,7 @@ describe('DashboardService', () => {
     it('monta fila e alertas a partir do banco', async () => {
       ctx.prisma.order.findMany.mockResolvedValue([
         {
+          id: 'o-1058',
           number: 1058,
           status: 'EM_PRODUCAO',
           deliveryType: 'ENTREGA',
@@ -79,11 +80,16 @@ describe('DashboardService', () => {
           customer: { name: 'Mariana Souza' },
           shippingZone: { estimatedDays: 3 },
           items: [
-            { productName: 'Caneca', quantity: 10 },
+            {
+              productName: 'Caneca',
+              quantity: 10,
+              customization: { files: [{ id: 'arte-9' }] },
+            },
             { productName: 'Xícara', quantity: 2 },
           ],
         },
         {
+          id: 'o-1059',
           number: 1059,
           status: 'RECEBIDO',
           deliveryType: 'RETIRADA',
@@ -105,6 +111,7 @@ describe('DashboardService', () => {
       const r = await ctx.service.visaoGeral('mes', AGORA);
 
       expect(r.fila[0]).toEqual({
+        id: 'o-1058',
         numero: '#LAY-1058',
         cliente: 'Mariana Souza',
         produto: 'Caneca + 1',
@@ -112,6 +119,7 @@ describe('DashboardService', () => {
         entrega: 'ENTREGA',
         status: 'EM_PRODUCAO',
         prazo: '2026-11-21',
+        previewId: 'arte-9',
       });
       expect(r.fila[1].prazo).toBeNull();
       expect(r.alertas.map((a) => a.id)).toEqual(['estoque', 'planilha']);
@@ -146,6 +154,54 @@ describe('DashboardService', () => {
       expect(r.indicadores[1].apoio).toBe('2 Pix aguardando pagamento');
     });
 
+  });
+
+  describe('filaProducao', () => {
+    it('lê só pedidos pagos em aberto, mais antigo primeiro, sem limite', async () => {
+      ctx.prisma.order.findMany.mockResolvedValue([
+        {
+          id: 'o-1061',
+          number: 1061,
+          status: 'AGUARDANDO_APROVACAO',
+          deliveryType: 'RETIRADA',
+          createdAt: new Date('2026-11-19T12:00:00Z'),
+          customer: { name: 'Escola Pequeno Saber' },
+          shippingZone: null,
+          items: [{ productName: 'Copo long drink', quantity: 40 }],
+        },
+      ]);
+
+      const fila = await ctx.service.filaProducao();
+
+      const args = ctx.prisma.order.findMany.mock.calls[0][0];
+      expect(args.where).toEqual({
+        paymentStatus: 'PAGO',
+        status: { not: 'ENTREGUE' },
+      });
+      expect(args.orderBy).toEqual({ createdAt: 'asc' });
+      expect(args).not.toHaveProperty('take');
+      expect(fila).toEqual([
+        {
+          id: 'o-1061',
+          numero: '#LAY-1061',
+          cliente: 'Escola Pequeno Saber',
+          produto: 'Copo long drink',
+          quantidade: 40,
+          entrega: 'RETIRADA',
+          status: 'AGUARDANDO_APROVACAO',
+          prazo: null,
+          previewId: null,
+        },
+      ]);
+    });
+
+    it('a Visão geral continua limitada a 6 pedidos', async () => {
+      await ctx.service.visaoGeral('mes', AGORA);
+
+      expect(ctx.prisma.order.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ take: 6 }),
+      );
+    });
   });
 
   describe('contadoresMenu', () => {

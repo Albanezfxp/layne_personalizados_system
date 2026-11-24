@@ -16,8 +16,10 @@ import { ProdutoArte } from '../../features/products/components/ProdutoArte'
 import { Visualizador3D } from '../../features/products/components/Visualizador3D'
 import { estiloCor } from '../../features/products/estiloCor'
 import { PRODUTOS } from '../../features/products/mock/produtos'
+import { designDoEditor, exportarArteHD } from '../../features/products/exportarArte'
+import { enviarRascunho } from '../../features/storage/enviarRascunho'
 import { criarFaixa, ladoVisivel, normalizarAngulo, type ElementoArte, type Lado } from '../../features/products/personalizacao'
-import { useCarrinhoDemo } from '../../features/products/useCarrinhoDemo'
+import { useCarrinhoDemo, type ExtrasPersonalizacao } from '../../features/products/useCarrinhoDemo'
 import { corEscura } from '../../features/products/estilosFaceis'
 import { useFluxoFacil } from '../../features/products/useFluxoFacil'
 import { usePersonalizacao } from '../../features/products/usePersonalizacao'
@@ -69,6 +71,9 @@ function PaginaProduto({ produto }: { produto: Produto }) {
   const carrinho = useCarrinhoDemo()
   const [cor, setCor] = useState(() => produto.cores.find((c) => c.id === params.get('cor')) ?? produto.cores[0])
   const [unidades, setUnidades] = useState(1)
+  const [enviandoArte, setEnviandoArte] = useState(false)
+  // O ref barra cliques em sequência antes do React redesenhar o botão desabilitado.
+  const envioEmCurso = useRef(false)
   const [tutorialAberto, setTutorialAberto] = useState(false)
   // O passo "Editar o elemento" do tour monta um exemplo real (texto "Layne") e o desfaz ao sair do passo.
   const exemploTour = useRef<{ criado: string | null; selecaoTemporaria: boolean }>({ criado: null, selecaoTemporaria: false })
@@ -211,12 +216,43 @@ function PaginaProduto({ produto }: { produto: Produto }) {
     setTutorialAberto(false)
   }
 
-  function adicionar() {
+  async function adicionar() {
+    if (envioEmCurso.current) return
+    envioEmCurso.current = true
     const detalhe = produto.personalizavel ? resumoArte(personalizacao.impressos, personalizacao.fundo !== null) : undefined
-    const extras = produto.personalizavel
+    let extras: ExtrasPersonalizacao | undefined = produto.personalizavel
       ? { observacoes: personalizacao.observacoes }
       : undefined
+
+    // Com arte no editor: gera o PNG em alta, sobe para o R2 e só então entra na sacola.
+    const temArte = personalizacao.impressos.length > 0 || personalizacao.fundo !== null
+    if (extras && faixa && temArte) {
+      setEnviandoArte(true)
+      try {
+        const arte = await exportarArteHD({
+          faixa,
+          lados: personalizacao.ladosImpressos,
+          elementos: personalizacao.impressos,
+          fundo: personalizacao.fundo,
+          areaImpressao: produto.areaImpressao,
+        })
+        const [chaveHd, chavePreview] = await Promise.all([enviarRascunho(arte.hd), enviarRascunho(arte.preview)])
+        extras = {
+          ...extras,
+          arte: { chaveHd, chavePreview, largura: arte.largura, altura: arte.altura, enviadaEm: Date.now() },
+          designJson: designDoEditor(personalizacao, produto.arte),
+        }
+        if (arte.reduzida) carrinho.avisar('Sua arte foi gerada em resolução menor que 300 dpi neste aparelho.')
+      } catch {
+        carrinho.avisar('Não foi possível enviar a arte agora. Verifique a conexão e tente de novo.')
+        setEnviandoArte(false)
+        envioEmCurso.current = false
+        return
+      }
+      setEnviandoArte(false)
+    }
     carrinho.adicionarAoCarrinho(produto, cor, unidades, detalhe, extras)
+    envioEmCurso.current = false
   }
 
   return (
@@ -422,8 +458,8 @@ function PaginaProduto({ produto }: { produto: Produto }) {
               <Icone nome="mais" tamanho={18} />
             </button>
           </div>
-          <button type="button" className={styles.adicionar} onClick={adicionar} disabled={personalizacao.carregando}>
-            Adicionar · {formatarPreco(total)}
+          <button type="button" className={styles.adicionar} onClick={() => void adicionar()} disabled={personalizacao.carregando || enviandoArte}>
+            {enviandoArte ? 'Enviando arte…' : `Adicionar · ${formatarPreco(total)}`}
           </button>
         </div>
       </div>

@@ -6,10 +6,26 @@
  * já seguem esses campos para facilitar o mapeamento.
  */
 
+/** Arte gerada no editor e já enviada ao R2 (prefixo rascunhos/, apagado em 1 dia se o pedido não fechar). */
+export interface ArteEnviada {
+  chaveHd: string
+  chavePreview: string
+  largura: number
+  altura: number
+  enviadaEm: number
+}
+
+/** Rascunhos expiram em 1 dia no bucket; com folga, avisamos antes disso. */
+export const VALIDADE_ARTE_MS = 23 * 60 * 60 * 1000
+
 export interface PersonalizacaoItem {
   /** Resumo legível da arte, ex.: "com 2 textos e 1 imagem". */
   resumo: string
   observacoes: string
+  /** Presente quando a arte veio do editor 2D. Sem isso, o item segue o fluxo simples. */
+  arte?: ArteEnviada
+  /** Estado do editor (elementos, modo, fundo), sem as imagens: elas ficam em `arte`. */
+  designJson?: unknown
 }
 
 export interface ItemCarrinho {

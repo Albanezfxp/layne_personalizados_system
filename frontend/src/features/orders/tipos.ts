@@ -38,6 +38,8 @@ export interface Personalizacao {
   notes: string | null
   positioningNotes: string | null
   wantsArtApproval: boolean
+  /** Estado do canvas do editor 2D. Só no modo EDITOR_2D. */
+  designJson?: unknown
   files: ArquivoArte[]
 }
 
@@ -64,6 +66,9 @@ export interface PedidoDetalhe extends Omit<PedidoResumo, 'customer'> {
   subtotal: string
   shippingFee: string
   notes: string | null
+  /** Endereço de envio (snapshot). Nulo quando é RETIRADA. */
+  addressCity?: string | null
+  addressState?: string | null
   customer: { id: string; name: string; email: string; whatsapp: string }
   items: ItemPedido[]
   payments: { id: string; method: MetodoPagamento; status: StatusPagamento }[]

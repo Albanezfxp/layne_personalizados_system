@@ -47,7 +47,7 @@ export const MENU_ADMIN: GrupoMenu[] = [
 ]
 
 /** Telas do menu que já existem; as demais mostram "em construção". */
-const TELAS_PRONTAS = ['/admin', '/admin/pedidos']
+const TELAS_PRONTAS = ['/admin', '/admin/pedidos', '/admin/producao']
 
 /** Itens que ainda não têm tela própria. */
 export const TELAS_EM_CONSTRUCAO = MENU_ADMIN.flatMap((g) => g.itens).filter((i) => !TELAS_PRONTAS.includes(i.caminho))

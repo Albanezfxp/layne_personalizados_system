@@ -26,6 +26,7 @@ export type NomeIcone =
   | 'pix'
   | 'mais'
   | 'menos'
+  | 'baixar'
 
 /* Ícones desenhados em grade de 24px, traço único de 1,75px. */
 const DESENHOS: Record<NomeIcone, ReactNode> = {
@@ -124,6 +125,7 @@ const DESENHOS: Record<NomeIcone, ReactNode> = {
   ),
   mais: <path d="M12 5.5v13M5.5 12h13" />,
   menos: <path d="M5.5 12h13" />,
+  baixar: <path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14" />,
 }
 
 interface IconeProps {

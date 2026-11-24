@@ -22,6 +22,7 @@ import { ProductImagesModule } from './modules/product-images/product-images.mod
 import { ProductVariantsModule } from './modules/product-variants/product-variants.module.js';
 import { ProductsModule } from './modules/products/products.module.js';
 import { ShippingZonesModule } from './modules/shipping-zones/shipping-zones.module.js';
+import { StorageModule } from './modules/storage/storage.module.js';
 
 @Module({
   imports: [
@@ -46,6 +47,7 @@ import { ShippingZonesModule } from './modules/shipping-zones/shipping-zones.mod
     ProductVariantsModule,
     ProductsModule,
     ShippingZonesModule,
+    StorageModule,
   ],
   controllers: [AppController],
   providers: [AppService],

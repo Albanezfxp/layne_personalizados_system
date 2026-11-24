@@ -23,4 +23,10 @@ export class DashboardController {
   contadoresMenu() {
     return this.dashboardService.contadoresMenu();
   }
+
+  /** Tela Fila de produção: todos os pedidos pagos em aberto, do mais antigo para o mais novo. */
+  @Get('fila-producao')
+  filaProducao() {
+    return this.dashboardService.filaProducao();
+  }
 }

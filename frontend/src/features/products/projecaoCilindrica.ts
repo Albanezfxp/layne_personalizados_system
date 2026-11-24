@@ -51,6 +51,8 @@ export interface EntradaPlana {
   elementos: ElementoArte[]
   fundo: Fundo | null
   imagem: (url: string) => HTMLImageElement | undefined
+  /** Pixels por unidade do SVG; o padrão serve à prévia, a exportação HD passa um valor maior. */
+  pxPorUnidade?: number
 }
 
 export interface FaixaPlana {
@@ -68,8 +70,8 @@ function recorteArredondado(g: CanvasRenderingContext2D, x: number, y: number, w
 }
 
 /** Desenha a arte plana (fundo, imagens e textos de cada lado impresso). */
-export function desenharFaixaPlana({ faixa, lados, elementos, fundo, imagem }: EntradaPlana): FaixaPlana {
-  const K = PX_POR_UNIDADE
+export function desenharFaixaPlana({ faixa, lados, elementos, fundo, imagem, pxPorUnidade }: EntradaPlana): FaixaPlana {
+  const K = pxPorUnidade ?? PX_POR_UNIDADE
   const C = faixa.circunferencia
   const largura = Math.ceil(C * K)
   const altura = Math.ceil(faixa.area.h * K)

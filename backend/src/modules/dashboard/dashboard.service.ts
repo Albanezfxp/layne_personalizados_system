@@ -82,7 +82,7 @@ export class DashboardService {
           },
         },
       }),
-      this.filaResumo(),
+      this.filaAberta(FILA_RESUMO),
       this.pixAguardando(agora),
       this.estoqueBaixo(),
       this.importacaoComErro(agora),
@@ -128,6 +128,11 @@ export class DashboardService {
     return { producao, estoque };
   }
 
+  /** Fila de produção completa: todos os pedidos pagos em aberto, do mais antigo para o mais novo. */
+  filaProducao(): Promise<PedidoFila[]> {
+    return this.filaAberta();
+  }
+
   // ───────────────────────────── Consultas ─────────────────────────────
 
   private async pagamentosPagos(
@@ -155,20 +160,36 @@ export class DashboardService {
    * Pedidos pagos em aberto, do mais antigo para o mais novo.
    * O banco não guarda um "prazo prometido": para ENTREGA com zona de frete que
    * informa `estimatedDays`, estimamos criação + dias. Nos demais fica null.
+   * Sem `take`, devolve a fila inteira.
    */
-  private async filaResumo(): Promise<PedidoFila[]> {
+  private async filaAberta(take?: number): Promise<PedidoFila[]> {
     const pedidos = await this.prisma.order.findMany({
       where: { paymentStatus: 'PAGO', status: { not: 'ENTREGUE' } },
       orderBy: { createdAt: 'asc' },
-      take: FILA_RESUMO,
+      ...(take !== undefined && { take }),
       select: {
+        id: true,
         number: true,
         status: true,
         deliveryType: true,
         createdAt: true,
         customer: { select: { name: true } },
         shippingZone: { select: { estimatedDays: true } },
-        items: { select: { productName: true, quantity: true } },
+        items: {
+          select: {
+            productName: true,
+            quantity: true,
+            customization: {
+              select: {
+                files: {
+                  where: { type: 'PREVIEW' },
+                  select: { id: true },
+                  take: 1,
+                },
+              },
+            },
+          },
+        },
       },
     });
     return pedidos.map((p) => {
@@ -176,6 +197,7 @@ export class DashboardService {
       const primeiro = p.items[0]?.productName ?? 'Pedido sem itens';
       const extras = p.items.length - 1;
       return {
+        id: p.id,
         numero: `#${numeroPedido(p.number)}`,
         cliente: p.customer.name,
         produto: extras > 0 ? `${primeiro} + ${extras}` : primeiro,
@@ -186,6 +208,9 @@ export class DashboardService {
           p.deliveryType === 'ENTREGA' && dias != null
             ? dataIso(somarDias(p.createdAt, dias))
             : null,
+        previewId:
+          p.items.find((i) => i.customization?.files[0])?.customization
+            ?.files[0]?.id ?? null,
       };
     });
   }

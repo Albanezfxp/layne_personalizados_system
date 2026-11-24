@@ -1,3 +1,4 @@
+import type { ArteEnviada } from '../cart/tipos'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { CorProduto, Produto } from '../../types/produto'
@@ -14,6 +15,8 @@ export interface Aviso {
 /** Detalhes da arte enviados pela página do produto. */
 export interface ExtrasPersonalizacao {
   observacoes: string
+  arte?: ArteEnviada
+  designJson?: unknown
 }
 
 /** Aviso flutuante com id crescente (a key reinicia a animação) e sumiço automático. */
@@ -66,7 +69,11 @@ export function useCarrinhoDemo() {
     }
     const personalizacao =
       detalhe || extras
-        ? { resumo: detalhe ?? '', observacoes: extras?.observacoes.trim() ?? '' }
+        ? {
+            resumo: detalhe ?? '',
+            observacoes: extras?.observacoes.trim() ?? '',
+            ...(extras?.arte && { arte: extras.arte, designJson: extras.designJson }),
+          }
         : null
     carrinho.adicionar(produto, corEscolhida, unidades, personalizacao, variacao ?? null)
 
@@ -90,5 +97,5 @@ export function useCarrinhoDemo() {
     navigate('/carrinho')
   }
 
-  return { quantidade: carrinho.quantidade, aviso, adicionarAoCarrinho, personalizar, abrirCarrinho }
+  return { quantidade: carrinho.quantidade, aviso, avisar, adicionarAoCarrinho, personalizar, abrirCarrinho }
 }
