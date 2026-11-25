@@ -63,8 +63,9 @@
 }
 
 .busca:focus-within {
-  outline: 2px solid var(--cor-foco);
-  outline-offset: 1px;
+  border-color: var(--cor-acao);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--cor-selecao-fundo);
 }
 
 .busca input {

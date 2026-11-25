@@ -1,6 +1,5 @@
 .lista {
   min-width: 0;
-  overflow: hidden;
   border-radius: var(--raio-lg);
   background: var(--papel);
   box-shadow: var(--sombra-card);
@@ -11,6 +10,11 @@
   gap: 8px;
   padding: 12px;
   border-bottom: 1px solid var(--cor-linha);
+}
+
+.filtro {
+  flex: 1 1 0;
+  min-width: 0;
 }
 
 .campo {
@@ -31,8 +35,9 @@
 }
 
 .campo:focus-visible {
-  outline: 2px solid var(--cor-foco);
-  outline-offset: 1px;
+  border-color: var(--cor-acao);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--cor-selecao-fundo);
 }
 
 .itens {

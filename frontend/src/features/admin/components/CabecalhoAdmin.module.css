@@ -67,38 +67,9 @@
 }
 
 .buscaCampo:focus-visible {
-  outline: 2px solid var(--cor-foco);
-  outline-offset: 2px;
-}
-
-.sino {
-  position: relative;
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  border: 1px solid var(--cor-borda);
-  border-radius: 50%;
-  background: #fff;
-  color: var(--cor-texto-forte);
-}
-
-.sino:focus-visible {
-  outline: 2px solid var(--cor-foco);
-  outline-offset: 2px;
-}
-
-.sinoPonto {
-  position: absolute;
-  top: 9px;
-  right: 10px;
-  width: 8px;
-  height: 8px;
-  border: 2px solid #fff;
-  border-radius: 50%;
-  background: var(--rosa-tinta);
+  border-color: var(--cor-acao);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--cor-selecao-fundo);
 }
 
 .perfil {
@@ -147,4 +118,21 @@
   .busca {
     flex: 1 1 100%;
   }
+}
+
+.sair {
+  height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 22px;
+  background: #fff;
+  color: var(--cor-texto-forte);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sair:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
 }
