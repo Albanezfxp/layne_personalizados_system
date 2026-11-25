@@ -1,0 +1,92 @@
+.raiz {
+  display: grid;
+  border-bottom: 1px solid var(--cor-filete);
+}
+
+.item {
+  border-top: 1px solid var(--cor-filete);
+}
+
+.titulo {
+  margin: 0;
+  font: inherit;
+}
+
+.gatilho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-4);
+  inline-size: 100%;
+  min-block-size: 3.5rem;
+  padding: var(--esp-4) 0;
+  border: 0;
+  background: none;
+  color: var(--cor-texto);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.gatilho:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+  border-radius: var(--raio-md);
+}
+
+.textos {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+.subtitulo {
+  color: var(--cor-texto-apoio);
+  font-size: var(--texto-label);
+  letter-spacing: 0.02em;
+}
+
+.rotulo {
+  font-family: var(--fonte-titulo);
+  font-size: var(--texto-title);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.chevron {
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--cor-texto-apoio);
+}
+
+.gatilho:hover .chevron,
+.item[data-aberto='true'] .chevron {
+  color: var(--cor-acao);
+}
+
+.painel {
+  overflow: hidden;
+}
+
+.conteudo {
+  padding: 0 0 var(--esp-4);
+  color: var(--cor-texto-apoio);
+  font-size: var(--texto-base);
+  line-height: 1.6;
+  max-inline-size: 60ch;
+}
+
+.conteudo p {
+  margin: 0;
+}
+
+.conteudo p + p {
+  margin-block-start: var(--esp-2);
+}
+
+@media (min-width: 48rem) {
+  .gatilho {
+    padding-block: var(--esp-6);
+  }
+}

@@ -370,3 +370,13 @@
     scroll-margin-top: 96px;
   }
 }
+
+/* Dúvidas: acordeão sob o Como funciona, na mesma largura */
+.duvidas {
+  width: min(var(--largura-max), 100% - 2 * var(--gutter));
+  margin: var(--esp-16) auto 0;
+}
+
+.duvidasLista {
+  margin-top: var(--esp-6);
+}

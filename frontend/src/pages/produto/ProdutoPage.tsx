@@ -242,9 +242,9 @@ function PaginaProduto({ produto }: { produto: Produto }) {
           arte: { chaveHd, chavePreview, largura: arte.largura, altura: arte.altura, enviadaEm: Date.now() },
           designJson: designDoEditor(personalizacao, produto.arte),
         }
-        if (arte.reduzida) carrinho.avisar('Sua arte foi gerada em resolução menor que 300 dpi neste aparelho.')
+        if (arte.reduzida) carrinho.avisar('Sua arte foi gerada em resolução menor que 300 dpi neste aparelho.', undefined, 'warning')
       } catch {
-        carrinho.avisar('Não foi possível enviar a arte agora. Verifique a conexão e tente de novo.')
+        carrinho.avisar('Não foi possível enviar a arte agora. Verifique a conexão e tente de novo.', undefined, 'danger')
         setEnviandoArte(false)
         envioEmCurso.current = false
         return

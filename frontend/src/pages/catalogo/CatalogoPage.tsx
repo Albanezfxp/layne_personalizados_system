@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { CabecalhoLoja } from '../../components/layout/CabecalhoLoja'
 import { RodapeLoja } from '../../components/layout/RodapeLoja'
 import { AvisoFlutuante } from '../../components/ui/AvisoFlutuante'
+import { UnfoldAccordion, type UnfoldAccordionItem } from '../../components/ui/UnfoldAccordion'
 import { Icone, type NomeIcone } from '../../components/ui/Icone'
 import { CORES_DISPONIVEIS, FAIXAS_PRECO, categoriaDe, rotuloQuantidade } from '../../features/products/catalogo'
 import { CarrosselVitrine } from '../../features/products/components/CarrosselVitrine'
@@ -24,6 +25,67 @@ import { Button } from '@/components/ui/Button'
 const GARANTIAS: Array<{ icone: NomeIcone; texto: string }> = [
   { icone: 'cartao', texto: 'Pix ou cartão' },
   { icone: 'caminhao', texto: 'Envio ou retirada' },
+]
+
+const DUVIDAS: UnfoldAccordionItem[] = [
+  {
+    id: 'personalizacao',
+    subtitle: 'Personalização',
+    title: 'Como funciona a personalização?',
+    content: (
+      <p>
+        Escolha o produto e a cor e toque em Personalizar. No editor você coloca texto, escolhe fonte e cor, envia
+        imagem ou logo e ajusta posição e tamanho dentro da área de impressão. Também há o modo simples: texto, envio
+        da arte e observações.
+      </p>
+    ),
+  },
+  {
+    id: 'aprovacao',
+    subtitle: 'Arte',
+    title: 'Posso aprovar a arte antes da produção?',
+    content: (
+      <p>
+        Sim, a escolha é sua. Ao personalizar, você indica se quer aprovar a arte antes da produção ou se prefere a
+        produção direta.
+      </p>
+    ),
+  },
+  {
+    id: 'arquivos',
+    subtitle: 'Arte',
+    title: 'Que imagem posso enviar?',
+    content: (
+      <p>
+        Envie logo, foto ou arte pelo próprio editor. Prefira imagens grandes e nítidas: o site avisa quando a imagem
+        é pequena demais, para a impressão não sair borrada. Em canecas a arte dá a volta no produto, e o preview
+        mostra a imagem de forma aproximada.
+      </p>
+    ),
+  },
+  {
+    id: 'pagamento',
+    subtitle: 'Pedido',
+    title: 'Como pago e acompanho o pedido?',
+    content: (
+      <p>
+        O pedido é feito somente pelo site, com pagamento por Pix ou cartão. Depois de pago, ele entra na fila de
+        produção e você recebe o número do pedido. Acompanhe pelo link ou por e-mail: o status passa por recebido, em
+        produção, pronto e entregue, e você é avisado a cada mudança.
+      </p>
+    ),
+  },
+  {
+    id: 'entrega',
+    subtitle: 'Entrega',
+    title: 'Envio ou retirada?',
+    content: (
+      <p>
+        A forma de entrega, envio ou retirada, é escolhida no carrinho, junto com os seus dados. Para tirar dúvidas,
+        use o botão de WhatsApp do site.
+      </p>
+    ),
+  },
 ]
 
 interface FiltroAtivo {
@@ -260,6 +322,13 @@ export default function CatalogoPage() {
               </p>
             </li>
           </ol>
+        </section>
+
+        <section className={styles.duvidas} aria-labelledby="duvidas-catalogo">
+          <h2 id="duvidas-catalogo" className={styles.comoTitulo}>
+            Dúvidas sobre personalizados
+          </h2>
+          <UnfoldAccordion items={DUVIDAS} defaultOpen={['personalizacao']} className={styles.duvidasLista} />
         </section>
       </main>
 

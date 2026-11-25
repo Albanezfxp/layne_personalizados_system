@@ -7,6 +7,7 @@ import CatalogoV2Page from '../pages/catalogo/v2/CatalogoV2Page'
 import CatalogoV3Page from '../pages/catalogo/v3/CatalogoV3Page'
 import CatalogoV4Page from '../pages/catalogo/v4/CatalogoV4Page'
 import CatalogoV5Page from '../pages/catalogo/v5/CatalogoV5Page'
+import { RotaProtegida, RotaSoVisitante } from '../features/auth/RotaProtegida'
 import { TELAS_EM_CONSTRUCAO } from '../features/admin/navegacao'
 import NaoEncontradoPage from '../pages/NaoEncontradoPage'
 import PedidoPage from '../pages/pedido/PedidoPage'
@@ -15,10 +16,34 @@ import LayoutRaiz from './LayoutRaiz'
 
 export const router = createBrowserRouter([
   {
+    path: '/admin/login',
+    lazy: async () => {
+      const modulo = await import('../pages/login/LoginPage')
+      const LoginPage = modulo.default ?? modulo.LoginPage
+      return {
+        Component: () => (
+          <RotaSoVisitante>
+            <LoginPage />
+          </RotaSoVisitante>
+        ),
+      }
+    },
+    HydrateFallback: () => null,
+  },
+  {
     // Painel da Layne: layout próprio, fora do carrinho da loja, e carregado
     // sob demanda para o código do painel não pesar no site do cliente.
     path: '/admin',
-    lazy: async () => ({ Component: (await import('../pages/admin/LayoutAdmin')).default }),
+    lazy: async () => {
+      const LayoutAdmin = (await import('../pages/admin/LayoutAdmin')).default
+      return {
+        Component: () => (
+          <RotaProtegida>
+            <LayoutAdmin />
+          </RotaProtegida>
+        ),
+      }
+    },
     HydrateFallback: () => null,
     children: [
       {

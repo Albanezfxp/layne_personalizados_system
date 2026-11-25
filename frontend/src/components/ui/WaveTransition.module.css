@@ -1,0 +1,52 @@
+.raiz {
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
+}
+
+/* As duas vistas dividem a mesma célula durante a onda; a altura é a da maior. */
+.pilha {
+  display: grid;
+}
+
+.vista {
+  grid-area: 1 / 1;
+  min-inline-size: 0;
+}
+
+.refracao,
+.brilho {
+  grid-area: 1 / 1;
+  pointer-events: none;
+  mask-repeat: no-repeat;
+  -webkit-mask-repeat: no-repeat;
+}
+
+/* Faixa larga de cor refratada, suave. */
+.refracao {
+  background: var(--onda-conico);
+  filter: blur(14px) saturate(1.3);
+}
+
+/* Fio de luz na borda. */
+.brilho {
+  background: linear-gradient(180deg, #fff, rgb(255 255 255 / 0.7));
+  filter: blur(1.5px) drop-shadow(0 0 10px rgb(255 255 255 / 0.85));
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.overlay > * {
+  pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .refracao,
+  .brilho {
+    display: none;
+  }
+}

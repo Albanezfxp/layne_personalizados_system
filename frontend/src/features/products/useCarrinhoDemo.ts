@@ -8,6 +8,8 @@ import { nomeCompleto } from './catalogo'
 export interface Aviso {
   id: number
   texto: string
+  /** Tom do alerta; padrão "success". */
+  tom?: 'neutral' | 'info' | 'success' | 'warning' | 'danger'
   /** Ação opcional no aviso (ex.: "Ver sacola", "Desfazer"). */
   acao?: { rotulo: string; executar: () => void }
 }
@@ -30,9 +32,9 @@ export function useAviso(duracao = 3500) {
     return () => window.clearTimeout(timer)
   }, [aviso, duracao])
 
-  const avisar = useCallback((texto: string, acao?: Aviso['acao']) => {
+  const avisar = useCallback((texto: string, acao?: Aviso['acao'], tom?: Aviso['tom']) => {
     proximoId.current += 1
-    setAviso({ id: proximoId.current, texto, acao })
+    setAviso({ id: proximoId.current, texto, acao, tom })
   }, [])
 
   const fechar = useCallback(() => setAviso(null), [])

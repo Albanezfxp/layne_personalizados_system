@@ -1,14 +1,15 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { Controller, Get, Query, UseGuards } from '@nestjs/common';
 import { DashboardService } from './dashboard.service.js';
 import {
   visaoGeralQuerySchema,
   type VisaoGeralQuery,
 } from './dashboard.schema.js';
+import { AuthGuard } from '../auth/auth.guard.js';
 
 /**
  * Endpoints exclusivos do painel da Layne (só leitura).
- * TODO: proteger com guard de admin quando o módulo auth existir.
  */
+@UseGuards(AuthGuard)
 @Controller('dashboard')
 export class DashboardController {
   constructor(private readonly dashboardService: DashboardService) {}

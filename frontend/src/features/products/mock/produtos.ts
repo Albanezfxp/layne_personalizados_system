@@ -43,7 +43,13 @@ const MODELOS_CELULAR = [
   'Redmi Note 13',
 ]
 
-export const PRODUTOS: Produto[] = [
+/**
+ * Temporário: loja só com personalizáveis. Para voltar a exibir os demais
+ * produtos, troque para `false`.
+ */
+const SOMENTE_PERSONALIZAVEIS = true
+
+const TODOS_PRODUTOS: Produto[] = [
   {
     id: 'caneca-porcelana-325',
     sku: 'CAN-325',
@@ -281,3 +287,7 @@ export const PRODUTOS: Produto[] = [
     variacao: { nome: 'Modelo do celular', opcoes: MODELOS_CELULAR },
   },
 ]
+
+export const PRODUTOS: Produto[] = SOMENTE_PERSONALIZAVEIS
+  ? TODOS_PRODUTOS.filter((p) => p.personalizavel)
+  : TODOS_PRODUTOS

@@ -1,4 +1,5 @@
-import { Body, Controller, Post } from '@nestjs/common';
+import { AuthGuard } from '../auth/auth.guard.js';
+import { Body, Controller, Post, UseGuards } from '@nestjs/common';
 import {
   gerarUrlDownloadSchema,
   gerarUrlRascunhoSchema,
@@ -29,8 +30,7 @@ export class StorageController {
     return this.storageService.gerarUrlRascunho(dto);
   }
 
-  // TODO(auth): restringir a admin autenticado. Ainda não existe guard de auth
-  // (modules/auth e common/guards estão vazios); aplicar @UseGuards aqui assim que existir.
+  @UseGuards(AuthGuard)
   @Post('download-url')
   gerarUrlDownload(
     @Body({ schema: gerarUrlDownloadSchema }) dto: GerarUrlDownloadDto,

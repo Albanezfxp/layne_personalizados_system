@@ -8,6 +8,7 @@ import {
   Patch,
   Post,
   Query,
+  UseGuards,
 } from '@nestjs/common';
 import { OrdersService } from './orders.service.js';
 import {
@@ -20,11 +21,13 @@ import {
   type UpdateOrderDto,
   type UpdateOrderStatusDto,
 } from './orders.schema.js';
+import { AuthGuard } from '../auth/auth.guard.js';
 
 @Controller('orders')
 export class OrdersController {
   constructor(private readonly ordersService: OrdersService) {}
 
+  @UseGuards(AuthGuard)
   @Get()
   findAll(@Query({ schema: listOrdersQuerySchema }) query: ListOrdersQuery) {
     return this.ordersService.findAll(query);
@@ -36,6 +39,7 @@ export class OrdersController {
     return this.ordersService.findByTrackingToken(token);
   }
 
+  @UseGuards(AuthGuard)
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.ordersService.findOne(id);
@@ -52,6 +56,7 @@ export class OrdersController {
     return this.ordersService.notifyReceived(id);
   }
 
+  @UseGuards(AuthGuard)
   @Patch(':id/status')
   updateStatus(
     @Param('id') id: string,
@@ -60,6 +65,7 @@ export class OrdersController {
     return this.ordersService.updateStatus(id, dto);
   }
 
+  @UseGuards(AuthGuard)
   @Patch(':id')
   update(
     @Param('id') id: string,
@@ -68,6 +74,7 @@ export class OrdersController {
     return this.ordersService.update(id, dto);
   }
 
+  @UseGuards(AuthGuard)
   @Delete(':id')
   remove(@Param('id') id: string) {
     return this.ordersService.remove(id);

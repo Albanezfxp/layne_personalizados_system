@@ -1,4 +1,12 @@
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { OrderStatusHistoryService } from './order-status-history.service.js';
 import {
   createOrderStatusHistorySchema,
@@ -6,7 +14,9 @@ import {
   type CreateOrderStatusHistoryDto,
   type ListOrderStatusHistoryQuery,
 } from './order-status-history.schema.js';
+import { AuthGuard } from '../auth/auth.guard.js';
 
+@UseGuards(AuthGuard)
 @Controller('order-status-history')
 export class OrderStatusHistoryController {
   constructor(private readonly service: OrderStatusHistoryService) {}

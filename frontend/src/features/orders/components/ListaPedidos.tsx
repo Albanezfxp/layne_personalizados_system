@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/Button'
+import { Select } from '@/components/ui/Select'
 import { haQuanto } from '../formatar'
 import { codigoPedido, estaNaFila, ROTULO_PAGAMENTO, STATUS_PEDIDO } from '../statusPedido'
 import type { PedidoResumo, StatusPedido } from '../tipos'
@@ -54,10 +55,14 @@ export function ListaPedidos({
           onChange={(e) => onBusca(e.target.value)}
           autoComplete="off"
         />
-        <label htmlFor={idFiltro} className="sr-only">
-          Filtrar por status
-        </label>
-        <select id={idFiltro} className={styles.campo} value={filtro} onChange={(e) => onFiltro(e.target.value)}>
+        <Select
+          id={idFiltro}
+          rotulo="Filtrar por status"
+          rotuloOculto
+          classeCampo={styles.filtro}
+          value={filtro}
+          onChange={(e) => onFiltro(e.target.value)}
+        >
           <option value="">Todos</option>
           {(Object.keys(STATUS_PEDIDO) as StatusPedido[]).map((s) => (
             <option key={s} value={s}>
@@ -65,7 +70,7 @@ export function ListaPedidos({
             </option>
           ))}
           <option value={FILTRO_SEM_PAGAMENTO}>Sem pagamento</option>
-        </select>
+        </Select>
       </div>
 
       {carregando && <p className={styles.aviso}>Carregando pedidos…</p>}

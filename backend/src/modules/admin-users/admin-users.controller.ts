@@ -10,6 +10,7 @@ import {
   Query,
   StandardSchemaValidationPipe,
   UsePipes,
+  UseGuards,
 } from '@nestjs/common';
 import { AdminUsersService } from './admin-users.service.js';
 import {
@@ -21,8 +22,9 @@ import {
   type ListAdminUsersQuery,
   type UpdateAdminUserDto,
 } from './admin-users.schema.js';
+import { AuthGuard } from '../auth/auth.guard.js';
 
-// TODO: proteger com guard de admin quando o módulo auth existir
+@UseGuards(AuthGuard)
 @Controller('admin-users')
 @UsePipes(new StandardSchemaValidationPipe())
 export class AdminUsersController {

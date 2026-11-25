@@ -42,7 +42,6 @@ export default function VisaoGeralPage() {
     ['7d', '7 dias'],
     ['mes', capitalizar(fmtMes.format(hoje))],
   ]
-  const pendencias = dados?.alertas.length ?? 0
 
   return (
     <>
@@ -51,7 +50,7 @@ export default function VisaoGeralPage() {
       <CabecalhoAdmin
         titulo="Visão geral"
         subtitulo={`${capitalizar(fmtData.format(hoje))} · ${RESUMO_PERIODO[periodo]}`}
-        notificacoes={pendencias}
+        alertas={dados?.alertas ?? []}
         acoes={
           <div className={styles.seg} role="group" aria-label="Período">
             {periodos.map(([id, rotulo]) => (

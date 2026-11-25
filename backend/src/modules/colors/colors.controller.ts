@@ -9,6 +9,7 @@ import {
   Post,
   Query,
   StandardSchemaValidationPipe,
+  UseGuards,
   UsePipes,
 } from '@nestjs/common';
 import { ColorsService } from './colors.service.js';
@@ -23,6 +24,7 @@ import type {
   ListColorsQuery,
   UpdateColorInput,
 } from './colors.schema.js';
+import { AuthGuard } from '../auth/auth.guard.js';
 
 @Controller('colors')
 @UsePipes(new StandardSchemaValidationPipe())
@@ -39,11 +41,13 @@ export class ColorsController {
     return this.colorsService.findOne(id);
   }
 
+  @UseGuards(AuthGuard)
   @Post()
   create(@Body({ schema: createColorSchema }) body: CreateColorInput) {
     return this.colorsService.create(body);
   }
 
+  @UseGuards(AuthGuard)
   @Patch(':id')
   update(
     @Param('id', { schema: colorIdSchema }) id: string,
@@ -52,6 +56,7 @@ export class ColorsController {
     return this.colorsService.update(id, body);
   }
 
+  @UseGuards(AuthGuard)
   @Delete(':id')
   @HttpCode(200)
   remove(@Param('id', { schema: colorIdSchema }) id: string) {

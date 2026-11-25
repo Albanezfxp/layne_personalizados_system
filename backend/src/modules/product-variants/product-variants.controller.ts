@@ -8,6 +8,7 @@ import {
   Post,
   Query,
   StandardSchemaValidationPipe,
+  UseGuards,
   UsePipes,
 } from '@nestjs/common';
 import { ProductVariantsService } from './product-variants.service.js';
@@ -22,6 +23,7 @@ import {
   type ListProductVariantsQuery,
   type UpdateProductVariantDto,
 } from './product-variants.schema.js';
+import { AuthGuard } from '../auth/auth.guard.js';
 
 // Pipe local ao controller: valida apenas parâmetros que declaram schema
 @UsePipes(new StandardSchemaValidationPipe())
@@ -42,6 +44,7 @@ export class ProductVariantsController {
     return this.service.findOne(id);
   }
 
+  @UseGuards(AuthGuard)
   @Post()
   create(
     @Body({ schema: createProductVariantSchema }) body: CreateProductVariantDto,
@@ -49,6 +52,7 @@ export class ProductVariantsController {
     return this.service.create(body);
   }
 
+  @UseGuards(AuthGuard)
   @Patch(':id/stock')
   adjustStock(
     @Param('id', { schema: idParamSchema }) id: string,
@@ -57,6 +61,7 @@ export class ProductVariantsController {
     return this.service.adjustStock(id, body);
   }
 
+  @UseGuards(AuthGuard)
   @Patch(':id')
   update(
     @Param('id', { schema: idParamSchema }) id: string,
@@ -65,6 +70,7 @@ export class ProductVariantsController {
     return this.service.update(id, body);
   }
 
+  @UseGuards(AuthGuard)
   @Delete(':id')
   remove(@Param('id', { schema: idParamSchema }) id: string) {
     return this.service.remove(id);
