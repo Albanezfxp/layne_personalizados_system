@@ -28,9 +28,6 @@ const baseSchema = z.object({
   positioningNotes: z
     .string({ error: 'Preferências de posicionamento inválidas' })
     .nullish(),
-  wantsArtApproval: z
-    .boolean({ error: 'Informe verdadeiro ou falso para aprovação da arte' })
-    .default(false),
   designJson: jsonSchema.optional(),
 });
 
@@ -54,12 +51,8 @@ function validarModo(data: Candidate, ctx: z.RefinementCtx) {
 export const createItemCustomizationSchema =
   baseSchema.superRefine(validarModo);
 
-// No update, wantsArtApproval não recebe default (senão sobrescreveria o valor atual).
 export const updateItemCustomizationSchema = baseSchema
   .partial()
-  .extend({
-    wantsArtApproval: baseSchema.shape.wantsArtApproval.unwrap().optional(),
-  })
   .superRefine(validarModo);
 
 export const listItemCustomizationsQuerySchema = z

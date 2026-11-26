@@ -7,6 +7,7 @@ import {
   Patch,
   Post,
   Query,
+  UseGuards,
 } from '@nestjs/common';
 import { OrderItemsService } from './order-items.service.js';
 import {
@@ -17,11 +18,13 @@ import {
   type ListOrderItemsQuery,
   type UpdateOrderItemInput,
 } from './order-items.schema.js';
+import { AuthGuard } from '../auth/auth.guard.js';
 
 @Controller('order-items')
 export class OrderItemsController {
   constructor(private readonly service: OrderItemsService) {}
 
+  @UseGuards(AuthGuard)
   @Get()
   findAll(
     @Query({ schema: listOrderItemsQuerySchema }) query: ListOrderItemsQuery,
@@ -29,6 +32,7 @@ export class OrderItemsController {
     return this.service.findAll(query);
   }
 
+  @UseGuards(AuthGuard)
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.service.findOne(id);
@@ -39,6 +43,7 @@ export class OrderItemsController {
     return this.service.create(dados);
   }
 
+  @UseGuards(AuthGuard)
   @Patch(':id')
   update(
     @Param('id') id: string,
@@ -47,6 +52,7 @@ export class OrderItemsController {
     return this.service.update(id, dados);
   }
 
+  @UseGuards(AuthGuard)
   @Delete(':id')
   remove(@Param('id') id: string) {
     return this.service.remove(id);

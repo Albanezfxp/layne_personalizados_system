@@ -15,9 +15,9 @@ import { useCarrinhoDemo } from '../../../features/products/useCarrinhoDemo'
 import { useCatalogo } from '../../../features/products/useCatalogo'
 import type { CorProduto, Produto } from '../../../types/produto'
 import { formatarPreco } from '../../../utils/formatarPreco'
-import { cx } from '../../../utils/texto'
 import { SeletorPropostas } from '../SeletorPropostas'
 import styles from './CatalogoV5.module.css'
+import { Button } from '@/components/ui/Button'
 
 const LIMITE_TEXTO = 20
 
@@ -88,27 +88,25 @@ function CartaoV5({ produto, texto, tinta, onPersonalizar, onAdicionar }: Cartao
           <div className={styles.acoes}>
             {produto.personalizavel ? (
               <>
-                <button
-                  type="button"
-                  className={cx('btn btn-primario btn-bloco', styles.personalizar)}
+                <Button
+                  bloco className={styles.personalizar}
                   onClick={() => onPersonalizar(produto, textoPrevia)}
                 >
                   <Icone nome="lapis" tamanho={18} className={styles.personalizarIcone} />
                   Personalizar<span className="sr-only"> {nome}</span>
-                </button>
+                </Button>
                 <button type="button" className={styles.adicionar} onClick={() => onAdicionar(produto, cor)}>
                   Adicionar ao carrinho<span className="sr-only">: {nome}</span>
                 </button>
               </>
             ) : (
-              <button
-                type="button"
-                className={cx('btn btn-secundario btn-bloco', styles.personalizar)}
+              <Button
+                variante="contorno" bloco className={styles.personalizar}
                 onClick={() => onAdicionar(produto, cor)}
               >
                 <Icone nome="sacola" tamanho={18} />
                 Adicionar<span className="sr-only"> {nome} ao carrinho</span>
-              </button>
+              </Button>
             )}
           </div>
         </div>
@@ -210,20 +208,12 @@ export default function CatalogoV5Page() {
                   {rotuloQuantidade(catalogo.total)}
                 </p>
               </div>
-              <form role="search" className={styles.busca} onSubmit={(e) => e.preventDefault()}>
-                <label htmlFor="busca-v5" className="sr-only">
-                  Buscar produtos
-                </label>
-                <Icone nome="busca" className={styles.buscaIcone} />
-                <input
-                  id="busca-v5"
-                  type="search"
-                  value={catalogo.busca}
-                  onChange={(e) => catalogo.definirBusca(e.target.value)}
-                  placeholder="Buscar produto"
-                  autoComplete="off"
-                  enterKeyHint="search"
-                />
+              <form role="search" className={styles.busca} onSubmit={(e) => { e.preventDefault() }}>
+                <label htmlFor="busca-v5" className="sr-only">Buscar produtos</label>
+                <div className={styles.buscaCampo}>
+                  <Icone nome="busca" tamanho={20} className={styles.buscaIcone} />
+                  <input id="busca-v5" type="search" className={styles.buscaInput} value={catalogo.busca} onChange={(e) => catalogo.definirBusca(e.target.value)} placeholder="Buscar produto" autoComplete="off" />
+                </div>
               </form>
               <div className={styles.chips} role="group" aria-label="Categorias">
                 <button
@@ -297,10 +287,6 @@ export default function CatalogoV5Page() {
               </p>
             </li>
           </ol>
-          <p className={styles.aprovacao}>
-            <Icone nome="aprovar" tamanho={20} />
-            Quer aprovar a arte antes de imprimirmos? Você escolhe no pedido.
-          </p>
         </section>
       </main>
 

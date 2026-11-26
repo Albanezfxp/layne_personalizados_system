@@ -1,0 +1,607 @@
+/*
+ * Modo fácil (Paper: S4 "Escolha o estilo" + painel de 360px da V1).
+ * Mesmo cartão do modo livre: 18px de respiro, 14px entre blocos, borda e fundo sutis.
+ */
+/* Sem caixa: um filete separa o painel, como Capacidade, Preço e Cor logo acima (nada de card dentro de card) */
+.painel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 18px;
+  border-top: 1px solid var(--cor-borda);
+}
+
+.topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-2);
+}
+
+.titulo {
+  color: var(--grafite-profundo);
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 20px;
+}
+
+.contagem {
+  color: var(--cor-texto-apoio);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+}
+
+/* Etapas: bolinha numerada + nome, ligadas por um fio */
+.etapas {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.etapa {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.etapa + .etapa {
+  flex: 1;
+}
+
+.etapa + .etapa::before {
+  content: '';
+  flex: 1;
+  min-inline-size: 8px;
+  block-size: 1px;
+  background-color: var(--cor-borda);
+}
+
+.etapaBotao {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--cor-texto-apoio);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+button.etapaBotao {
+  cursor: pointer;
+}
+
+.etapaNumero {
+  display: grid;
+  place-items: center;
+  inline-size: 20px;
+  block-size: 20px;
+  border: 1.5px solid var(--cor-borda-campo);
+  border-radius: 999px;
+  background-color: var(--papel);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 14px;
+}
+
+.etapa[data-estado='atual'] .etapaBotao {
+  color: var(--grafite-profundo);
+  font-weight: 800;
+}
+
+.etapa[data-estado='atual'] .etapaNumero {
+  border-color: var(--cor-marca);
+  background-color: var(--cor-marca);
+  color: var(--papel);
+}
+
+.etapa[data-estado='feito'] .etapaBotao {
+  color: var(--grafite-profundo);
+}
+
+.etapa[data-estado='feito'] .etapaNumero {
+  border-color: var(--grafite-profundo);
+  background-color: var(--grafite-profundo);
+  color: var(--papel);
+}
+
+@media (hover: hover) {
+  button.etapaBotao:hover {
+    text-decoration: underline;
+  }
+}
+
+.aviso {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background-color: var(--cor-tag-amarelo-fundo);
+  color: var(--cor-tag-amarelo-texto);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.passo {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cabecalho {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 2px;
+}
+
+.pergunta {
+  color: var(--grafite-profundo);
+  font-family: var(--fonte-titulo);
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 24px;
+  letter-spacing: -0.01em;
+}
+
+.pergunta:focus {
+  outline: none;
+}
+
+.apoio {
+  color: var(--cor-texto-apoio);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* Passo 1: os quatro estilos (2 x 2) */
+.estilos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.estilo {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 8px 10px;
+  border: 1.5px solid var(--cor-borda);
+  border-radius: 14px;
+  background-color: var(--papel);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    border-color var(--dur-rapida) var(--ease-padrao),
+    background-color var(--dur-rapida) var(--ease-padrao);
+}
+
+.estiloInput {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* O palco da miniatura é papel reticulado, como a imagem dos cards do catálogo (superfície, não outra caixa) */
+.estiloMiniatura {
+  display: grid;
+  place-items: center;
+  block-size: 96px;
+  margin-bottom: 6px;
+  border-radius: 9px;
+}
+
+.estiloNome {
+  color: var(--grafite-profundo);
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 18px;
+}
+
+.estiloApoio {
+  color: var(--cor-texto-apoio);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.estilo:has(.estiloInput:checked) {
+  border-color: var(--cor-marca);
+  background-color: var(--cor-acao-suave);
+}
+
+.estilo:has(.estiloInput:checked) .estiloMiniatura {
+  background-color: var(--papel);
+}
+
+.estilo:has(.estiloInput:checked) .estiloNome {
+  color: var(--cor-marca);
+}
+
+.estilo:has(.estiloInput:focus-visible) {
+  outline: 3px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .estilo:not(:has(.estiloInput:checked)):hover {
+    border-color: var(--cor-borda-campo);
+  }
+}
+
+/* Desenho do layout: a "face" impressa do produto */
+.face {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  inline-size: 60px;
+  block-size: 72px;
+  border-radius: 8px;
+  background-color: var(--papel);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.12);
+  overflow: hidden;
+}
+
+.faceEmpilhada {
+  gap: 4px;
+}
+
+.faceFundo {
+  justify-content: flex-end;
+  gap: 4px;
+  padding-bottom: 10px;
+}
+
+/* Espaço de foto do esquema: recebe a foto da pessoa (estilo inline) e a ajusta ao quadro */
+.foto {
+  background-color: var(--cor-acao-suave);
+  background-position: center;
+  background-size: cover;
+}
+
+/* Ainda sem foto: retícula rosa, como a gráfica marca o lugar da foto num boneco */
+.fotoVazia {
+  background-image: radial-gradient(
+    circle,
+    color-mix(in oklab, var(--cor-marca) 55%, transparent) 0.8px,
+    transparent 1.3px
+  );
+  background-position: 0 0;
+  background-size: 4px 4px;
+}
+
+.fotoGrande {
+  inline-size: 46px;
+  block-size: 58px;
+  border-radius: 5px;
+}
+
+.fotoMedia {
+  inline-size: 32px;
+  block-size: 32px;
+  border-radius: 5px;
+}
+
+.barraNome {
+  inline-size: 36px;
+  block-size: 7px;
+  border-radius: 3px;
+  background-color: var(--grafite-profundo);
+}
+
+.barraFrase {
+  inline-size: 22px;
+  block-size: 4px;
+  border-radius: 3px;
+  background-color: var(--cor-borda-campo);
+}
+
+.barraClara {
+  background-color: var(--papel);
+}
+
+.barraClaraApoio {
+  background-color: rgb(255 255 255 / 0.7);
+}
+
+/* Passo 2: espaços numerados (os mesmos números de cada lugar no layout) */
+.espacos {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.espaco {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.espacoNumero {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 22px;
+  block-size: 22px;
+  margin-top: 1px;
+  border-radius: 999px;
+  background-color: var(--grafite-profundo);
+  color: var(--papel);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 14px;
+}
+
+.espacoNumero[data-cheio] {
+  background-color: var(--cor-marca);
+}
+
+.espacoCampo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.espacoRotulo {
+  color: var(--grafite-profundo);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 22px;
+}
+
+.opcional {
+  color: var(--cor-texto-apoio);
+  font-weight: 400;
+}
+
+.arquivo {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.enviar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  border: 1.5px dashed var(--cor-borda-campo);
+  border-radius: 12px;
+  background-color: var(--cor-fundo);
+  color: var(--grafite);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.enviar:has(.arquivo:focus-visible),
+.fotoAcao:has(.arquivo:focus-visible) {
+  outline: 3px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .enviar:hover {
+    border-color: var(--cor-marca);
+  }
+}
+
+.enviarMais {
+  flex: none;
+  color: var(--cor-marca);
+}
+
+.fotoEnviada {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border: 1.5px solid var(--cor-borda);
+  border-radius: 12px;
+  background-color: var(--cor-fundo);
+}
+
+.fotoMiniatura {
+  flex: none;
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.fotoInfo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.fotoNome {
+  overflow: hidden;
+  color: var(--grafite-profundo);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fotoOk,
+.fotoAlerta {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+}
+
+.fotoOk {
+  color: var(--cor-sucesso);
+}
+
+.fotoAlerta {
+  color: var(--cor-tag-amarelo-texto);
+}
+
+.fotoAcao {
+  position: relative;
+  flex: none;
+  padding: 6px 4px;
+  color: var(--cor-marca);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.fotoRemover {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 32px;
+  block-size: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--cor-texto-apoio);
+}
+
+@media (hover: hover) {
+  .fotoRemover:hover {
+    background-color: var(--cor-superficie);
+    color: var(--grafite-profundo);
+  }
+}
+
+.erro {
+  color: var(--cor-erro);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* Passo 3: cores e conclusão */
+.grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rotulo {
+  color: var(--cor-texto-apoio);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 14px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.pronto {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background-color: var(--cor-tag-verde-fundo);
+  color: var(--cor-tag-verde-texto);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--grafite-profundo);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 18px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* Navegação entre os passos (escura: o rosa fica para o "Adicionar" da barra) */
+.navegacao {
+  display: flex;
+  gap: 8px;
+}
+
+.navegacao:empty {
+  display: none;
+}
+
+.voltar,
+.continuar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 18px;
+  transition:
+    background-color var(--dur-rapida) var(--ease-padrao),
+    transform var(--dur-rapida) var(--ease-padrao);
+}
+
+.voltar {
+  border: 1.5px solid var(--cor-borda-campo);
+  background-color: var(--papel);
+  color: var(--grafite-profundo);
+}
+
+.continuar {
+  flex: 1;
+  border: 0;
+  background-color: var(--grafite-profundo);
+  color: var(--papel);
+}
+
+.continuar:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.continuar:disabled {
+  background-color: var(--cor-borda);
+  color: var(--cor-texto-apoio);
+  cursor: not-allowed;
+}
+
+@media (hover: hover) {
+  .continuar:not(:disabled):hover {
+    background-color: var(--cor-escura-hover);
+  }
+
+  .voltar:hover {
+    border-color: var(--grafite-profundo);
+  }
+}
+
+.dica {
+  margin-top: -6px;
+  color: var(--cor-texto-apoio);
+  font-size: 12px;
+  line-height: 16px;
+  text-align: center;
+}

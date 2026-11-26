@@ -7,7 +7,12 @@ import {
   updateProductSchema,
 } from './products.schema.js';
 
-const valid = { name: 'Caneca', basePrice: 29.9, categoryId: 'c1' };
+const valid = {
+  name: 'Caneca',
+  basePrice: 29.9,
+  categoryId: 'c1',
+  artKey: 'caneca',
+};
 
 describe('createProductSchema', () => {
   it('aceita o payload mínimo e converte basePrice para string', () => {
@@ -71,6 +76,40 @@ describe('createProductSchema', () => {
       expect(!r.success && r.error.issues[0].message).toBe(
         'O nome é obrigatório',
       );
+    });
+  });
+
+  describe('campos de apresentação', () => {
+    it('exige artKey no formato de slug', () => {
+      const { artKey: _omit, ...semArte } = valid;
+      expect(createProductSchema.safeParse(semArte).success).toBe(false);
+      expect(
+        createProductSchema.safeParse({ ...valid, artKey: 'Caneca Grande' })
+          .success,
+      ).toBe(false);
+      expect(
+        createProductSchema.safeParse({ ...valid, artKey: 'copo-long' }).success,
+      ).toBe(true);
+    });
+
+    it('aceita capacidade, destaque, rótulo da variação e posição', () => {
+      const r = createProductSchema.safeParse({
+        ...valid,
+        capacity: '325 ml',
+        highlight: 'MAIS_VENDIDO',
+        variantLabel: 'Modelo do celular',
+        position: 3,
+      });
+      expect(r.success).toBe(true);
+    });
+
+    it('rejeita destaque desconhecido e posição negativa', () => {
+      expect(
+        createProductSchema.safeParse({ ...valid, highlight: 'PROMO' }).success,
+      ).toBe(false);
+      expect(
+        createProductSchema.safeParse({ ...valid, position: -1 }).success,
+      ).toBe(false);
     });
   });
 
@@ -154,7 +193,11 @@ describe('createProductSchema', () => {
 
   describe('categoryId', () => {
     it('rejeita ausente ou vazio', () => {
-      const a = createProductSchema.safeParse({ name: 'a', basePrice: 1 });
+      const a = createProductSchema.safeParse({
+        name: 'a',
+        basePrice: 1,
+        artKey: 'caneca',
+      });
       expect(a.success).toBe(false);
       expect(!a.success && a.error.issues[0].message).toBe(
         'A categoria é obrigatória',

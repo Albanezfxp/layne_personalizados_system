@@ -158,7 +158,12 @@ describe('ProductsService', () => {
   });
 
   describe('create', () => {
-    const base = { name: 'Caneca', basePrice: '29.90', categoryId: 'c1' };
+    const base = {
+      name: 'Caneca',
+      basePrice: '29.90',
+      categoryId: 'c1',
+      artKey: 'caneca',
+    };
 
     it('gera slug a partir do nome (minúsculas, sem acentos, hífens)', async () => {
       ctx.product.findMany.mockResolvedValue([]);
@@ -232,6 +237,11 @@ describe('ProductsService', () => {
           basePrice: '29.90',
           active: false,
           isCustomizable: true,
+          artKey: 'caneca',
+          capacity: null,
+          highlight: null,
+          variantLabel: null,
+          position: undefined,
           externalCode: null,
           categoryId: 'c1',
         },

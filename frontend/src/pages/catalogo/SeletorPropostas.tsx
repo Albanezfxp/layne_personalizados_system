@@ -8,8 +8,9 @@ export function SeletorPropostas({ atual }: { atual: IdProposta }) {
   const proposta = PROPOSTAS.find((p) => p.id === atual)
   return (
     <nav className={styles.faixa} aria-label="Propostas de catálogo">
+      <meta name="robots" content="noindex" />
       <div className={styles.interno}>
-        <Link to="/catalogo" className={styles.voltar}>
+        <Link to="/propostas" className={styles.voltar}>
           <Icone nome="seta-esquerda" tamanho={16} />
           Propostas
         </Link>

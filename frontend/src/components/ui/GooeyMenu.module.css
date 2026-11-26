@@ -1,0 +1,149 @@
+.raiz {
+  position: relative;
+  display: inline-block;
+  max-inline-size: 100%;
+}
+
+.aberta {
+  z-index: 40;
+}
+
+.bloco {
+  display: block;
+  inline-size: 100%;
+}
+
+.comLargura {
+  inline-size: var(--goo-w);
+}
+
+.gatilho {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid var(--cor-borda-campo);
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.gatilho:hover {
+  border-color: var(--cor-texto);
+}
+
+.gatilho[aria-expanded='true'] {
+  border-color: var(--cor-acao);
+  box-shadow: 0 0 0 3px var(--cor-selecao-fundo);
+}
+
+.gatilho:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+.gatilho:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.gatilho[aria-invalid='true'] {
+  border-color: var(--cor-erro);
+}
+
+.pilula {
+  inline-size: 100%;
+  min-block-size: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  justify-content: space-between;
+  font-family: var(--fonte-titulo);
+  font-weight: 600;
+}
+
+.bloco .pilula {
+  min-block-size: 48px;
+  border-radius: var(--raio-sm);
+  font-family: inherit;
+  font-weight: 400;
+}
+
+.seta {
+  flex: none;
+  transition: transform 0.2s;
+}
+
+.setaAberta {
+  transform: rotate(180deg);
+}
+
+.texto {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.painel {
+  position: absolute;
+  top: calc(100% + 8px);
+  z-index: 1;
+  inline-size: var(--goo-w, max(100%, 220px));
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid var(--cor-borda-campo);
+  border-radius: 16px;
+  background: var(--cor-fundo);
+  box-shadow: var(--sombra-modal);
+}
+
+.cima {
+  top: auto;
+  bottom: calc(100% + 8px);
+}
+
+.raiz[data-align='start'] .painel {
+  inset-inline-start: 0;
+}
+
+.raiz[data-align='end'] .painel {
+  inset-inline-end: 0;
+}
+
+.raiz[data-align='center'] .painel {
+  inset-inline-start: 50%;
+  margin-inline-start: calc(var(--goo-w, 220px) / -2);
+}
+
+.opcao {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-block-size: 40px;
+  padding: 0 12px;
+  border-radius: 10px;
+  color: var(--cor-texto);
+  font-size: 0.95rem;
+  cursor: pointer;
+  user-select: none;
+  outline: none;
+}
+
+.ativa {
+  background: var(--cor-selecao-fundo);
+}
+
+.selecionada {
+  font-weight: 700;
+  color: var(--cor-acao);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gatilho,
+  .seta {
+    transition: none;
+  }
+}

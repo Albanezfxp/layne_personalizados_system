@@ -7,6 +7,7 @@ import {
   Patch,
   Post,
   Query,
+  UseGuards,
 } from '@nestjs/common';
 import {
   type CreateNotificationDto,
@@ -20,7 +21,9 @@ import {
   updateNotificationSchema,
 } from './notifications.schema.js';
 import { NotificationsService } from './notifications.service.js';
+import { AuthGuard } from '../auth/auth.guard.js';
 
+@UseGuards(AuthGuard)
 @Controller('notifications')
 export class NotificationsController {
   constructor(private readonly service: NotificationsService) {}

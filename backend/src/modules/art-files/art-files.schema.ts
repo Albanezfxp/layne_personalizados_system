@@ -57,6 +57,25 @@ export const createArtFileSchema = z.object({
     .nullish(),
 });
 
+export const createFromRascunhoSchema = z.object({
+  customizationId: z
+    .string({ error: 'A personalização é obrigatória.' })
+    .min(1, 'A personalização é obrigatória.'),
+  type: z.enum(ART_FILE_TYPES, {
+    error: 'Tipo inválido. Use ORIGINAL, PREVIEW ou FINAL_HD.',
+  }),
+  chaveRascunho: z
+    .string({ error: 'A chave do rascunho é obrigatória.' })
+    .regex(
+      /^rascunhos\/[0-9a-f-]{36}\.(png|jpg)$/,
+      'Chave de rascunho inválida.',
+    ),
+  width: z.number().int().positive().nullish(),
+  height: z.number().int().positive().nullish(),
+});
+
+export type CreateFromRascunhoDto = z.infer<typeof createFromRascunhoSchema>;
+
 export const updateArtFileSchema = createArtFileSchema.partial();
 
 export const listArtFilesQuerySchema = z

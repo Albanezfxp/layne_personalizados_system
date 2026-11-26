@@ -19,9 +19,13 @@ const baseShape = {
     .string({ error: 'productId é obrigatório' })
     .min(1, 'productId é obrigatório'),
   name: z.string({ error: 'name é obrigatório' }).min(1, 'name é obrigatório'),
+  // Opcional: sem foto, o front usa a silhueta SVG do produto (Product.artKey).
   baseImageUrl: z
-    .string({ error: 'baseImageUrl é obrigatório' })
-    .min(1, 'baseImageUrl é obrigatório'),
+    .string({ error: 'baseImageUrl inválido' })
+    .min(1, 'baseImageUrl inválido')
+    .nullish(),
+  viewBoxWidth: inteiroPositivo('viewBoxWidth'),
+  viewBoxHeight: inteiroPositivo('viewBoxHeight'),
   printX: inteiroNaoNegativo('printX'),
   printY: inteiroNaoNegativo('printY'),
   printWidth: inteiroPositivo('printWidth'),
@@ -29,11 +33,15 @@ const baseShape = {
   printWidthMm: inteiroPositivo('printWidthMm'),
   printHeightMm: inteiroPositivo('printHeightMm'),
   minDpi: inteiroPositivo('minDpi'),
+  idealDpi: inteiroPositivo('idealDpi'),
 };
 
 export const createDesignTemplateSchema = z.object({
   ...baseShape,
+  viewBoxWidth: baseShape.viewBoxWidth.default(160),
+  viewBoxHeight: baseShape.viewBoxHeight.default(160),
   minDpi: baseShape.minDpi.default(150),
+  idealDpi: baseShape.idealDpi.default(300),
 });
 
 // Atualização parcial: sem default, para não sobrescrever minDpi sem querer

@@ -1,0 +1,500 @@
+/* Ficha da Fila de produção (variação 3 do canvas de design: "Lista + detalhe do pedido"). */
+
+.ficha {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+  padding: 28px 32px 40px;
+}
+
+.voltar {
+  display: none;
+  align-self: flex-start;
+}
+
+.aviso {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 0;
+  color: var(--cor-texto-apoio);
+  font-size: var(--texto-sm);
+}
+
+/* Cabeçalho */
+.cabeca {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.titulos {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.sobretitulo {
+  margin: 0;
+  color: var(--cor-texto-apoio);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.titulo {
+  margin: 0;
+  color: var(--cor-texto-forte);
+  font: 800 26px/1.2 var(--fonte-titulo);
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.contato {
+  margin: 0;
+  color: var(--cor-texto-apoio);
+  font-size: var(--texto-sm);
+  overflow-wrap: anywhere;
+}
+
+.contato a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.contato a:hover {
+  color: var(--cor-texto-forte);
+  text-decoration: underline;
+}
+
+.contato a:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.pill {
+  flex: none;
+  padding: 6px 14px;
+  border-radius: var(--raio-pill);
+  font: 700 13px/1.3 var(--fonte-titulo);
+  white-space: nowrap;
+}
+
+.pill[data-chave='recebido'] {
+  background: var(--cor-status-recebido-fundo);
+  color: var(--cor-status-recebido-texto);
+}
+.pill[data-chave='aguardando'] {
+  background: var(--cor-status-aguardando-fundo);
+  color: var(--cor-status-aguardando-texto);
+}
+.pill[data-chave='producao'] {
+  background: var(--cor-status-producao-fundo);
+  color: var(--cor-status-producao-texto);
+}
+.pill[data-chave='pronto'] {
+  background: var(--cor-status-pronto-fundo);
+  color: var(--cor-status-pronto-texto);
+}
+.pill[data-chave='entregue'] {
+  background: var(--cor-status-entregue-fundo);
+  color: var(--cor-status-entregue-texto);
+}
+
+/* Etapas: uma barra por etapa, colorida até a atual */
+.etapas {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.etapa {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.barra {
+  height: 6px;
+  border-radius: var(--raio-pill);
+  background: var(--cor-borda);
+}
+
+.etapaFeita .barra {
+  background: var(--cor-etapa);
+}
+
+.etapaRotulo {
+  color: var(--cor-texto-mudo);
+  font: 700 13px/1.3 var(--fonte-titulo);
+}
+
+.etapaFeita .etapaRotulo {
+  color: var(--cor-texto-forte);
+}
+
+/* Itens (só quando o pedido tem mais de um) */
+.itens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.itemChip {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-pill);
+  background: var(--papel);
+  color: var(--cor-texto);
+  font: 700 13px/1 var(--fonte-titulo);
+  cursor: pointer;
+}
+
+.itemChip[aria-pressed='true'] {
+  border-color: var(--cor-texto-forte);
+  background: var(--cor-texto-forte);
+  color: var(--papel);
+}
+
+.itemChip:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+/* Colunas: arte à esquerda, dados e ação à direita */
+.colunas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+.lateral {
+  display: flex;
+  flex: 1 1 300px;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  border-radius: var(--raio-lg);
+  background: var(--papel);
+  box-shadow: var(--sombra-card);
+}
+
+.arteCard {
+  flex: 1 1 380px;
+  gap: 16px;
+  min-width: 0;
+}
+
+.cardTopo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cardTitulo {
+  margin: 0;
+  color: var(--cor-texto-forte);
+  font: 700 16px/1.3 var(--fonte-titulo);
+}
+
+.tag {
+  padding: 3px 8px;
+  border-radius: var(--raio-sm);
+  background: var(--cor-tag-neutro-fundo);
+  color: var(--cor-tag-neutro-texto);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Preview: caneca desenhada em CSS com a área de impressão tracejada */
+.palco {
+  display: grid;
+  place-items: center;
+  height: 300px;
+  overflow: hidden;
+  border-radius: var(--raio-md);
+  background: var(--cor-papel-reticulado);
+}
+
+.previewImagem {
+  /* O palco tem altura fixa: limite em px (percentual não resolve numa grade de altura automática). */
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 280px;
+  border-radius: var(--raio-sm, 6px);
+  object-fit: contain;
+  background: #fff;
+}
+
+.visoes {
+  display: inline-flex;
+  align-self: flex-start;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--cor-papel-reticulado);
+}
+
+.visao {
+  min-height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--cor-texto-apoio);
+  font: 700 13px/1 var(--fonte-titulo);
+  cursor: pointer;
+}
+
+.visao[aria-pressed='true'] {
+  background: #fff;
+  color: var(--cor-texto);
+  box-shadow: 0 1px 4px rgb(61 61 61 / 0.15);
+}
+
+.visao:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 1px var(--cor-acao),
+    0 0 0 4px var(--cor-selecao-fundo);
+}
+
+/* Arte do cliente dentro da área de impressão da caneca: sem a moldura tracejada. */
+.area.areaArte {
+  padding: 0;
+  border-color: transparent;
+}
+
+.arteNaCaneca {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.erroDownload {
+  margin: 0;
+  color: var(--cor-erro, #b3261e);
+  font-size: 13px;
+}
+
+.caneca {
+  position: relative;
+  width: 220px;
+  height: 220px;
+}
+
+.corpo {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  width: 160px;
+  height: 190px;
+  border-radius: 10px 10px 28px 28px;
+  background: var(--papel);
+  box-shadow:
+    inset -18px 0 30px rgb(61 61 61 / 0.08),
+    var(--sombra-card-hover);
+}
+
+.alca {
+  position: absolute;
+  top: 60px;
+  left: 172px;
+  width: 44px;
+  height: 90px;
+  box-sizing: border-box;
+  border: 14px solid var(--papel);
+  border-left: 0;
+  border-radius: 0 40px 40px 0;
+  box-shadow: 0 8px 24px rgb(61 61 61 / 0.08);
+}
+
+.area {
+  position: absolute;
+  top: 52px;
+  left: 36px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 128px;
+  height: 120px;
+  box-sizing: border-box;
+  padding: 8px;
+  border: 1.5px dashed var(--cor-acao);
+  border-radius: var(--raio-sm);
+  color: var(--cor-selecao-texto);
+  text-align: center;
+}
+
+.arteTexto {
+  font: 800 18px/1.15 var(--fonte-titulo);
+  overflow-wrap: anywhere;
+}
+
+.arteApoio {
+  color: var(--cor-texto);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.legenda {
+  margin: 0;
+  color: var(--cor-texto-apoio);
+  font-size: 13px;
+}
+
+.downloads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.downloadPrincipal {
+  flex: 1 1 200px;
+}
+
+.downloadSecundario {
+  flex: 1 1 160px;
+}
+
+/* Dados da personalização */
+.dados {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 10px 16px;
+  margin: 0;
+  font-size: var(--texto-sm);
+}
+
+.dados dt {
+  color: var(--cor-texto-apoio);
+}
+
+.dados dd {
+  margin: 0;
+  color: var(--cor-texto-forte);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.dados dd[data-tom='atrasado'] {
+  color: var(--cor-selecao-texto);
+}
+
+.dados dd[data-tom='hoje'] {
+  color: var(--cor-tag-amarelo-texto);
+}
+
+.observacao {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: var(--raio-md);
+  background: var(--cor-tag-amarelo-fundo);
+  color: var(--cor-texto-forte);
+  font-size: var(--texto-sm);
+  overflow-wrap: anywhere;
+}
+
+.observacaoRotulo {
+  color: var(--cor-tag-amarelo-texto);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.aprovacao {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--raio-md);
+  background: var(--cor-tag-roxo-fundo);
+  color: var(--cor-texto-forte);
+  font-size: var(--texto-sm);
+}
+
+.aprovacao strong {
+  color: var(--cor-tag-roxo-texto);
+}
+
+/* Próxima etapa */
+.acaoCard {
+  gap: 12px;
+}
+
+.acaoPrincipal {
+  --btn-altura: 52px;
+}
+
+@media (hover: hover) {
+  .acaoPrincipal:not(:disabled) {
+    box-shadow: var(--sombra-acao);
+  }
+}
+
+.acaoAviso {
+  margin: 0;
+  color: var(--cor-texto-apoio);
+  font-size: 13px;
+  text-align: center;
+}
+
+.concluido {
+  margin: 0;
+  color: var(--cor-sucesso);
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.erro {
+  margin: 0;
+  color: var(--cor-erro);
+  font-size: var(--texto-sm);
+  font-weight: 600;
+  text-align: center;
+}
+
+@media (max-width: 820px) {
+  .ficha {
+    padding: 20px var(--gutter) 40px;
+  }
+
+  .voltar {
+    display: inline-flex;
+  }
+
+  .etapas {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

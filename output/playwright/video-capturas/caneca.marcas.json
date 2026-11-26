@@ -1,0 +1,25 @@
+{
+  "passe": "caneca",
+  "quadros": 0,
+  "duracao": 0,
+  "marcas": [
+    {
+      "nome": "caneca:area",
+      "epoch": 1795306430.394,
+      "area": {
+        "x": 16,
+        "y": 124,
+        "w": 358,
+        "h": 375.890625
+      },
+      "recorte": {
+        "x": 0,
+        "y": 110,
+        "width": 390,
+        "height": 415.890625
+      },
+      "t": null
+    }
+  ],
+  "rede": []
+}

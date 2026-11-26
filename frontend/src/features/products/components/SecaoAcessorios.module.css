@@ -1,0 +1,129 @@
+/*
+ * Vitrine "Para o seu celular": um bloco por categoria de acessório, com três peças em leque,
+ * em papel reticulado. Seção secundária: fala mais baixo que a grade de personalizados.
+ */
+
+.secao {
+  width: min(var(--largura-max), 100% - 2 * var(--gutter));
+  margin: var(--esp-16) auto 0;
+}
+
+.topo {
+  max-width: 40rem;
+}
+
+/* Mesmo degrau de "Todos os produtos" e "Como funciona": a pronta-entrega não fala mais alto que os personalizados */
+.titulo {
+  font-size: var(--texto-headline);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.lead {
+  margin-top: var(--esp-3);
+  color: var(--cor-texto-apoio);
+}
+
+.blocos {
+  display: grid;
+  gap: var(--esp-4);
+  margin-top: var(--esp-6);
+  padding: 0;
+  list-style: none;
+}
+
+.bloco {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--esp-4);
+  padding: var(--esp-6);
+  border-radius: var(--raio-lg);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* Leque de três fotos: a do meio na frente, as laterais giradas para fora */
+.leque {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 180px;
+}
+
+.peca {
+  --i: 0;
+  grid-area: 1 / 1;
+  width: 112px;
+  aspect-ratio: 4 / 5;
+  border: 4px solid var(--papel);
+  border-radius: var(--raio-md);
+  background-color: var(--cor-superficie);
+  box-shadow: 0 10px 24px rgb(38 38 38 / 0.16);
+  overflow: hidden;
+  transform: translateX(calc(var(--i) * 62px)) rotate(calc(var(--i) * 9deg)) scale(calc(1 - (var(--i) * var(--i)) * 0.1));
+  transform-origin: 50% 100%;
+  z-index: calc(2 - var(--i) * var(--i));
+  transition: transform var(--dur-pingo) var(--ease-padrao);
+}
+
+.texto {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.nome {
+  font-size: var(--texto-headline);
+}
+
+.descricao {
+  max-width: 36ch;
+  margin-top: var(--esp-2);
+  color: var(--cor-texto-apoio);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-2);
+  margin: var(--esp-3) 0 var(--esp-4);
+  font-size: var(--texto-sm);
+  color: var(--cor-texto-apoio);
+}
+
+.meta strong {
+  color: var(--cor-acao);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (hover: hover) {
+  .bloco:hover .peca {
+    transform: translateX(calc(var(--i) * 76px)) rotate(calc(var(--i) * 14deg)) scale(calc(1 - (var(--i) * var(--i)) * 0.08))
+      translateY(calc((1 - var(--i) * var(--i)) * -6px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .peca {
+    transition: none;
+  }
+}
+
+@media (min-width: 720px) {
+  .blocos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .bloco {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
+    align-items: center;
+    padding: var(--esp-8);
+  }
+
+  .leque {
+    height: 220px;
+  }
+}

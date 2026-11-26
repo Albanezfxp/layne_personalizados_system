@@ -1,0 +1,10 @@
+{
+  "name": "layne-previa-sistema",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "npx --yes hyperframes@0.9.79 preview",
+    "check": "npx --yes hyperframes@0.9.79 check",
+    "render": "npx --yes hyperframes@0.9.79 render"
+  }
+}

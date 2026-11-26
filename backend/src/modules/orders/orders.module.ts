@@ -1,8 +1,10 @@
 import { Module } from '@nestjs/common';
+import { EmailsModule } from '../emails/emails.module.js';
 import { OrdersController } from './orders.controller.js';
 import { OrdersService } from './orders.service.js';
 
 @Module({
+  imports: [EmailsModule],
   controllers: [OrdersController],
   providers: [OrdersService],
   exports: [OrdersService],

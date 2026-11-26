@@ -1,141 +1,22 @@
 /*
- * Primitivos de interface compartilhados pelas páginas (botões, chips, seletor de ordem).
+ * Primitivos de interface compartilhados pelas páginas (chips e rótulo do seletor de ordem; botões e campos ficam em components/ui).
  * Estados conforme DESIGN.md: hover, active, focus-visible e disabled.
  */
 
-.btn {
-  --btn-altura: 48px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--esp-2);
-  min-height: var(--btn-altura);
-  padding: 0 var(--esp-6);
-  border: 1.5px solid transparent;
-  border-radius: var(--raio-pill);
-  font-family: var(--fonte-titulo);
-  font-size: var(--texto-label);
-  font-weight: 600;
-  line-height: 1.15;
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
-  text-decoration: none;
-  white-space: nowrap;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition:
-    background-color var(--dur-rapida) var(--ease-padrao),
-    border-color var(--dur-rapida) var(--ease-padrao),
-    color var(--dur-rapida) var(--ease-padrao),
-    box-shadow var(--dur-media) var(--ease-padrao),
-    transform var(--dur-rapida) var(--ease-padrao);
-}
-
-.btn > svg {
-  flex: none;
-}
-
-.btn-compacto {
-  --btn-altura: 44px;
-  padding-inline: var(--esp-4);
-}
-
-.btn-bloco {
-  display: flex;
-  width: 100%;
-}
-
-.btn-primario {
-  background-color: var(--cor-acao);
-  color: var(--cor-sobre-acao);
-}
-
-.btn-primario:active {
-  background-color: var(--cor-acao-hover);
-  box-shadow: none;
-  transform: scale(0.98);
-}
-
-.btn-secundario {
-  background-color: var(--cor-fundo);
-  border-color: var(--cor-texto);
-  color: var(--cor-texto);
-}
-
-.btn-escuro {
-  background-color: var(--cor-escura);
-  color: var(--cor-sobre-escura);
-}
-
-.btn-secundario:active,
-.btn-escuro:active {
-  transform: scale(0.98);
-}
-
-@media (hover: hover) {
-  .btn-primario:hover {
-    background-color: var(--cor-acao-hover);
-    box-shadow: var(--sombra-acao);
-    transform: translateY(-1px);
-  }
-
-  .btn-secundario:hover {
-    background-color: var(--cor-superficie);
-  }
-
-  .btn-escuro:hover {
-    background-color: var(--cor-escura-hover);
-  }
-}
-
-.btn:disabled {
-  background-color: var(--cor-borda);
-  border-color: transparent;
-  color: var(--cor-texto-apoio);
-  box-shadow: none;
-  transform: none;
-  cursor: not-allowed;
-}
-
-/* Botão só com ícone (alvo de 44px) */
-.btn-icone {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  inline-size: 44px;
-  block-size: 44px;
-  padding: 0;
-  border: 1.5px solid var(--cor-texto);
-  border-radius: 50%;
-  background-color: var(--cor-fundo);
-  color: var(--cor-texto);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition:
-    background-color var(--dur-rapida) var(--ease-padrao),
-    border-color var(--dur-rapida) var(--ease-padrao),
-    transform var(--dur-rapida) var(--ease-padrao);
-}
-
-.btn-icone:active {
-  transform: scale(0.94);
-}
-
-.btn-icone-escuro {
-  border-color: var(--cor-escura);
-  background-color: var(--cor-escura);
-  color: var(--cor-sobre-escura);
-}
-
-@media (hover: hover) {
-  .btn-icone:hover {
-    background-color: var(--cor-superficie);
-  }
-
-  .btn-icone-escuro:hover {
-    border-color: var(--cor-escura-hover);
-    background-color: var(--cor-escura-hover);
-  }
+/*
+ * Papel reticulado: o "cinza" da gráfica é um meio-tom, não uma cor chapada.
+ * Duas grades de pontos deslocadas meio passo formam a retícula a 45°; o tom médio
+ * fica igual ao antigo cinza de card, mas de perto se vê que é impresso.
+ */
+.papel-reticulado {
+  background-color: var(--cor-papel-reticulado);
+  background-image:
+    radial-gradient(circle, var(--cor-reticula) 0.75px, transparent 1.25px),
+    radial-gradient(circle, var(--cor-reticula) 0.75px, transparent 1.25px);
+  background-size: var(--reticula-passo) var(--reticula-passo);
+  background-position:
+    0 0,
+    calc(var(--reticula-passo) / 2) calc(var(--reticula-passo) / 2);
 }
 
 /* Chips de categoria */
@@ -184,31 +65,4 @@
   color: var(--cor-texto-apoio);
   font-size: var(--texto-sm);
   white-space: nowrap;
-}
-
-.ordem-caixa {
-  position: relative;
-  display: inline-flex;
-}
-
-.ordem-caixa select {
-  appearance: none;
-  min-height: 44px;
-  padding: 0 40px 0 var(--esp-4);
-  border: 1px solid var(--cor-borda-campo);
-  border-radius: var(--raio-pill);
-  background-color: var(--cor-fundo);
-  color: var(--cor-texto);
-  font-family: var(--fonte-titulo);
-  font-size: 1rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.ordem-caixa svg {
-  position: absolute;
-  top: 50%;
-  right: var(--esp-3);
-  transform: translateY(-50%);
-  pointer-events: none;
 }

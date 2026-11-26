@@ -107,7 +107,12 @@ describe('NotificationsService', () => {
   });
 
   describe('create', () => {
-    const dto = { orderId: 'o1', type: 'PEDIDO_CONFIRMADO' as const };
+    const dto = {
+      orderId: 'o1',
+      type: 'PEDIDO_CONFIRMADO' as const,
+      recipient: 'ana@exemplo.com',
+      dedupeKey: 'confirmado:o1',
+    };
 
     it('cria repassando os dados ao Prisma', async () => {
       ctx.notification.create.mockResolvedValue({ id: 'n1', ...dto });

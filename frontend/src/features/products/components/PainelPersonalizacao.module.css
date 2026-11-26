@@ -1,0 +1,317 @@
+/* Personalização rápida (nasce da proposta Ateliê): prévia de nome e imagem em todos os produtos. */
+
+.painel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--esp-4);
+  padding: var(--esp-6) var(--esp-4);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-lg);
+  background-color: var(--cor-fundo);
+}
+
+.topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-3);
+}
+
+.titulo {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  font-size: 1.0625rem;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+/* A gota da logo como marca da seção */
+.gotaTitulo {
+  flex: none;
+  inline-size: 12px;
+  block-size: 12px;
+  border-radius: 0 50% 50%;
+  background-color: var(--cor-marca);
+  rotate: 45deg;
+}
+
+.limpar {
+  min-height: 44px;
+  padding: 0 var(--esp-1);
+  border: 0;
+  background: none;
+  color: var(--cor-acao);
+  font-family: var(--fonte-titulo);
+  font-size: var(--texto-sm);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.lead {
+  margin-top: calc(var(--esp-2) * -1);
+  color: var(--cor-texto-apoio);
+  font-size: var(--texto-sm);
+}
+
+.campo {
+  display: grid;
+  /* minmax(0, …): nome de arquivo longo vira reticências em vez de alargar a coluna */
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--esp-2);
+}
+
+.campoTopo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.rotulo {
+  font-family: var(--fonte-titulo);
+  font-size: var(--texto-sm);
+  font-weight: 700;
+}
+
+.opcional {
+  color: var(--cor-texto-apoio);
+  font-weight: 500;
+}
+
+.contador {
+  color: var(--cor-texto-apoio);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tintas em forma de gota */
+.tintas {
+  display: grid;
+  gap: 0;
+}
+
+.gotas {
+  display: flex;
+  margin-left: -10px;
+}
+
+.tinta {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  cursor: pointer;
+}
+
+.tintaInput {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.gota {
+  inline-size: 22px;
+  block-size: 22px;
+  border-radius: 0 50% 50%;
+  background: var(--cor-swatch);
+  rotate: 45deg;
+  transition:
+    scale var(--dur-media) var(--ease-padrao),
+    box-shadow var(--dur-rapida) var(--ease-padrao);
+}
+
+.tintaInput:checked + .gota {
+  scale: 1.14;
+  box-shadow:
+    0 0 0 2px var(--cor-fundo),
+    0 0 0 3.5px var(--cor-texto);
+  animation: pingar var(--dur-pingo) var(--ease-padrao);
+}
+
+.tintaInput:focus-visible + .gota {
+  outline: 3px solid var(--cor-foco);
+  outline-offset: 5px;
+}
+
+@keyframes pingar {
+  0% {
+    translate: 0 -8px;
+    scale: 0.7;
+  }
+  65% {
+    translate: 0 0;
+    scale: 1.22;
+  }
+  100% {
+    scale: 1.14;
+  }
+}
+
+/* Upload: área de soltar (é um label do input de arquivo, então abre o seletor no toque) */
+.soltar {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  min-height: 64px;
+  padding: var(--esp-3) var(--esp-4);
+  border: 1.5px dashed var(--cor-borda-campo);
+  border-radius: var(--raio-md);
+  background-color: var(--cor-superficie-sutil);
+  cursor: pointer;
+  transition:
+    border-color var(--dur-rapida) var(--ease-padrao),
+    background-color var(--dur-rapida) var(--ease-padrao);
+}
+
+@media (hover: hover) {
+  .soltar:hover {
+    border-color: var(--cor-marca);
+    background-color: var(--cor-acao-suave);
+  }
+}
+
+.soltarAtivo {
+  border-color: var(--cor-marca);
+  background-color: var(--cor-acao-suave);
+}
+
+.arquivoInput:focus-visible + .soltar {
+  outline: 3px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+.soltarIcone {
+  flex: none;
+  color: var(--cor-marca);
+}
+
+.soltarTexto {
+  display: grid;
+}
+
+.soltarTitulo {
+  font-family: var(--fonte-titulo);
+  font-size: var(--texto-sm);
+  font-weight: 700;
+}
+
+.soltarDica {
+  color: var(--cor-texto-apoio);
+  font-size: 0.8125rem;
+}
+
+/* Arquivo escolhido */
+.arquivo {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  padding: var(--esp-2);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-md);
+}
+
+.miniatura {
+  flex: none;
+  inline-size: 48px;
+  block-size: 48px;
+  border-radius: var(--raio-sm);
+  background-color: var(--cor-superficie);
+  object-fit: contain;
+}
+
+.arquivoInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.arquivoNome {
+  overflow: hidden;
+  font-size: var(--texto-sm);
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.arquivoMeta {
+  color: var(--cor-texto-apoio);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.trocar {
+  flex: none;
+  min-height: 44px;
+  padding: 0 var(--esp-2);
+  border: 0;
+  background: none;
+  color: var(--cor-texto);
+  font-family: var(--fonte-titulo);
+  font-size: var(--texto-sm);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--cor-borda-campo);
+  text-underline-offset: 4px;
+}
+
+.remover {
+  border-color: var(--cor-borda);
+}
+
+.erro,
+.alerta {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--esp-2);
+  padding: var(--esp-2) var(--esp-3);
+  border-radius: var(--raio-sm);
+  font-size: var(--texto-sm);
+  line-height: 1.45;
+}
+
+.erro svg,
+.alerta svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.erro {
+  background-color: var(--cor-acao-suave);
+  color: var(--cor-erro);
+  font-weight: 600;
+}
+
+.alerta {
+  background-color: var(--cor-tag-amarelo-fundo);
+  color: var(--cor-tag-amarelo-texto);
+}
+
+.dica {
+  color: var(--cor-texto-apoio);
+  font-size: 0.8125rem;
+}
+
+.nota {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--esp-2);
+  padding-top: var(--esp-4);
+  border-top: 1px solid var(--cor-borda);
+  color: var(--cor-texto-apoio);
+  font-size: 0.8125rem;
+}
+
+.notaIcone {
+  flex: none;
+  color: var(--cor-marca);
+}
+
+@media (min-width: 1024px) {
+  .painel {
+    padding: var(--esp-6);
+  }
+}

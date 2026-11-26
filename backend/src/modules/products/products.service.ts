@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { proximoSlugLivre, slugify } from '../../common/slug/slug.js';
 import { PrismaService } from '../../database/prisma.service.js';
 import {
   buildPaginated,
@@ -24,17 +25,6 @@ const detailInclude = {
 } satisfies Prisma.ProductInclude;
 
 /** Gera um slug (minúsculas, sem acentos, hífens) a partir de um texto. */
-function slugify(text: string): string {
-  return (
-    text
-      .normalize('NFD')
-      .replace(/[̀-ͯ]/g, '')
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '') || 'produto'
-  );
-}
-
 @Injectable()
 export class ProductsService {
   constructor(private readonly prisma: PrismaService) {}
@@ -91,6 +81,11 @@ export class ProductsService {
           basePrice: dto.basePrice,
           active: dto.active,
           isCustomizable: dto.isCustomizable,
+          artKey: dto.artKey,
+          capacity: dto.capacity ?? null,
+          highlight: dto.highlight ?? null,
+          variantLabel: dto.variantLabel ?? null,
+          position: dto.position,
           externalCode: dto.externalCode ?? null,
           categoryId: dto.categoryId,
         },
@@ -112,6 +107,11 @@ export class ProductsService {
           basePrice: dto.basePrice,
           active: dto.active,
           isCustomizable: dto.isCustomizable,
+          artKey: dto.artKey,
+          capacity: dto.capacity,
+          highlight: dto.highlight,
+          variantLabel: dto.variantLabel,
+          position: dto.position,
           externalCode: dto.externalCode,
           categoryId: dto.categoryId,
         },
@@ -135,16 +135,15 @@ export class ProductsService {
 
   /** Resolve colisão de slug com sufixo -2, -3, ... */
   private async generateUniqueSlug(name: string): Promise<string> {
-    const base = slugify(name);
+    const base = slugify(name, 'produto');
     const existing = await this.prisma.product.findMany({
       where: { slug: { startsWith: base } },
       select: { slug: true },
     });
-    const taken = new Set(existing.map((p) => p.slug));
-    if (!taken.has(base)) return base;
-    let n = 2;
-    while (taken.has(`${base}-${n}`)) n++;
-    return `${base}-${n}`;
+    return proximoSlugLivre(
+      base,
+      existing.map((p) => p.slug),
+    );
   }
 
   private handleError(e: unknown, fkMessage?: string): never {

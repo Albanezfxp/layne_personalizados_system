@@ -8,6 +8,7 @@ import {
   Post,
   Query,
   StandardSchemaValidationPipe,
+  UseGuards,
   UsePipes,
 } from '@nestjs/common';
 import {
@@ -21,6 +22,7 @@ import {
   type UpdateProductDto,
 } from './products.schema.js';
 import { ProductsService } from './products.service.js';
+import { AuthGuard } from '../auth/auth.guard.js';
 
 @Controller('products')
 // Garante a validação mesmo sem pipe global (só valida parâmetros com schema).
@@ -46,11 +48,13 @@ export class ProductsController {
     return this.productsService.findOne(id);
   }
 
+  @UseGuards(AuthGuard)
   @Post()
   create(@Body({ schema: createProductSchema }) dto: CreateProductDto) {
     return this.productsService.create(dto);
   }
 
+  @UseGuards(AuthGuard)
   @Patch(':id')
   update(
     @Param('id', { schema: idParamSchema }) id: string,
@@ -59,6 +63,7 @@ export class ProductsController {
     return this.productsService.update(id, dto);
   }
 
+  @UseGuards(AuthGuard)
   @Delete(':id')
   remove(@Param('id', { schema: idParamSchema }) id: string) {
     return this.productsService.remove(id);

@@ -1,0 +1,87 @@
+/* Base visual compartilhada por Input, Textarea e Select. */
+
+.controle {
+  inline-size: 100%;
+  min-block-size: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--cor-borda-campo);
+  border-radius: var(--raio-sm);
+  background-color: var(--cor-fundo);
+  color: var(--cor-texto);
+  font-family: inherit;
+  font-size: 1rem;
+  transition:
+    border-color var(--dur-rapida) var(--ease-padrao),
+    box-shadow var(--dur-rapida) var(--ease-padrao);
+}
+
+.controle::placeholder {
+  color: var(--cor-texto-apoio);
+  opacity: 0.8;
+}
+
+.controle:focus,
+.controle:focus-visible {
+  border-color: var(--cor-foco);
+  outline: none;
+  box-shadow:
+    0 0 0 1px var(--cor-foco),
+    0 0 0 4px var(--cor-acao-suave);
+}
+
+.controle:disabled {
+  background-color: var(--cor-superficie);
+  color: var(--cor-texto-apoio);
+  cursor: not-allowed;
+}
+
+.invalido,
+.invalido:focus {
+  border-color: var(--cor-erro);
+}
+
+.caixa {
+  position: relative;
+}
+
+.comLateral {
+  padding-inline-end: 42px;
+}
+
+.areaTexto {
+  padding-block: 12px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.caixaSelect {
+  position: relative;
+  display: inline-flex;
+  inline-size: 100%;
+}
+
+.caixaAuto {
+  inline-size: auto;
+}
+
+.caixaSelect svg {
+  position: absolute;
+  top: 50%;
+  right: var(--esp-3);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.selecao {
+  appearance: none;
+  padding-inline-end: 40px;
+  cursor: pointer;
+}
+
+.pill {
+  min-block-size: 44px;
+  padding-inline: var(--esp-4) 40px;
+  border-radius: var(--raio-pill);
+  font-family: var(--fonte-titulo);
+  font-weight: 600;
+}

@@ -8,6 +8,7 @@ import {
   Post,
   Query,
   StandardSchemaValidationPipe,
+  UseGuards,
   UsePipes,
 } from '@nestjs/common';
 import { PaymentsService } from './payments.service.js';
@@ -19,12 +20,14 @@ import {
   type ListPaymentsQuery,
   type UpdatePaymentDto,
 } from './payments.schema.js';
+import { AuthGuard } from '../auth/auth.guard.js';
 
 @Controller('payments')
 @UsePipes(new StandardSchemaValidationPipe())
 export class PaymentsController {
   constructor(private readonly paymentsService: PaymentsService) {}
 
+  @UseGuards(AuthGuard)
   @Get()
   findAll(
     @Query({ schema: listPaymentsQuerySchema }) query: ListPaymentsQuery,
@@ -32,6 +35,7 @@ export class PaymentsController {
     return this.paymentsService.findAll(query);
   }
 
+  @UseGuards(AuthGuard)
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.paymentsService.findOne(id);
@@ -48,6 +52,7 @@ export class PaymentsController {
     return this.paymentsService.markAsPaid(id);
   }
 
+  @UseGuards(AuthGuard)
   @Patch(':id')
   update(
     @Param('id') id: string,
@@ -56,6 +61,7 @@ export class PaymentsController {
     return this.paymentsService.update(id, dto);
   }
 
+  @UseGuards(AuthGuard)
   @Delete(':id')
   remove(@Param('id') id: string) {
     return this.paymentsService.remove(id);

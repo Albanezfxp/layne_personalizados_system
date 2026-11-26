@@ -1,0 +1,432 @@
+/*
+ * Etapas do checkout com o "fio de tinta".
+ *
+ * Linha do tempo da entrada (t = --base + --i * --passo):
+ *   base - queda → base   a gota cai sobre o marcador 1
+ *   t(i)          o marcador da etapa i "pinga" e o conteúdo se revela
+ *   t(i) → t(i+1) o fio escorre até o próximo marcador
+ */
+
+.etapas {
+  --marcador: 32px;
+  --vao: var(--esp-8);
+  /* A sacola leva ~450ms para recolher; a gota começa a cair no meio disso. */
+  --base: 640ms;
+  --queda: 420ms;
+  --passo: 300ms;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--vao);
+}
+
+/* ---------- Gota ---------- */
+
+.gota {
+  position: absolute;
+  top: 0;
+  left: calc(var(--marcador) / 2 - 9px);
+  z-index: 2;
+  inline-size: 18px;
+  block-size: 24px;
+  fill: var(--cor-marca);
+  pointer-events: none;
+  transform-origin: 50% 100%;
+  animation: cair var(--queda) cubic-bezier(0.55, 0, 0.85, 0.35) both;
+  animation-delay: calc(var(--base) - var(--queda));
+}
+
+.brilho {
+  fill: var(--cor-fundo);
+  opacity: 0.55;
+}
+
+@keyframes cair {
+  0% {
+    opacity: 0;
+    transform: translateY(-96px) scale(0.7, 1.15);
+  }
+  25% {
+    opacity: 1;
+  }
+  82% {
+    opacity: 1;
+    transform: translateY(4px) scale(0.9, 1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(8px) scale(1.5, 0.45);
+  }
+}
+
+/* ---------- Etapa ---------- */
+
+.etapa,
+.final {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--marcador) minmax(0, 1fr);
+  column-gap: var(--esp-4);
+}
+
+/* Trecho do fio: do centro deste marcador até o centro do próximo. */
+.etapa::before {
+  content: '';
+  position: absolute;
+  top: calc(var(--marcador) / 2);
+  left: calc(var(--marcador) / 2 - 1px);
+  inline-size: 2px;
+  block-size: calc(100% + var(--vao));
+  border-radius: 2px;
+  background-color: var(--cor-marca);
+  transform-origin: top;
+  animation: escorrer var(--passo) cubic-bezier(0.45, 0, 0.25, 1) both;
+  animation-delay: calc(var(--base) + var(--i) * var(--passo));
+}
+
+/* O último trecho desce até o meio do botão de finalizar. */
+.etapa:nth-of-type(3)::before {
+  block-size: calc(100% + var(--vao) + 8px);
+}
+
+@keyframes escorrer {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+.marcador {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  inline-size: var(--marcador);
+  block-size: var(--marcador);
+  border: 2px solid var(--tinta, var(--cor-marca));
+  border-radius: 50%;
+  background-color: var(--cor-fundo);
+  color: var(--cor-texto);
+  font-family: var(--fonte-titulo);
+  font-size: var(--texto-sm);
+  font-weight: 700;
+  transition:
+    background-color var(--dur-media) var(--ease-padrao),
+    color var(--dur-media) var(--ease-padrao);
+  animation: pingar 360ms var(--ease-saida) both;
+  animation-delay: calc(var(--base) + var(--i) * var(--passo));
+}
+
+.marcador[data-tinta='azul'] {
+  --tinta: var(--cor-pingo-azul);
+}
+
+.marcador[data-tinta='verde'] {
+  --tinta: var(--cor-pingo-verde);
+}
+
+.marcador[data-tinta='roxo'] {
+  --tinta: var(--cor-pingo-roxo);
+}
+
+.marcadorFeito {
+  background-color: var(--tinta);
+  color: var(--cor-sobre-acao);
+}
+
+.marcadorFeito svg {
+  animation: pingar var(--dur-pingo) var(--ease-padrao);
+}
+
+/* A gota assenta: nasce já com forma (nada surge do zero) e passa 6% do ponto antes de parar */
+@keyframes pingar {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.conteudo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+  min-width: 0;
+  animation: revelar 520ms var(--ease-padrao) backwards;
+  animation-delay: calc(var(--base) + var(--i) * var(--passo) + 60ms);
+}
+
+/* backwards: depois de revelado, o clip-path sai e não corta os anéis de foco. */
+@keyframes revelar {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+    clip-path: inset(0 0 100% 0);
+  }
+  60% {
+    opacity: 1;
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+.titulo {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--marcador);
+  font-size: var(--texto-title);
+  font-weight: 700;
+  outline: none;
+}
+
+.apoio {
+  margin-top: calc(var(--esp-3) * -1);
+  color: var(--cor-texto-apoio);
+  font-size: var(--texto-sm);
+}
+
+/* ---------- Final (botão no fim do fio) ---------- */
+
+.marcadorFinal {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  block-size: var(--marcador);
+  margin-top: 8px;
+  animation: pingar 360ms var(--ease-saida) both;
+  animation-delay: calc(var(--base) + var(--i) * var(--passo));
+}
+
+.marcadorFinal::before {
+  content: '';
+  inline-size: 14px;
+  block-size: 14px;
+  border-radius: 50% 50% 50% 0;
+  background-color: var(--cor-marca);
+  transform: rotate(-45deg);
+}
+
+/* ---------- Campos ---------- */
+
+.grade {
+  display: grid;
+  gap: var(--esp-4);
+}
+
+.girando {
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  inline-size: 18px;
+  block-size: 18px;
+  margin-top: -9px;
+  border: 2px solid var(--cor-borda);
+  border-top-color: var(--cor-marca);
+  border-radius: 50%;
+  animation: girar 700ms linear infinite;
+}
+
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.cidadeUf {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 84px;
+  gap: var(--esp-3);
+}
+
+@media (min-width: 640px) {
+  .grade {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--esp-4);
+  }
+
+  .campoLargo {
+    grid-column: 1 / -1;
+  }
+
+  .endereco {
+    grid-template-columns: 160px minmax(0, 1fr);
+  }
+
+  .endereco .campoLargo {
+    grid-column: auto;
+  }
+}
+
+/* Endereço: abre/fecha com a altura animada (grid 0fr → 1fr). */
+.revelar {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 360ms var(--ease-padrao),
+    opacity 240ms var(--ease-padrao);
+}
+
+.revelarAberto {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.revelarInterno {
+  min-height: 0;
+  margin: -6px;
+  padding: 6px;
+  overflow: hidden;
+}
+
+/* ---------- Opções (rádio em cartão) ---------- */
+
+.opcoes {
+  display: grid;
+  gap: var(--esp-3);
+}
+
+.opcao {
+  position: relative;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 22px;
+  align-items: center;
+  gap: var(--esp-3);
+  min-block-size: 72px;
+  padding: var(--esp-3) var(--esp-4);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-md);
+  background-color: var(--cor-fundo);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    border-color var(--dur-rapida) var(--ease-padrao),
+    box-shadow var(--dur-media) var(--ease-padrao),
+    transform var(--dur-rapida) var(--ease-padrao);
+}
+
+.opcao:active {
+  transform: scale(0.99);
+}
+
+@media (hover: hover) {
+  .opcao:hover {
+    border-color: var(--cor-borda-campo);
+  }
+}
+
+.opcaoMarcada,
+.opcaoMarcada:hover {
+  border-color: var(--cor-texto);
+  box-shadow: inset 0 0 0 1px var(--cor-texto);
+}
+
+.opcaoInput {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  border-radius: inherit;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.opcao:has(.opcaoInput:focus-visible) {
+  outline: 3px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+.opcaoIcone {
+  display: grid;
+  place-items: center;
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: var(--raio-sm);
+  background-color: var(--cor-superficie);
+}
+
+.opcaoTexto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.opcaoLinha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px var(--esp-3);
+}
+
+.opcaoTitulo {
+  font-family: var(--fonte-titulo);
+  font-size: var(--texto-sm);
+  font-weight: 700;
+}
+
+.opcaoDescricao {
+  color: var(--cor-texto-apoio);
+  font-size: var(--texto-sm);
+  line-height: 1.4;
+}
+
+.opcaoLateral {
+  font-family: var(--fonte-titulo);
+  font-size: var(--texto-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.radio {
+  position: relative;
+  inline-size: 22px;
+  block-size: 22px;
+  border: 1.5px solid var(--cor-borda-campo);
+  border-radius: 50%;
+  transition: border-color var(--dur-rapida) var(--ease-padrao);
+}
+
+.radio::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  background-color: var(--cor-acao);
+  transform: scale(0.4);
+  opacity: 0;
+  /* Controle de uso frequente: resposta firme, sem elástico */
+  transition:
+    transform var(--dur-media) var(--ease-saida),
+    opacity var(--dur-rapida) var(--ease-saida);
+}
+
+.opcaoMarcada .radio {
+  border-color: var(--cor-acao);
+}
+
+.opcaoMarcada .radio::after {
+  transform: scale(1);
+  opacity: 1;
+}
+
+/* Movimento reduzido: tudo aparece direto, sem esperar a coreografia. */
+@media (prefers-reduced-motion: reduce) {
+  .gota {
+    display: none;
+  }
+
+  .etapa::before,
+  .marcador,
+  .marcadorFinal,
+  .conteudo {
+    animation: none;
+  }
+}

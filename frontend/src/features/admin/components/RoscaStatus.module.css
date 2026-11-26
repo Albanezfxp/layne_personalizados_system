@@ -1,0 +1,27 @@
+.card {
+  display: flex;
+  flex: 1 1 300px;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  border-radius: var(--raio-lg);
+  background: var(--papel);
+  box-shadow: var(--sombra-card);
+}
+
+.titulos {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.titulo {
+  color: var(--cor-texto-forte);
+  font: 700 18px/1.2 var(--fonte-titulo);
+}
+
+.descricao {
+  color: var(--cor-texto-apoio);
+  font-size: 14px;
+  line-height: 1.4;
+}

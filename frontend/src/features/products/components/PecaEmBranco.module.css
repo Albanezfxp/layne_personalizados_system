@@ -1,0 +1,23 @@
+/* Caixa de referência das marcas de corte: o tamanho exato do papel */
+.peca {
+  position: relative;
+  flex: none;
+  inline-size: 120px;
+}
+
+.papel {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 5;
+  border-radius: var(--raio-md);
+  overflow: hidden;
+}
+
+.arte {
+  width: 86%;
+}
+
+.peca .marcas {
+  --marca-folga: 3px;
+  --marca-tamanho: 8px;
+}

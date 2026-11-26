@@ -15,10 +15,12 @@
   --grafite-suave: #4b4b4b;
   --grafite-profundo: #262626;
   --cinza-texto: #5f5f5f;
-  --cinza-borda-campo: #bdbdbd;
+  /* 3,45:1 sobre branco: contorno de campo precisa de 3:1 (WCAG 1.4.11); o antigo #bdbdbd dava 1,88:1 */
+  --cinza-borda-campo: #8a8a8a;
   --cinza-borda: #e4e4e4;
   --cinza-card: #f4f4f4;
   --cinza-sutil: #fafafa;
+  --cinza-papel-reticulado: #f7f7f7;
   --papel: #ffffff;
   --papel-quente: #fefefe;
 
@@ -69,6 +71,18 @@
   --cor-pingo-azul: var(--azul-tinta);
   --cor-pingo-roxo: var(--roxo-tinta);
   --cor-pingo-amarelo: var(--amarelo-tinta);
+
+  /*
+   * Semânticos: direção "gráfica premium" (contida).
+   * O cinza das superfícies é impresso em retícula (pontos a 45°), não chapado;
+   * marcas de corte em traço fino só na peça marcada (ponteiro ou foco); filetes separam blocos.
+   */
+  --cor-papel-reticulado: var(--cinza-papel-reticulado);
+  --cor-reticula: rgb(61 61 61 / 0.15);
+  --cor-marca-corte: rgb(61 61 61 / 0.55);
+  --cor-marca-corte-ativa: var(--rosa-tinta);
+  --cor-filete: rgb(61 61 61 / 0.2);
+  --reticula-passo: 5px;
 
   /* Semânticos: selos e tags (Regra do Pingo: um acento por card) */
   --cor-selo-destaque-fundo: var(--amarelo-tinta);
@@ -126,9 +140,52 @@
 
   /* Movimento */
   --ease-padrao: cubic-bezier(0.2, 0, 0, 1);
+  /* Saída forte (entradas e respostas imediatas) */
+  --ease-saida: cubic-bezier(0.23, 1, 0.32, 1);
   --dur-rapida: 120ms;
   --dur-media: 200ms;
   --dur-pingo: 300ms;
+
+  /* Painel administrativo: primitivos */
+  --cinza-painel: #f5f5f7;
+  --cinza-linha: #ececec;
+  --cinza-linha-sutil: #f1f1f1;
+  --cinza-segmento: #ececef;
+  --cinza-eixo: #d4d4d4;
+  --cinza-texto-mudo: #6e6e6e;
+  --ambar-status: #d9a400;
+  --turquesa-status: #00968a;
+  --turquesa-status-suave: #dff3f1;
+  --turquesa-status-texto: #00695f;
+
+  /* Painel administrativo: semânticos */
+  --cor-fundo-painel: var(--cinza-painel);
+  --cor-linha: var(--cinza-linha);
+  --cor-linha-sutil: var(--cinza-linha-sutil);
+  --cor-texto-forte: var(--grafite-profundo);
+  --cor-texto-mudo: var(--cinza-texto-mudo);
+  --cor-eixo: var(--cinza-eixo);
+
+  /*
+   * Status do pedido (OrderStatus). Paleta validada para daltonismo:
+   * "pronto" é turquesa porque verde ao lado do rosa some para deuteranopia.
+   * Âmbar tem contraste baixo com o branco: sempre acompanha rótulo visível.
+   */
+  --cor-status-recebido: var(--azul-tinta);
+  --cor-status-recebido-fundo: var(--azul-tinta-suave);
+  --cor-status-recebido-texto: var(--azul-tinta-texto);
+  --cor-status-aguardando: var(--ambar-status);
+  --cor-status-aguardando-fundo: var(--amarelo-tinta-suave);
+  --cor-status-aguardando-texto: var(--amarelo-tinta-texto);
+  --cor-status-producao: var(--rosa-tinta);
+  --cor-status-producao-fundo: var(--rosa-tinta-suave);
+  --cor-status-producao-texto: var(--rosa-tinta-profunda);
+  --cor-status-pronto: var(--turquesa-status);
+  --cor-status-pronto-fundo: var(--turquesa-status-suave);
+  --cor-status-pronto-texto: var(--turquesa-status-texto);
+  --cor-status-entregue: var(--cinza-eixo);
+  --cor-status-entregue-fundo: var(--cinza-card);
+  --cor-status-entregue-texto: var(--grafite);
 }
 
 @media (min-width: 1024px) {

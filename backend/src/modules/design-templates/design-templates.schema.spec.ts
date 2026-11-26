@@ -29,13 +29,31 @@ describe('createDesignTemplateSchema', () => {
     expect(r.success && r.data.minDpi).toBe(300);
   });
 
-  it.each(['productId', 'name', 'baseImageUrl'])(
+  it.each(['productId', 'name'])(
     'rejeita %s ausente',
     (campo) => {
       const { [campo]: _omit, ...resto } = valido as Record<string, unknown>;
       expect(createDesignTemplateSchema.safeParse(resto).success).toBe(false);
     },
   );
+
+  it('aceita template sem baseImageUrl (usa a silhueta do front)', () => {
+    const { baseImageUrl: _omit, ...resto } = valido;
+    expect(createDesignTemplateSchema.safeParse(resto).success).toBe(true);
+    expect(
+      createDesignTemplateSchema.safeParse({ ...resto, baseImageUrl: null })
+        .success,
+    ).toBe(true);
+  });
+
+  it('aplica os defaults de viewBox (160 x 160) e idealDpi (300)', () => {
+    const r = createDesignTemplateSchema.safeParse(valido);
+    expect(r.success && r.data).toMatchObject({
+      viewBoxWidth: 160,
+      viewBoxHeight: 160,
+      idealDpi: 300,
+    });
+  });
 
   it.each(['productId', 'name', 'baseImageUrl'])(
     'rejeita %s vazio',

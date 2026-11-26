@@ -12,6 +12,8 @@ export const CATEGORIAS: Categoria[] = [
   { id: 'tacas', nome: 'Taças', acento: 'amarelo' },
   { id: 'squeezes', nome: 'Squeezes e garrafas', acento: 'azul' },
   { id: 'embalagens', nome: 'Embalagens', acento: 'neutro' },
+  { id: 'carregadores', nome: 'Carregadores', acento: 'verde' },
+  { id: 'capinhas', nome: 'Capinhas', acento: 'roxo' },
 ]
 
 /** Cores de produto (dado de catálogo, não token de interface). */
@@ -28,7 +30,26 @@ export const CORES = {
   kraft: { id: 'kraft', nome: 'Kraft', hex: '#C49A6C' },
 } satisfies Record<string, CorProduto>
 
-export const PRODUTOS: Produto[] = [
+/** Modelos aceitos nas capinhas (mock: a lista real vem da planilha da Layne). */
+const MODELOS_CELULAR = [
+  'iPhone 13',
+  'iPhone 14',
+  'iPhone 15',
+  'iPhone 16',
+  'Galaxy S24',
+  'Galaxy A55',
+  'Galaxy A15',
+  'Moto G84',
+  'Redmi Note 13',
+]
+
+/**
+ * Temporário: loja só com personalizáveis. Para voltar a exibir os demais
+ * produtos, troque para `false`.
+ */
+const SOMENTE_PERSONALIZAVEIS = true
+
+const TODOS_PRODUTOS: Produto[] = [
   {
     id: 'caneca-porcelana-325',
     sku: 'CAN-325',
@@ -187,4 +208,86 @@ export const PRODUTOS: Produto[] = [
     arte: 'caixa',
     personalizavel: false,
   },
+  {
+    id: 'carregador-turbo-20w',
+    sku: 'CRG-20W',
+    nome: 'Carregador turbo USB-C',
+    capacidade: '20 W',
+    categoria: 'carregadores',
+    precoCentavos: 6990,
+    descricao: 'Compacto, carrega de 0 a 50% em cerca de 30 minutos nos celulares compatíveis.',
+    cores: [CORES.branco, CORES.preto],
+    arte: 'carregador',
+    personalizavel: false,
+    destaque: 'mais-vendido',
+    variacao: { nome: 'Cabo', opcoes: ['USB-C para USB-C', 'USB-C para Lightning', 'Sem cabo'] },
+  },
+  {
+    id: 'carregador-duplo-35w',
+    sku: 'CRG-35W',
+    nome: 'Carregador duplo USB-C + USB-A',
+    capacidade: '35 W',
+    categoria: 'carregadores',
+    precoCentavos: 8990,
+    descricao: 'Duas saídas para carregar o celular e o fone ao mesmo tempo.',
+    cores: [CORES.branco, CORES.preto],
+    arte: 'carregador',
+    personalizavel: false,
+    variacao: { nome: 'Cabo', opcoes: ['USB-C para USB-C', 'USB-C para Lightning', 'Sem cabo'] },
+  },
+  {
+    id: 'carregador-inducao-15w',
+    sku: 'CRG-IND',
+    nome: 'Carregador por indução',
+    capacidade: '15 W',
+    categoria: 'carregadores',
+    precoCentavos: 7990,
+    descricao: 'É só apoiar o celular: carrega sem fio, até com capinha fina.',
+    cores: [CORES.branco, CORES.preto, CORES.rosa],
+    arte: 'carregador-inducao',
+    personalizavel: false,
+    destaque: 'novo',
+  },
+  {
+    id: 'capinha-silicone',
+    sku: 'CAP-SIL',
+    nome: 'Capinha de silicone aveludado',
+    categoria: 'capinhas',
+    precoCentavos: 4990,
+    descricao: 'Toque macio por dentro e por fora, com borda que protege a câmera.',
+    cores: [CORES.rosa, CORES.roxo, CORES.azul, CORES.verde, CORES.amarelo, CORES.preto],
+    arte: 'capinha',
+    personalizavel: false,
+    destaque: 'mais-vendido',
+    variacao: { nome: 'Modelo do celular', opcoes: MODELOS_CELULAR },
+  },
+  {
+    id: 'capinha-transparente',
+    sku: 'CAP-TRP',
+    nome: 'Capinha transparente anti-impacto',
+    categoria: 'capinhas',
+    precoCentavos: 3990,
+    descricao: 'Deixa a cor do celular aparecer e tem cantos reforçados contra quedas.',
+    cores: [CORES.transparente],
+    arte: 'capinha',
+    personalizavel: false,
+    variacao: { nome: 'Modelo do celular', opcoes: MODELOS_CELULAR },
+  },
+  {
+    id: 'capinha-cordao',
+    sku: 'CAP-CRD',
+    nome: 'Capinha com cordão',
+    categoria: 'capinhas',
+    precoCentavos: 6990,
+    descricao: 'Celular sempre à mão: cordão transversal removível e regulável.',
+    cores: [CORES.preto, CORES.rosa, CORES.roxo],
+    arte: 'capinha',
+    personalizavel: false,
+    destaque: 'novo',
+    variacao: { nome: 'Modelo do celular', opcoes: MODELOS_CELULAR },
+  },
 ]
+
+export const PRODUTOS: Produto[] = SOMENTE_PERSONALIZAVEIS
+  ? TODOS_PRODUTOS.filter((p) => p.personalizavel)
+  : TODOS_PRODUTOS

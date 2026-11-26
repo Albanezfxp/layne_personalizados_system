@@ -49,7 +49,7 @@ describe('ProductVariantsService', () => {
       await expect(
         ctx.service.create({
           productId: 'p1',
-          color: null,
+          colorId: null,
           size: null,
         } as never),
       ).rejects.toBeInstanceOf(ConflictException);
@@ -61,7 +61,7 @@ describe('ProductVariantsService', () => {
       ctx.productVariant.create.mockResolvedValue({ id: 'v1' });
       await ctx.service.create({
         productId: 'p1',
-        color: 'Branca',
+        colorId: 'cor-branco',
         price: '29.90',
       } as never);
       const { data } = ctx.productVariant.create.mock.calls[0][0];
@@ -89,7 +89,7 @@ describe('ProductVariantsService', () => {
       ctx.productVariant.findUnique.mockResolvedValue({
         id: 'v1',
         productId: 'p1',
-        color: 'Branca',
+        colorId: 'cor-branco',
         size: null,
       });
       ctx.productVariant.findFirst.mockResolvedValue(null);
@@ -98,7 +98,7 @@ describe('ProductVariantsService', () => {
       expect(ctx.productVariant.findFirst.mock.calls[0][0].where).toMatchObject(
         {
           productId: 'p1',
-          color: 'Branca',
+          colorId: 'cor-branco',
           size: '325ml',
           NOT: { id: 'v1' },
         },

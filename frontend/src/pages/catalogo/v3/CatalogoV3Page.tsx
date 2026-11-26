@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BotaoCarrinho } from '../../../components/layout/BotaoCarrinho'
 import { Logo } from '../../../components/layout/Logo'
@@ -25,6 +25,7 @@ import { formatarPreco } from '../../../utils/formatarPreco'
 import { cx } from '../../../utils/texto'
 import { SeletorPropostas } from '../SeletorPropostas'
 import styles from './CatalogoV3.module.css'
+import { Button } from '@/components/ui/Button'
 
 interface CartaoProps {
   produto: Produto
@@ -47,14 +48,13 @@ function CartaoV3({ produto, onPersonalizar, onAdicionar }: CartaoProps) {
           )}
           <ProdutoArte tipo={produto.arte} cor={produto.cores[0]} className={styles.arte} />
           {produto.personalizavel && (
-            <button
-              type="button"
-              className={cx('btn btn-primario', styles.personalizar)}
+            <Button
+              className={styles.personalizar}
               onClick={() => onPersonalizar(produto)}
             >
               <Icone nome="lapis" tamanho={16} className={styles.personalizarIcone} />
               Personalizar<span className="sr-only"> {nome}</span>
-            </button>
+            </Button>
           )}
         </div>
         <div className={styles.info}>
@@ -66,15 +66,14 @@ function CartaoV3({ produto, onPersonalizar, onAdicionar }: CartaoProps) {
             </h3>
             <p className={styles.preco}>{formatarPreco(produto.precoCentavos)}</p>
           </div>
-          <button
-            type="button"
-            className="btn-icone btn-icone-escuro"
+          <Button
+            variante="secundario" tamanho="icone"
             onClick={() => onAdicionar(produto)}
             aria-label={`Adicionar ${nome} ao carrinho`}
             title="Adicionar ao carrinho"
           >
             <Icone nome="sacola" />
-          </button>
+          </Button>
         </div>
       </article>
     </li>
@@ -148,20 +147,12 @@ export default function CatalogoV3Page() {
 
         <div className={styles.layout}>
           <aside className={styles.filtros} aria-label="Busca e filtros">
-            <form role="search" className={styles.busca} onSubmit={(e: FormEvent) => e.preventDefault()}>
-              <label htmlFor="busca-v3" className="sr-only">
-                Buscar produtos
-              </label>
-              <Icone nome="busca" className={styles.buscaIcone} />
-              <input
-                id="busca-v3"
-                type="search"
-                value={catalogo.busca}
-                onChange={(e) => catalogo.definirBusca(e.target.value)}
-                placeholder="Buscar no catálogo"
-                autoComplete="off"
-                enterKeyHint="search"
-              />
+            <form role="search" className={styles.busca} onSubmit={(e) => { e.preventDefault() }}>
+              <label htmlFor="busca-v3" className="sr-only">Buscar produtos</label>
+              <div className={styles.buscaCampo}>
+                <Icone nome="busca" tamanho={20} className={styles.buscaIcone} />
+                <input id="busca-v3" type="search" className={styles.buscaInput} value={catalogo.busca} onChange={(e) => catalogo.definirBusca(e.target.value)} placeholder="Buscar no catálogo" autoComplete="off" />
+              </div>
             </form>
 
             {ativos.length > 0 && (

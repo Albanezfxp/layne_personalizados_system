@@ -12,7 +12,12 @@
 .logo {
   width: 200px;
   height: auto;
-  margin-bottom: var(--esp-6);
+  margin-bottom: var(--esp-4);
+}
+
+/* A peça em branco, com respiro para as marcas de corte */
+.peca {
+  margin: var(--esp-3) var(--esp-3) var(--esp-4);
 }
 
 .titulo {
@@ -21,6 +26,7 @@
 }
 
 .texto {
+  max-width: 48ch;
   margin-bottom: var(--esp-2);
   color: var(--cor-texto-apoio);
 }

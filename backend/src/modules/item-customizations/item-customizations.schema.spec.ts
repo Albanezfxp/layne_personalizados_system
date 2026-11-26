@@ -9,11 +9,10 @@ import {
 const base = { orderItemId: 'oi1', mode: 'EDITOR_2D' };
 
 describe('createItemCustomizationSchema', () => {
-  it('aceita o mínimo e aplica wantsArtApproval=false por padrão', () => {
+  it('aceita o mínimo', () => {
     const r = createItemCustomizationSchema.safeParse(base);
     expect(r.success).toBe(true);
     if (r.success) {
-      expect(r.data.wantsArtApproval).toBe(false);
       expect(r.data.designJson).toBeUndefined();
     }
   });
@@ -24,7 +23,6 @@ describe('createItemCustomizationSchema', () => {
       text: 'Oi',
       notes: 'obs',
       positioningNotes: 'centro',
-      wantsArtApproval: true,
       designJson: { layers: [1, 'a', true, null, { x: [] }] },
     });
     expect(r.success).toBe(true);
@@ -70,15 +68,9 @@ describe('createItemCustomizationSchema', () => {
     }
   });
 
-  it('rejeita tipos inválidos em text e wantsArtApproval', () => {
+  it('rejeita tipo inválido em text', () => {
     expect(
       createItemCustomizationSchema.safeParse({ ...base, text: 1 }).success,
-    ).toBe(false);
-    expect(
-      createItemCustomizationSchema.safeParse({
-        ...base,
-        wantsArtApproval: 'sim',
-      }).success,
     ).toBe(false);
   });
 
@@ -138,12 +130,11 @@ describe('createItemCustomizationSchema', () => {
 });
 
 describe('updateItemCustomizationSchema', () => {
-  it('aceita objeto vazio e não aplica default em wantsArtApproval', () => {
+  it('aceita objeto vazio', () => {
     const r = updateItemCustomizationSchema.safeParse({});
     expect(r.success).toBe(true);
     if (r.success) {
       expect(r.data).toEqual({});
-      expect('wantsArtApproval' in r.data).toBe(false);
     }
   });
 
@@ -151,24 +142,6 @@ describe('updateItemCustomizationSchema', () => {
     const r = updateItemCustomizationSchema.safeParse({ text: 'Novo' });
     expect(r.success).toBe(true);
     if (r.success) expect(r.data).toEqual({ text: 'Novo' });
-  });
-
-  it('mantém wantsArtApproval=true e false quando informado', () => {
-    const t = updateItemCustomizationSchema.safeParse({
-      wantsArtApproval: true,
-    });
-    const f = updateItemCustomizationSchema.safeParse({
-      wantsArtApproval: false,
-    });
-    expect(t.success && t.data.wantsArtApproval).toBe(true);
-    expect(f.success && f.data.wantsArtApproval).toBe(false);
-  });
-
-  it('rejeita wantsArtApproval com tipo inválido', () => {
-    expect(
-      updateItemCustomizationSchema.safeParse({ wantsArtApproval: 'x' })
-        .success,
-    ).toBe(false);
   });
 
   it('rejeita mode inválido e orderItemId vazio', () => {

@@ -1,0 +1,97 @@
+- generic [ref=e1142]:
+  - banner [ref=e1143]:
+    - link "Layne Personalizados, catálogo" [ref=e1144] [cursor=pointer]:
+      - /url: /catalogo
+      - img "Layne Personalizados" [ref=e1145]
+    - button "Carrinho, 0 itens" [ref=e1147] [cursor=pointer]
+  - main [ref=e1151]:
+    - link "Voltar" [ref=e1152] [cursor=pointer]:
+      - /url: /catalogo
+    - generic [ref=e1155]:
+      - region "Caneca de porcelana 325 ml" [ref=e1156]:
+        - generic [ref=e1157]:
+          - paragraph [ref=e1158]: Canecas · Personalizável
+          - heading "Caneca de porcelana 325 ml" [level=1] [ref=e1159]
+          - paragraph [ref=e1160]: A clássica para fotos, frases e logos.
+      - region "Prévia do produto" [ref=e1161]:
+        - slider "Girar a prévia do produto" [ref=e1163]
+        - paragraph [ref=e1164]:
+          - generic [ref=e1168]: Arraste para girar · prévia aproximada, a arte acompanha a curva da caneca
+        - group "Lado da prévia" [ref=e1169]:
+          - button "Frente" [pressed] [ref=e1170] [cursor=pointer]
+          - button "Verso" [ref=e1171] [cursor=pointer]
+          - button "360°" [ref=e1172] [cursor=pointer]
+      - complementary "Opções do produto" [ref=e1173]:
+        - generic [ref=e1174]:
+          - paragraph [ref=e1175]: Capacidade
+          - generic [ref=e1176]: 325 ml
+        - generic [ref=e1178]:
+          - generic [ref=e1179]: Preço un.
+          - generic [ref=e1180]: R$ 39,90
+        - group "Cor · Branco" [ref=e1182]:
+          - generic [ref=e1184]:
+            - generic "Branco" [ref=e1185] [cursor=pointer]:
+              - radio "Branco" [checked] [ref=e1186]
+            - generic "Rosa" [ref=e1189] [cursor=pointer]:
+              - radio "Rosa" [ref=e1190]
+            - generic "Azul" [ref=e1193] [cursor=pointer]:
+              - radio "Azul" [ref=e1194]
+            - generic "Verde" [ref=e1197] [cursor=pointer]:
+              - radio "Verde" [ref=e1198]
+            - generic "Preto" [ref=e1201] [cursor=pointer]:
+              - radio "Preto" [ref=e1202]
+        - region "Personalize" [ref=e1205]:
+          - generic [ref=e1206]:
+            - heading "Personalize" [level=2] [ref=e1207]
+            - generic [ref=e1208]: Passo 1 de 3
+          - group "Como você quer personalizar" [ref=e1209]:
+            - generic [ref=e1211] [cursor=pointer]:
+              - radio "Fácil Estilos prontos, 3 passos" [checked] [ref=e1212]
+              - generic [ref=e1213]: Fácil
+              - generic [ref=e1216]: Estilos prontos, 3 passos
+            - generic [ref=e1217] [cursor=pointer]:
+              - radio "Livre Editor completo" [ref=e1218]
+              - generic [ref=e1219]: Livre
+              - generic [ref=e1220]: Editor completo
+          - list "Etapas" [ref=e1221]:
+            - listitem [ref=e1222]:
+              - generic [ref=e1223]:
+                - generic [aria-hidden] [ref=e1224]: "1"
+                - text: Estilo
+            - listitem [ref=e1225]:
+              - generic [ref=e1226]:
+                - generic [aria-hidden] [ref=e1227]: "2"
+                - text: Preencher
+            - listitem [ref=e1228]:
+              - generic [ref=e1229]:
+                - generic [aria-hidden] [ref=e1230]: "3"
+                - text: Cores
+          - generic [ref=e1231]:
+            - generic [ref=e1232]:
+              - heading "Como você quer a arte?" [level=3] [ref=e1233]
+              - paragraph [ref=e1234]: Escolha um estilo. Depois é só preencher.
+            - group "Estilo da arte" [ref=e1235]:
+              - generic [ref=e1237] [cursor=pointer]:
+                - radio "Só o nome Letras grandes" [ref=e1238]
+                - generic [ref=e1243]: Só o nome
+                - generic [ref=e1244]: Letras grandes
+              - generic [ref=e1245] [cursor=pointer]:
+                - radio "Foto grande Sem texto" [ref=e1246]
+                - generic [ref=e1250]: Foto grande
+                - generic [ref=e1251]: Sem texto
+              - generic [ref=e1252] [cursor=pointer]:
+                - radio "Foto e nome O mais escolhido" [checked] [ref=e1253]
+                - generic [ref=e1259]: Foto e nome
+                - generic [ref=e1260]: O mais escolhido
+              - generic [ref=e1261] [cursor=pointer]:
+                - radio "Foto de fundo Nome por cima" [ref=e1262]
+                - generic [ref=e1267]: Foto de fundo
+                - generic [ref=e1268]: Nome por cima
+          - button "Continuar" [ref=e1270] [cursor=pointer]
+  - generic [ref=e1272]:
+    - group "Quantidade" [ref=e1273]:
+      - button "Diminuir quantidade" [disabled] [ref=e1274]: −
+      - textbox "Quantidade" [ref=e1275]: "1"
+      - button "Aumentar quantidade" [ref=e1276] [cursor=pointer]: +
+    - button "Adicionar · R$ 39,90" [ref=e1277] [cursor=pointer]
+  - status

@@ -67,13 +67,13 @@ describe('ItemCustomizationsService', () => {
   });
 
   describe('findOne', () => {
-    it('retorna a personalização incluindo files e approvals', async () => {
+    it('retorna a personalização incluindo files', async () => {
       ctx.itemCustomization.findUnique.mockResolvedValue({ id: 'c1' });
       const res = await ctx.service.findOne('c1');
       expect(res).toEqual({ id: 'c1' });
       expect(ctx.itemCustomization.findUnique).toHaveBeenCalledWith({
         where: { id: 'c1' },
-        include: { files: true, approvals: true },
+        include: { files: true },
       });
     });
 
@@ -86,13 +86,13 @@ describe('ItemCustomizationsService', () => {
   });
 
   describe('findByOrderItem', () => {
-    it('busca pelo orderItemId incluindo files e approvals', async () => {
+    it('busca pelo orderItemId incluindo files', async () => {
       ctx.itemCustomization.findUnique.mockResolvedValue({ id: 'c1' });
       const res = await ctx.service.findByOrderItem('oi1');
       expect(res).toEqual({ id: 'c1' });
       expect(ctx.itemCustomization.findUnique).toHaveBeenCalledWith({
         where: { orderItemId: 'oi1' },
-        include: { files: true, approvals: true },
+        include: { files: true },
       });
     });
 
@@ -113,7 +113,6 @@ describe('ItemCustomizationsService', () => {
         orderItemId: 'oi1',
         mode: 'UPLOAD_SIMPLES',
         text: 'Oi',
-        wantsArtApproval: false,
       });
       expect(res).toEqual({ id: 'c1' });
       const { data } = ctx.itemCustomization.create.mock.calls[0][0];
@@ -121,7 +120,6 @@ describe('ItemCustomizationsService', () => {
         orderItemId: 'oi1',
         mode: 'UPLOAD_SIMPLES',
         text: 'Oi',
-        wantsArtApproval: false,
       });
       expect('designJson' in data).toBe(false);
     });
@@ -132,12 +130,10 @@ describe('ItemCustomizationsService', () => {
       await ctx.service.create({
         orderItemId: 'oi1',
         mode: 'EDITOR_2D',
-        wantsArtApproval: true,
         designJson: design,
       });
       const { data } = ctx.itemCustomization.create.mock.calls[0][0];
       expect(data.designJson).toEqual(design);
-      expect(data.wantsArtApproval).toBe(true);
     });
 
     it('designJson null explícito vira Prisma.DbNull', async () => {
@@ -145,7 +141,6 @@ describe('ItemCustomizationsService', () => {
       await ctx.service.create({
         orderItemId: 'oi1',
         mode: 'EDITOR_2D',
-        wantsArtApproval: false,
         designJson: null,
       });
       const { data } = ctx.itemCustomization.create.mock.calls[0][0];
@@ -157,7 +152,6 @@ describe('ItemCustomizationsService', () => {
       const promise = ctx.service.create({
         orderItemId: 'oi1',
         mode: 'EDITOR_2D',
-        wantsArtApproval: false,
       });
       await expect(promise).rejects.toBeInstanceOf(ConflictException);
       await expect(promise).rejects.toThrow(
@@ -171,7 +165,6 @@ describe('ItemCustomizationsService', () => {
         ctx.service.create({
           orderItemId: 'nao-existe',
           mode: 'EDITOR_2D',
-          wantsArtApproval: false,
         }),
       ).rejects.toBeInstanceOf(BadRequestException);
     });
@@ -183,7 +176,6 @@ describe('ItemCustomizationsService', () => {
         ctx.service.create({
           orderItemId: 'oi1',
           mode: 'EDITOR_2D',
-          wantsArtApproval: false,
         }),
       ).rejects.toBe(erro);
     });
@@ -195,7 +187,6 @@ describe('ItemCustomizationsService', () => {
         ctx.service.create({
           orderItemId: 'oi1',
           mode: 'EDITOR_2D',
-          wantsArtApproval: false,
         }),
       ).rejects.toBe(erro);
     });
@@ -210,13 +201,6 @@ describe('ItemCustomizationsService', () => {
         where: { id: 'c1' },
         data: { text: 'Novo' },
       });
-    });
-
-    it('não envia wantsArtApproval quando ausente do PATCH', async () => {
-      ctx.itemCustomization.update.mockResolvedValue({ id: 'c1' });
-      await ctx.service.update('c1', { notes: 'x' });
-      const { data } = ctx.itemCustomization.update.mock.calls[0][0];
-      expect('wantsArtApproval' in data).toBe(false);
     });
 
     it('404 quando só designJson vem e a personalização não existe', async () => {
@@ -314,13 +298,6 @@ describe('ItemCustomizationsService', () => {
       await ctx.service.update('c1', { mode: 'EDITOR_2D' });
       const { data } = ctx.itemCustomization.update.mock.calls[0][0];
       expect(data).toEqual({ mode: 'EDITOR_2D' });
-    });
-
-    it('repassa wantsArtApproval explícito', async () => {
-      ctx.itemCustomization.update.mockResolvedValue({ id: 'c1' });
-      await ctx.service.update('c1', { wantsArtApproval: true });
-      const { data } = ctx.itemCustomization.update.mock.calls[0][0];
-      expect(data).toEqual({ wantsArtApproval: true });
     });
 
     it('P2025 vira 404', async () => {

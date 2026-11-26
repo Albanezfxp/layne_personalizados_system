@@ -1,0 +1,53 @@
+<template>
+  <style>
+    @font-face { font-family: 'Layne Montserrat'; src: url('assets/fonts/montserrat-latin-wght-normal.woff2') format('woff2'); font-weight: 100 900; }
+    #root { position: absolute; inset: 0; overflow: hidden; }
+    #pn-mundo { position: absolute; inset: 0; }
+    #pn-chao { position: absolute; inset: 0; background:
+      radial-gradient(ellipse 60% 55% at 72% 30%, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0) 70%),
+      radial-gradient(ellipse 130% 100% at 50% 40%, #F4F4F5 0%, #E9E9EB 60%, #DCDCDF 100%); }
+    #pn-cam { position: absolute; inset: 0; transform-origin: 1480px 600px; }
+    #pn-corpo { position: absolute; left: 760px; top: 150px; width: 1097.6px; height: 698.0px; border-radius: 22px;
+      background: linear-gradient(160deg, #2c2c2e, #121214 60%, #1f1f21);
+      box-shadow: 0 60px 110px -40px rgba(0,0,0,0.45), 0 22px 40px -18px rgba(0,0,0,0.3), inset 0 0 0 1.5px rgba(255,255,255,0.08); }
+    #pn-tela { position: absolute; left: 776px; top: 166px; width: 1065.6px; height: 666.0px; border-radius: 8px; overflow: hidden; background: #F7F7F8; }
+    #pn-escala { position: absolute; left: 0; top: 0; width: 1440px; height: 900px; transform: scale(0.74); transform-origin: 0 0; }
+    .pn-midia { position: absolute; left: 0; top: 0; width: 1440px; height: 900px; }
+    #pn-pescoco { position: absolute; left: 1248.8px; top: 848.0px; width: 120px; height: 74px; background: linear-gradient(90deg, #cfcfd2, #ececee 45%, #c4c4c7); }
+    #pn-base { position: absolute; left: 1118.8px; top: 918.0px; width: 380px; height: 20px; border-radius: 10px; background: linear-gradient(180deg, #e8e8ea, #bdbdc0); box-shadow: 0 14px 24px -10px rgba(0,0,0,0.35); }
+    #pn-vidro { position: absolute; left: 776px; top: 166px; width: 1065.6px; height: 666.0px; border-radius: 8px; pointer-events: none;
+      background: linear-gradient(115deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.03) 25%, rgba(255,255,255,0) 40%); }
+    #pn-l9 { position: absolute; left: 100px; top: 0; width: 640px; height: 1080px; display: flex; align-items: center; z-index: 10; }
+    #pn-l9-in { display: flex; flex-direction: column; font-family: 'Layne Montserrat', sans-serif; font-weight: 800; font-size: 80px; line-height: 1.06; letter-spacing: -0.03em; color: #3D3D3D; }
+    .pn-linha { display: block; white-space: nowrap; }
+    .pn-p { display: inline-block; }
+    .pn-acento { color: #F4274F; }
+  </style>
+  <div id="root" data-composition-id="painel" data-width="1920" data-height="1080">
+    <div id="pn-mundo">
+      <div id="pn-chao"></div>
+      <div id="pn-cam" data-layout-allow-overflow>
+        <div id="pn-pescoco"></div>
+        <div id="pn-base"></div>
+        <div id="pn-corpo"></div>
+        <div id="pn-tela"><div id="pn-escala"><video id="pn-v0" class="clip pn-midia" data-start="0.0" data-duration="2.68" data-media-start="1.77" data-playback-rate="1.0" data-track-index="2" muted playsinline src="assets/video/painel.mp4" style="z-index:2"></video><video id="pn-v1" class="clip pn-midia" data-start="2.68" data-duration="2.464" data-media-start="4.45" data-playback-rate="1.4" data-track-index="3" muted playsinline src="assets/video/painel.mp4" style="z-index:3"></video><video id="pn-v2" class="clip pn-midia" data-start="5.144" data-duration="3.456" data-media-start="8.3" data-playback-rate="1.75" data-track-index="2" muted playsinline src="assets/video/painel.mp4" style="z-index:4"></video></div></div>
+        <div id="pn-vidro"></div>
+      </div>
+      <div id="pn-l9" class="clip" data-start="0.6" data-duration="3.4"><div id="pn-l9-in"><span class="pn-linha"><span id="pn-w0" class="pn-p">Do</span> <span id="pn-w1" class="pn-p">seu</span> <span id="pn-w2" class="pn-p">lado,</span></span><span class="pn-linha"><span id="pn-w3" class="pn-p">tudo</span> <span id="pn-w4" class="pn-p">num</span></span><span class="pn-linha"><span id="pn-w5" class="pn-p pn-acento">painel.</span></span></div></div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true })
+    tl.fromTo('#pn-mundo', { x: 1920, filter: 'blur(18px)' }, { x: 0, filter: 'blur(0px)', duration: 0.56, ease: 'expo.out' }, 0.04)
+    tl.fromTo('#pn-w0', { opacity: 0, filter: 'blur(8px)' }, { opacity: 1, filter: 'blur(0px)', duration: 0.15, ease: 'power3.out' }, 0.650)
+    tl.fromTo('#pn-w1', { opacity: 0, filter: 'blur(8px)' }, { opacity: 1, filter: 'blur(0px)', duration: 0.15, ease: 'power3.out' }, 0.730)
+    tl.fromTo('#pn-w2', { opacity: 0, filter: 'blur(8px)' }, { opacity: 1, filter: 'blur(0px)', duration: 0.15, ease: 'power3.out' }, 0.810)
+    tl.fromTo('#pn-w3', { opacity: 0, filter: 'blur(8px)' }, { opacity: 1, filter: 'blur(0px)', duration: 0.15, ease: 'power3.out' }, 0.890)
+    tl.fromTo('#pn-w4', { opacity: 0, filter: 'blur(8px)' }, { opacity: 1, filter: 'blur(0px)', duration: 0.15, ease: 'power3.out' }, 0.970)
+    tl.fromTo('#pn-w5', { opacity: 0, filter: 'blur(8px)' }, { opacity: 1, filter: 'blur(0px)', duration: 0.15, ease: 'power3.out' }, 1.050)
+    tl.to('#pn-l9-in', { opacity: 0, filter: 'blur(10px)', duration: 0.2, ease: 'power2.in' }, 3.7)
+    tl.fromTo('#pn-cam', { x: 0, scale: 1 }, { x: -315, scale: 1.2, duration: 1.1, ease: 'power2.inOut', immediateRender: false }, 3.85)
+    tl.set('#pn-cam', { x: 0, scale: 1 }, 0)
+    window.__timelines['painel'] = tl
+  </script>
+</template>

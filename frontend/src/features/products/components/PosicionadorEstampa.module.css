@@ -1,0 +1,153 @@
+.posicionador {
+  display: grid;
+  gap: var(--esp-2);
+}
+
+.topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 32px;
+}
+
+.rotulo {
+  font-family: var(--fonte-titulo);
+  font-size: var(--texto-sm);
+  font-weight: 700;
+}
+
+.centralizar {
+  min-height: 44px;
+  margin-block: -6px;
+  padding: 0 var(--esp-1);
+  border: 0;
+  background: none;
+  color: var(--cor-acao);
+  font-family: var(--fonte-titulo);
+  font-size: var(--texto-sm);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Palco cinza (como o card) com a área de impressão branca no centro */
+.palco {
+  display: grid;
+  place-items: center;
+  padding: var(--esp-6) var(--esp-4);
+  border-radius: var(--raio-md);
+  background-color: var(--cor-superficie);
+  /* Alças maiores que a área não podem gerar rolagem lateral na página */
+  overflow: clip;
+  overflow-clip-margin: 0;
+}
+
+.area {
+  position: relative;
+  /* Largura fixa (não min(100%, ...)): no cálculo de min-content o SVG cairia no padrão de 300px */
+  width: 176px;
+  max-width: 100%;
+  aspect-ratio: 44 / 52;
+  border-radius: 6px;
+  background-color: var(--cor-fundo);
+  box-shadow: var(--sombra-card);
+  touch-action: none;
+}
+
+.svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* Alça invisível sobre o texto/imagem: é ela que recebe arraste, foco e setas */
+.alca {
+  position: absolute;
+  padding: 0;
+  border: 1.5px dashed transparent;
+  border-radius: 4px;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color var(--dur-rapida) var(--ease-padrao);
+}
+
+@media (hover: hover) {
+  .alca:hover {
+    border-color: var(--cor-borda-campo);
+  }
+}
+
+.alcaAtiva {
+  border-color: var(--cor-texto);
+}
+
+.areaArrastando .alca {
+  cursor: grabbing;
+}
+
+.alca:focus-visible {
+  outline: 3px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+.dica {
+  color: var(--cor-texto-apoio);
+  font-size: 0.8125rem;
+}
+
+/* Alternar qual elemento o controle de tamanho ajusta */
+.alternar {
+  display: inline-flex;
+  justify-self: start;
+  padding: 3px;
+  border-radius: var(--raio-pill);
+  background-color: var(--cor-superficie);
+}
+
+.alternarOpcao {
+  min-height: 40px;
+  padding: 0 var(--esp-4);
+  border: 0;
+  border-radius: var(--raio-pill);
+  background: transparent;
+  color: var(--cor-texto-apoio);
+  font-family: var(--fonte-titulo);
+  font-size: var(--texto-sm);
+  font-weight: 600;
+  transition:
+    background-color var(--dur-rapida) var(--ease-padrao),
+    color var(--dur-rapida) var(--ease-padrao);
+}
+
+.alternarOpcao[aria-pressed='true'] {
+  background-color: var(--cor-fundo);
+  color: var(--cor-texto);
+  box-shadow: var(--sombra-card);
+}
+
+.tamanho {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0 var(--esp-2);
+}
+
+.tamanhoRotulo {
+  font-size: var(--texto-sm);
+}
+
+.tamanhoValor {
+  color: var(--cor-texto-apoio);
+  font-size: var(--texto-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.faixa {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  cursor: pointer;
+}
