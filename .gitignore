@@ -42,3 +42,6 @@ Thumbs.db
 .claude/
 .agents/
 skills-lock.json
+
+# Arquivos temporários do playwright-cli
+.playwright-cli/
