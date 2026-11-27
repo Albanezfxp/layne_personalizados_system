@@ -1,12 +1,17 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Icone } from '@/components/ui/Icone'
+import { CarregandoGota } from '@/components/ui/CarregandoGota'
+import { linkWhatsappCliente } from '@/lib/whatsapp'
+import { focarNoCelular } from '@/lib/foco'
+import { baixarArte, type FormatoArte } from '../../admin/baixarArte'
+import { useUrlArte } from '../../admin/useUrlArte'
 import { cn } from '@/lib/utils'
 import { dataHora, reais, tamanhoArquivo } from '../formatar'
 import {
   codigoPedido,
   estaNaFila,
-  etapasDoPedido,
+  ORDEM_STATUS,
   proximoStatus,
   ROTULO_METODO,
   ROTULO_PAGAMENTO,
@@ -45,19 +50,39 @@ function useChecklist(id: string) {
   return { marcas, alternar }
 }
 
-function digitos(telefone: string) {
-  return telefone.replace(/\D/g, '')
-}
-
-function ItemProducao({ item }: { item: ItemPedido }) {
+function ItemProducao({ item, numero }: { item: ItemPedido; numero: number }) {
   const c = item.customization
-  const arteHd = c?.files.find((f) => f.type === 'FINAL_HD') ?? c?.files[0]
+  const arteHd = c?.files.find((f) => f.type === 'FINAL_HD')
+  const miniatura = useUrlArte(c?.files.find((f) => f.type === 'PREVIEW')?.id ?? arteHd?.id)
+  const [baixando, setBaixando] = useState<FormatoArte | null>(null)
+  const [erroDownload, setErroDownload] = useState<string | null>(null)
+
+  async function baixar(formato: FormatoArte) {
+    if (!arteHd) return
+    setBaixando(formato)
+    setErroDownload(null)
+    try {
+      await baixarArte(arteHd.id, formato, `${codigoPedido(numero)}-${item.id.slice(0, 8)}`)
+    } catch (e) {
+      setErroDownload(e instanceof Error ? e.message : 'Não foi possível baixar a arte.')
+    } finally {
+      setBaixando(null)
+    }
+  }
 
   return (
     <div className={styles.item}>
-      <div className={styles.arte} aria-hidden="true">
-        <Icone nome="imagem" tamanho={28} />
-        {c?.text && <span className={styles.arteTexto}>{c.text}</span>}
+      <div className={styles.arte}>
+        {miniatura.url ? (
+          <img className={styles.arteImagem} src={miniatura.url} alt={`Arte de ${item.productName}`} />
+        ) : (
+          <>
+            <Icone nome="imagem" tamanho={28} />
+            <span className={styles.arteTexto}>
+              {miniatura.falhou ? 'Não foi possível carregar a arte' : (c?.text ?? 'Sem arte')}
+            </span>
+          </>
+        )}
       </div>
       <div className={styles.itemCorpo}>
         <strong className={styles.itemTitulo}>
@@ -84,8 +109,6 @@ function ItemProducao({ item }: { item: ItemPedido }) {
                   <dd>{c.positioningNotes}</dd>
                 </>
               )}
-              <dt>Aprovação</dt>
-              <dd>{c.wantsArtApproval ? 'Cliente quer aprovar antes' : 'Produção direta'}</dd>
               <dt>Arte final</dt>
               <dd>
                 {arteHd
@@ -100,11 +123,26 @@ function ItemProducao({ item }: { item: ItemPedido }) {
             </>
           )}
         </dl>
-        {/* Ainda não existe rota do backend que entregue o arquivo (ArtFile só guarda o caminho). */}
         {arteHd && (
-          <Button variante="contorno" tamanho="compacto" disabled title="Download disponível quando o armazenamento das artes for ligado">
-            Baixar arte HD
-          </Button>
+          <div className={styles.downloads} role="group" aria-label={`Baixar a arte de ${item.productName}`}>
+            {(['png', 'jpeg', 'pdf'] as const).map((formato) => (
+              <Button
+                key={formato}
+                variante={formato === 'png' ? 'secundario' : 'contorno'}
+                tamanho="compacto"
+                disabled={baixando !== null}
+                onClick={() => void baixar(formato)}
+              >
+                <Icone nome="baixar" tamanho={18} />
+                {baixando === formato ? 'Baixando…' : formato === 'png' ? 'Baixar arte HD (PNG)' : formato.toUpperCase()}
+              </Button>
+            ))}
+          </div>
+        )}
+        {erroDownload && (
+          <p className={styles.erro} role="alert">
+            {erroDownload}
+          </p>
         )}
       </div>
     </div>
@@ -122,13 +160,16 @@ export function FichaPedido({ id, onVoltar, onAlterado }: FichaPedidoProps) {
   const { pedido, carregando, erro, recarregar } = usePedido(id)
 
   return (
-    <article className={styles.ficha} aria-live="polite">
+    <article className={styles.ficha}>
+      <p className="sr-only" role="status">
+        {pedido ? `Pedido ${codigoPedido(pedido.number)}: ${STATUS_PEDIDO[pedido.status].rotulo}` : ''}
+      </p>
       <Button variante="fantasma" tamanho="compacto" className={styles.voltar} onClick={onVoltar}>
         <Icone nome="seta-esquerda" tamanho={18} />
         Voltar à lista
       </Button>
 
-      {carregando && <p className={styles.aviso}>Carregando pedido…</p>}
+      {carregando && <CarregandoGota texto="Carregando pedido" local="bloco" />}
       {erro && (
         <div className={styles.aviso} role="alert">
           <p>Não foi possível abrir este pedido.</p>
@@ -148,8 +189,7 @@ function Conteudo({ pedido, onAlterado }: { pedido: PedidoDetalhe; onAlterado: (
   const { marcas, alternar } = useChecklist(pedido.id)
 
   const naFila = estaNaFila(pedido)
-  const etapas = etapasDoPedido(pedido)
-  const atual = etapas.indexOf(pedido.status)
+  const atual = ORDEM_STATUS.indexOf(pedido.status)
   const proximo = proximoStatus(pedido)
   const acao = rotuloAcao(pedido)
   const metodo = pedido.payments[0]?.method
@@ -172,7 +212,7 @@ function Conteudo({ pedido, onAlterado }: { pedido: PedidoDetalhe; onAlterado: (
     <>
       <header className={styles.cabeca}>
         <div className={styles.titulos}>
-          <h2 className={styles.titulo}>
+          <h2 className={styles.titulo} ref={focarNoCelular} tabIndex={-1}>
             {codigoPedido(pedido.number)} · {pedido.customer.name}
           </h2>
           <p className={styles.apoio}>
@@ -182,7 +222,7 @@ function Conteudo({ pedido, onAlterado }: { pedido: PedidoDetalhe; onAlterado: (
         </div>
         <a
           className={styles.whats}
-          href={`https://wa.me/55${digitos(pedido.customer.whatsapp)}`}
+          href={linkWhatsappCliente(pedido.customer.whatsapp)}
           target="_blank"
           rel="noopener noreferrer"
         >
@@ -193,11 +233,11 @@ function Conteudo({ pedido, onAlterado }: { pedido: PedidoDetalhe; onAlterado: (
 
       {naFila ? (
         <ol className={styles.etapas} aria-label="Etapas do pedido">
-          {etapas.map((s, i) => (
+          {ORDEM_STATUS.map((s, i) => (
             <li
               key={s}
               className={cn(
-                (i < atual || (i === atual && i === etapas.length - 1)) && styles.feita,
+                (i < atual || (i === atual && i === ORDEM_STATUS.length - 1)) && styles.feita,
                 i === atual && styles.agora,
               )}
               aria-current={i === atual ? 'step' : undefined}
@@ -217,7 +257,7 @@ function Conteudo({ pedido, onAlterado }: { pedido: PedidoDetalhe; onAlterado: (
           O que produzir
         </h3>
         {pedido.items.map((item) => (
-          <ItemProducao key={item.id} item={item} />
+          <ItemProducao key={item.id} item={item} numero={pedido.number} />
         ))}
         {pedido.notes && (
           <p className={styles.notas}>

@@ -1,10 +1,10 @@
 /*
- * Catálogo inicial do seed, transcrito de frontend/src/features/products/mock/produtos.ts
+ * Catálogo inicial do seed, o mesmo de frontend/src/features/products/mock/produtos.ts
  * e frontend/src/features/products/areasImpressao.ts, já no vocabulário do banco.
  *
- * DADOS DE EXEMPLO: produtos, preços e áreas ainda são fictícios. Os dados reais da Layne
- * vão entrar pela importação de planilha. Este arquivo só garante que o banco reproduza
- * exatamente o que o front mostra hoje.
+ * Personalizáveis: produtos, preços e medidas confirmados pela Layne em 26/11/2026
+ * (ver impressao/README.md). Os demais itens (embalagem, carregadores, capinhas) ainda
+ * são DADOS DE EXEMPLO.
  */
 
 export type AcentoSeed = 'AZUL' | 'VERDE' | 'ROXO' | 'AMARELO' | 'NEUTRO';
@@ -35,6 +35,10 @@ export interface TemplateSeed {
   /** Em canecas, a largura é a volta inteira imprimível. */
   printWidthMm: number;
   printHeightMm: number;
+  technique: 'SUBLIMACAO' | 'DTF' | 'LASER';
+  mirror: boolean;
+  areaMode: 'VOLTA' | 'FRENTE' | 'FRENTE_VERSO' | 'PECA_INTEIRA';
+  bleedMm: number;
 }
 
 export interface ProdutoSeed {
@@ -68,8 +72,15 @@ export const CORES: CorSeed[] = [
   { slug: 'amarelo', name: 'Amarelo', hex: '#FCD00F', translucent: false },
   { slug: 'roxo', name: 'Roxo', hex: '#703A9C', translucent: false },
   { slug: 'prata', name: 'Prata', hex: '#C9CDD2', translucent: false },
-  { slug: 'transparente', name: 'Transparente', hex: '#DCE7EE', translucent: true },
+  {
+    slug: 'transparente',
+    name: 'Transparente',
+    hex: '#DCE7EE',
+    translucent: true,
+  },
   { slug: 'kraft', name: 'Kraft', hex: '#C49A6C', translucent: false },
+  { slug: 'aluminio', name: 'Alumínio', hex: '#AEB4BA', translucent: false },
+  { slug: 'dourado', name: 'Dourado', hex: '#D4AF37', translucent: false },
 ];
 
 export const CATEGORIAS: CategoriaSeed[] = [
@@ -78,6 +89,7 @@ export const CATEGORIAS: CategoriaSeed[] = [
   { slug: 'copos', name: 'Copos', accent: 'VERDE' },
   { slug: 'tacas', name: 'Taças', accent: 'AMARELO' },
   { slug: 'squeezes', name: 'Squeezes e garrafas', accent: 'AZUL' },
+  { slug: 'azulejos', name: 'Azulejos', accent: 'AMARELO' },
   { slug: 'embalagens', name: 'Embalagens', accent: 'NEUTRO' },
   { slug: 'carregadores', name: 'Carregadores', accent: 'VERDE' },
   { slug: 'capinhas', name: 'Capinhas', accent: 'ROXO' },
@@ -89,34 +101,79 @@ export const AREAS_POR_ARTE: Record<
   { x: number; y: number; w: number; h: number } | null
 > = {
   caneca: { x: 52, y: 66, w: 44, h: 52 },
-  'caneca-chope': { x: 56, y: 44, w: 36, h: 62 },
-  xicara: { x: 60, y: 90, w: 36, h: 20 },
-  'xicara-cha': { x: 52, y: 84, w: 52, h: 20 },
-  'copo-long': { x: 64, y: 44, w: 32, h: 62 },
-  'copo-termico': { x: 62, y: 60, w: 36, h: 50 },
-  'copo-twister': { x: 64, y: 74, w: 32, h: 40 },
-  taca: { x: 56, y: 37, w: 48, h: 30 },
-  squeeze: { x: 64, y: 64, w: 32, h: 54 },
-  garrafa: { x: 66, y: 58, w: 28, h: 62 },
+  // Modelos de caneca: silhueta própria no front, mesma área da caneca comum.
+  'caneca-interior-cor': { x: 52, y: 66, w: 44, h: 52 },
+  'caneca-coracao': { x: 52, y: 66, w: 44, h: 52 },
+  'caneca-glitter': { x: 52, y: 66, w: 44, h: 52 },
+  'caneca-magica': { x: 52, y: 66, w: 44, h: 52 },
+  'caneca-casal': { x: 52, y: 66, w: 44, h: 52 },
+  'caneca-chope': { x: 56, y: 52, w: 35, h: 40 },
+  'copo-termico': { x: 63, y: 64, w: 35, h: 40 },
+  garrafa: { x: 62, y: 78, w: 36, h: 12 },
   caixa: null,
   carregador: null,
   'carregador-inducao': null,
   capinha: null,
 };
 
-/** Área física em mm de cada produto personalizável ("20 × 9 cm" vira 200 × 90). */
-const AREA_MM: Record<string, { w: number; h: number }> = {
-  'caneca-porcelana-325': { w: 200, h: 90 },
-  'caneca-magica-325': { w: 200, h: 90 },
-  'caneca-chope-475': { w: 80, h: 100 },
-  'xicara-cafe-90': { w: 50, h: 40 },
-  'xicara-cha-200': { w: 70, h: 50 },
-  'copo-long-drink-350': { w: 60, h: 120 },
-  'copo-termico-473': { w: 70, h: 90 },
-  'copo-twister-500': { w: 70, h: 80 },
-  'taca-gin-580': { w: 70, h: 60 },
-  'squeeze-aluminio-500': { w: 60, h: 100 },
-  'garrafa-termica-750': { w: 60, h: 120 },
+/** Azulejo: a área é a peça inteira, na proporção das medidas. */
+function areaAzulejo(larguraMm: number, alturaMm: number) {
+  const escala = 120 / Math.max(larguraMm, alturaMm);
+  const w = Math.round(larguraMm * escala);
+  const h = Math.round(alturaMm * escala);
+  return { x: Math.round((160 - w) / 2), y: Math.round((160 - h) / 2), w, h };
+}
+
+type Impressao = Pick<
+  TemplateSeed,
+  'printWidthMm' | 'printHeightMm' | 'areaMode'
+>;
+
+const CANECA: Impressao = {
+  printWidthMm: 210,
+  printHeightMm: 97,
+  areaMode: 'VOLTA',
+};
+const TERMICO: Impressao = {
+  printWidthMm: 70,
+  printHeightMm: 80,
+  areaMode: 'FRENTE_VERSO',
+};
+
+/** Azulejos: largura x altura em mm. */
+const AZULEJOS = [
+  { w: 100, h: 100, preco: '28.00' },
+  { w: 150, h: 150, preco: '35.00' },
+  { w: 150, h: 200, preco: '48.00' },
+  { w: 100, h: 300, preco: '60.00' },
+  { w: 200, h: 300, preco: '75.00' },
+  { w: 300, h: 400, preco: '150.00' },
+];
+
+const slugAzulejo = (a: { w: number; h: number }) =>
+  `azulejo-${a.w / 10}x${a.h / 10}`;
+
+/** Especificação de impressão de cada produto personalizável. */
+const IMPRESSAO: Record<string, Impressao> = {
+  'caneca-branca': CANECA,
+  'caneca-alca-interior-cor': CANECA,
+  'caneca-alca-coracao': CANECA,
+  'caneca-glitter': CANECA,
+  'caneca-magica': CANECA,
+  'caneca-casal': CANECA,
+  'caneca-shop-termica': TERMICO,
+  'copo-termico': TERMICO,
+  'garrafa-termica-glitter': {
+    printWidthMm: 120,
+    printHeightMm: 40,
+    areaMode: 'FRENTE',
+  },
+  ...Object.fromEntries(
+    AZULEJOS.map((a): [string, Impressao] => [
+      slugAzulejo(a),
+      { printWidthMm: a.w, printHeightMm: a.h, areaMode: 'PECA_INTEIRA' },
+    ]),
+  ),
 };
 
 const CABOS = ['USB-C para USB-C', 'USB-C para Lightning', 'Sem cabo'];
@@ -136,14 +193,14 @@ const MODELOS_CELULAR = [
 /** Na ordem de relevância do front (vira Product.position). */
 export const PRODUTOS: ProdutoSeed[] = [
   {
-    slug: 'caneca-porcelana-325',
-    sku: 'CAN-325',
-    name: 'Caneca de porcelana',
-    capacity: '325 ml',
+    slug: 'caneca-branca',
+    sku: 'CAN-BRA',
+    name: 'Caneca branca de porcelana',
+    capacity: null,
     categoria: 'canecas',
-    basePrice: '39.90',
-    description: 'A clássica para fotos, frases e logos.',
-    cores: ['branco', 'rosa', 'azul', 'verde', 'preto'],
+    basePrice: '35.00',
+    description: 'A clássica, com a arte dando a volta.',
+    cores: ['branco'],
     artKey: 'caneca',
     isCustomizable: true,
     highlight: 'MAIS_VENDIDO',
@@ -151,29 +208,89 @@ export const PRODUTOS: ProdutoSeed[] = [
     opcoes: [],
   },
   {
-    slug: 'caneca-magica-325',
-    sku: 'CAN-MAG',
-    name: 'Caneca mágica',
-    capacity: '325 ml',
+    slug: 'caneca-alca-interior-cor',
+    sku: 'CAN-COR',
+    name: 'Caneca com alça e interior de cor',
+    capacity: null,
     categoria: 'canecas',
-    basePrice: '54.90',
-    description: 'Preta por fora: a arte aparece com bebida quente.',
+    basePrice: '40.00',
+    description: 'Porcelana com alça e interior coloridos.',
+    cores: ['rosa', 'azul', 'verde', 'amarelo', 'preto'],
+    artKey: 'caneca-interior-cor',
+    isCustomizable: true,
+    highlight: null,
+    variantLabel: null,
+    opcoes: [],
+  },
+  {
+    slug: 'caneca-alca-coracao',
+    sku: 'CAN-COE',
+    name: 'Caneca com alça de coração',
+    capacity: null,
+    categoria: 'canecas',
+    basePrice: '45.00',
+    description: 'Alça em formato de coração, ótima para presentear.',
+    cores: ['branco'],
+    artKey: 'caneca-coracao',
+    isCustomizable: true,
+    highlight: null,
+    variantLabel: null,
+    opcoes: [],
+  },
+  {
+    slug: 'caneca-glitter',
+    sku: 'CAN-GLI',
+    name: 'Caneca com glitter',
+    capacity: null,
+    categoria: 'canecas',
+    basePrice: '50.00',
+    description: 'Acabamento com glitter e arte dando a volta.',
+    cores: ['branco'],
+    artKey: 'caneca-glitter',
+    isCustomizable: true,
+    highlight: null,
+    variantLabel: null,
+    opcoes: [],
+  },
+  {
+    slug: 'caneca-magica',
+    sku: 'CAN-MGC',
+    name: 'Caneca mágica',
+    capacity: null,
+    categoria: 'canecas',
+    basePrice: '60.00',
+    description: 'A arte aparece com bebida quente.',
     cores: ['preto'],
-    artKey: 'caneca',
+    artKey: 'caneca-magica',
     isCustomizable: true,
     highlight: 'NOVO',
     variantLabel: null,
     opcoes: [],
   },
   {
-    slug: 'caneca-chope-475',
-    sku: 'CAN-CHP',
-    name: 'Caneca de chope',
-    capacity: '475 ml',
+    slug: 'caneca-casal',
+    sku: 'CAN-CAS',
+    name: 'Caneca casal',
+    capacity: null,
     categoria: 'canecas',
-    basePrice: '49.90',
-    description: 'Vidro jateado com alça grossa, para nomes, datas e logos.',
-    cores: ['transparente'],
+    basePrice: '80.00',
+    description: 'Modelo casal, para presentear a dois.',
+    cores: ['branco'],
+    artKey: 'caneca-casal',
+    isCustomizable: true,
+    highlight: null,
+    variantLabel: null,
+    opcoes: [],
+  },
+  {
+    slug: 'caneca-shop-termica',
+    sku: 'CAN-SHP',
+    name: 'Caneca shop térmica',
+    capacity: null,
+    categoria: 'canecas',
+    basePrice: '75.00',
+    description: 'Térmica, com arte na frente e no verso.',
+    cores: ['aluminio', 'branco'],
     artKey: 'caneca-chope',
     isCustomizable: true,
     highlight: null,
@@ -181,125 +298,50 @@ export const PRODUTOS: ProdutoSeed[] = [
     opcoes: [],
   },
   {
-    slug: 'xicara-cafe-90',
-    sku: 'XIC-090',
-    name: 'Xícara de café com pires',
-    capacity: '90 ml',
-    categoria: 'xicaras',
-    basePrice: '29.90',
-    description: 'Par de xícara e pires para o cafezinho com a sua marca.',
-    cores: ['branco', 'preto'],
-    artKey: 'xicara',
-    isCustomizable: true,
-    highlight: null,
-    variantLabel: null,
-    opcoes: [],
-  },
-  {
-    slug: 'xicara-cha-200',
-    sku: 'XIC-200',
-    name: 'Xícara de chá com pires',
-    capacity: '200 ml',
-    categoria: 'xicaras',
-    basePrice: '34.90',
-    description: 'Xícara larga, boa para frases curtas.',
-    cores: ['branco', 'rosa', 'azul'],
-    artKey: 'xicara-cha',
-    isCustomizable: true,
-    highlight: null,
-    variantLabel: null,
-    opcoes: [],
-  },
-  {
-    slug: 'copo-long-drink-350',
-    sku: 'COP-LD350',
-    name: 'Copo long drink',
-    capacity: '350 ml',
+    slug: 'copo-termico',
+    sku: 'COP-TERM',
+    name: 'Copo térmico',
+    capacity: null,
     categoria: 'copos',
-    basePrice: '14.90',
-    description: 'Acrílico resistente, sucesso em festas e aniversários.',
-    cores: ['transparente', 'rosa', 'azul', 'verde', 'amarelo', 'roxo'],
-    artKey: 'copo-long',
+    basePrice: '75.00',
+    description: 'Térmico, com arte na frente e no verso.',
+    cores: ['aluminio', 'branco'],
+    artKey: 'copo-termico',
     isCustomizable: true,
     highlight: 'MAIS_VENDIDO',
     variantLabel: null,
     opcoes: [],
   },
   {
-    slug: 'copo-termico-473',
-    sku: 'COP-TRM',
-    name: 'Copo térmico inox',
-    capacity: '473 ml',
-    categoria: 'copos',
-    basePrice: '89.90',
-    description: 'Parede dupla e tampa, com gravação da sua arte.',
-    cores: ['preto', 'branco', 'rosa', 'azul', 'verde'],
-    artKey: 'copo-termico',
-    isCustomizable: true,
-    highlight: 'NOVO',
-    variantLabel: null,
-    opcoes: [],
-  },
-  {
-    slug: 'copo-twister-500',
-    sku: 'COP-TWS',
-    name: 'Copo twister com canudo',
-    capacity: '500 ml',
-    categoria: 'copos',
-    basePrice: '19.90',
-    description: 'Com tampa e canudo, ideal para lembrancinhas.',
-    cores: ['rosa', 'azul', 'verde', 'amarelo', 'roxo'],
-    artKey: 'copo-twister',
-    isCustomizable: true,
-    highlight: null,
-    variantLabel: null,
-    opcoes: [],
-  },
-  {
-    slug: 'taca-gin-580',
-    sku: 'TAC-GIN',
-    name: 'Taça de gin',
-    capacity: '580 ml',
-    categoria: 'tacas',
-    basePrice: '24.90',
-    description: 'Acrílico com bojo largo para nomes e datas.',
-    cores: ['transparente', 'rosa', 'roxo'],
-    artKey: 'taca',
-    isCustomizable: true,
-    highlight: null,
-    variantLabel: null,
-    opcoes: [],
-  },
-  {
-    slug: 'squeeze-aluminio-500',
-    sku: 'SQZ-500',
-    name: 'Squeeze de alumínio',
-    capacity: '500 ml',
+    slug: 'garrafa-termica-glitter',
+    sku: 'GRF-GLI',
+    name: 'Garrafa térmica com glitter',
+    capacity: null,
     categoria: 'squeezes',
-    basePrice: '39.90',
-    description: 'Leve, com mosquetão, para academia e eventos.',
-    cores: ['prata', 'preto', 'rosa', 'azul'],
-    artKey: 'squeeze',
-    isCustomizable: true,
-    highlight: null,
-    variantLabel: null,
-    opcoes: [],
-  },
-  {
-    slug: 'garrafa-termica-750',
-    sku: 'GRF-750',
-    name: 'Garrafa térmica inox',
-    capacity: '750 ml',
-    categoria: 'squeezes',
-    basePrice: '99.90',
-    description: 'Parede dupla para bebidas quentes ou geladas.',
-    cores: ['preto', 'branco', 'verde'],
+    basePrice: '110.00',
+    description: 'Garrafa térmica com arte na frente.',
+    cores: ['rosa', 'dourado', 'prata', 'aluminio'],
     artKey: 'garrafa',
     isCustomizable: true,
     highlight: null,
     variantLabel: null,
     opcoes: [],
   },
+  ...AZULEJOS.map((a): ProdutoSeed => ({
+    slug: slugAzulejo(a),
+    sku: `AZU-${a.w / 10}X${a.h / 10}`,
+    name: `Azulejo personalizado ${a.w / 10} × ${a.h / 10} cm`,
+    capacity: null,
+    categoria: 'azulejos',
+    basePrice: a.preco,
+    description: 'Sua foto ou arte na peça inteira.',
+    cores: ['branco'],
+    artKey: 'azulejo',
+    isCustomizable: true,
+    highlight: null,
+    variantLabel: null,
+    opcoes: [],
+  })),
   {
     slug: 'caixa-presente',
     sku: 'EMB-CX',
@@ -353,7 +395,8 @@ export const PRODUTOS: ProdutoSeed[] = [
     capacity: '15 W',
     categoria: 'carregadores',
     basePrice: '79.90',
-    description: 'É só apoiar o celular: carrega sem fio, até com capinha fina.',
+    description:
+      'É só apoiar o celular: carrega sem fio, até com capinha fina.',
     cores: ['branco', 'preto', 'rosa'],
     artKey: 'carregador-inducao',
     isCustomizable: false,
@@ -411,16 +454,20 @@ export const PRODUTOS: ProdutoSeed[] = [
   },
 ];
 
-/** Template "Frente" do produto personalizável (null para os prontos). */
+/** Template do produto personalizável (null para os prontos). */
 export function templateDe(produto: ProdutoSeed): TemplateSeed | null {
   if (!produto.isCustomizable) return null;
-  const area = AREAS_POR_ARTE[produto.artKey];
-  const mm = AREA_MM[produto.slug];
-  if (!area || !mm) {
+  const impressao = IMPRESSAO[produto.slug];
+  const area =
+    produto.artKey === 'azulejo' && impressao
+      ? areaAzulejo(impressao.printWidthMm, impressao.printHeightMm)
+      : AREAS_POR_ARTE[produto.artKey];
+  if (!area || !impressao) {
     throw new Error(
       `Produto personalizável sem área de impressão: ${produto.slug}`,
     );
   }
+  // A Layne imprime sempre espelhado. Frente e verso usam o mesmo template (mesma medida).
   return {
     name: 'Frente',
     viewBoxWidth: 160,
@@ -429,8 +476,10 @@ export function templateDe(produto: ProdutoSeed): TemplateSeed | null {
     printY: area.y,
     printWidth: area.w,
     printHeight: area.h,
-    printWidthMm: mm.w,
-    printHeightMm: mm.h,
+    ...impressao,
+    technique: 'SUBLIMACAO',
+    mirror: true,
+    bleedMm: 0,
   };
 }
 

@@ -24,6 +24,7 @@ export const PASSOS_TOUR: readonly PassoTour[] = [
     id: 'abas-lado',
     titulo: 'Frente, Verso ou 360°',
     texto: 'Alterne aqui o lado que você quer ver e editar.',
+    textoSemAlvo: 'Esta peça é plana: a prévia já mostra a arte inteira.',
     posicao: 'baixo',
   },
   {
@@ -43,7 +44,8 @@ export const PASSOS_TOUR: readonly PassoTour[] = [
     id: 'modo-impressao',
     titulo: 'Onde imprimir',
     texto:
-      'Escolha imprimir só na frente, só no verso, na frente e no verso ou na volta inteira (360°).',
+      'Escolha onde a arte será impressa. As opções mudam conforme o produto.',
+    textoSemAlvo: 'Este produto tem um único lado para imprimir.',
     posicao: 'esquerda',
   },
   {
@@ -57,7 +59,7 @@ export const PASSOS_TOUR: readonly PassoTour[] = [
     id: 'adicionar-elemento',
     titulo: 'Adicionar texto ou imagem',
     texto:
-      'Use + Texto ou + Imagem. Eles entram no lado que a prévia está mostrando. Imagens PNG, JPG ou WebP, até 10 MB; o ideal é 1000 px ou mais.',
+      'Use + Texto ou + Imagem. Eles entram no lado que a prévia está mostrando. Imagens PNG ou JPG, até 10 MB; quanto maior a imagem, mais nítida a impressão.',
     posicao: 'esquerda',
   },
   {

@@ -38,7 +38,7 @@ describe('DashboardService', () => {
         'aberto',
       ]);
       expect(r.indicadores.every((i) => i.valor === 0)).toBe(true);
-      expect(r.status).toHaveLength(5);
+      expect(r.status).toHaveLength(4);
       expect(r.fila).toEqual([]);
       expect(r.alertas).toEqual([]);
       expect(r.vendas.pontos).toHaveLength(20);
@@ -162,7 +162,7 @@ describe('DashboardService', () => {
         {
           id: 'o-1061',
           number: 1061,
-          status: 'AGUARDANDO_APROVACAO',
+          status: 'RECEBIDO',
           deliveryType: 'RETIRADA',
           createdAt: new Date('2026-11-19T12:00:00Z'),
           customer: { name: 'Escola Pequeno Saber' },
@@ -188,7 +188,7 @@ describe('DashboardService', () => {
           produto: 'Copo long drink',
           quantidade: 40,
           entrega: 'RETIRADA',
-          status: 'AGUARDANDO_APROVACAO',
+          status: 'RECEBIDO',
           prazo: null,
           previewId: null,
         },

@@ -8,9 +8,10 @@ const obrigatoria = (nome: string) =>
     .min(1, `${nome} é obrigatória.`);
 
 const storageEnvSchema = z.object({
-  R2_ENDPOINT: obrigatoria('R2_ENDPOINT').pipe(
-    z.string().url('R2_ENDPOINT deve ser uma URL válida.'),
-  ),
+  // Só a origem: o painel do R2 mostra o endereço com "/nome-do-bucket", que duplicaria o bucket.
+  R2_ENDPOINT: obrigatoria('R2_ENDPOINT')
+    .pipe(z.string().url('R2_ENDPOINT deve ser uma URL válida.'))
+    .transform((url) => new URL(url).origin),
   R2_ACCESS_KEY_ID: obrigatoria('R2_ACCESS_KEY_ID'),
   R2_SECRET_ACCESS_KEY: obrigatoria('R2_SECRET_ACCESS_KEY'),
   R2_BUCKET: obrigatoria('R2_BUCKET'),
@@ -37,6 +38,9 @@ export function buildS3Client(env: StorageEnv): S3Client {
     region: 'auto',
     endpoint: env.R2_ENDPOINT,
     forcePathStyle: true,
+    // Sem isso as URLs pré-assinadas saem com o checksum de um corpo vazio e o PUT do navegador falha.
+    requestChecksumCalculation: 'WHEN_REQUIRED',
+    responseChecksumValidation: 'WHEN_REQUIRED',
     credentials: {
       accessKeyId: env.R2_ACCESS_KEY_ID,
       secretAccessKey: env.R2_SECRET_ACCESS_KEY,

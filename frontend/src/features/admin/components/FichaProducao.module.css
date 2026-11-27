@@ -89,10 +89,6 @@
   background: var(--cor-status-recebido-fundo);
   color: var(--cor-status-recebido-texto);
 }
-.pill[data-chave='aguardando'] {
-  background: var(--cor-status-aguardando-fundo);
-  color: var(--cor-status-aguardando-texto);
-}
 .pill[data-chave='producao'] {
   background: var(--cor-status-producao-fundo);
   color: var(--cor-status-producao-texto);
@@ -359,10 +355,8 @@
 
 .arteApoio {
   color: var(--cor-texto);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .legenda {
@@ -429,22 +423,8 @@
   color: var(--cor-tag-amarelo-texto);
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
-.aprovacao {
-  margin: 0;
-  padding: 12px 14px;
-  border-radius: var(--raio-md);
-  background: var(--cor-tag-roxo-fundo);
-  color: var(--cor-texto-forte);
-  font-size: var(--texto-sm);
-}
-
-.aprovacao strong {
-  color: var(--cor-tag-roxo-texto);
-}
 
 /* Próxima etapa */
 .acaoCard {
@@ -497,4 +477,32 @@
     grid-auto-flow: row;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+.itemChip,
+.visao {
+  min-height: 44px;
+}
+
+/* Arquivo para impressora */
+.impressora {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.impressoraMedida {
+  margin: 0;
+}
+
+.opcaoImpressao {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  cursor: pointer;
+}
+
+.botaoImpressora {
+  justify-self: stretch;
 }

@@ -1,11 +1,13 @@
 import { useId, useMemo, type CSSProperties } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
+import { CarregandoGota } from '../../components/ui/CarregandoGota'
 import { FichaProducao } from '../../features/admin/components/FichaProducao'
 import { situacaoPrazo } from '../../features/admin/prazo'
-import { STATUS_PEDIDO } from '../../features/admin/statusPedido'
+import { STATUS_PEDIDO } from '../../features/orders/statusPedido'
 import type { PedidoFila } from '../../features/admin/tipos'
 import { useFilaProducao } from '../../features/admin/useFilaProducao'
+import { useFocoDaFicha } from '../../lib/foco'
 import styles from './FilaProducaoPage.module.css'
 
 const ENTREGA = { RETIRADA: 'Retirada', ENTREGA: 'Envio' } as const
@@ -20,11 +22,12 @@ const codigo = (p: PedidoFila) => p.numero.replace(/^#/, '')
  */
 export default function FilaProducaoPage() {
   const [params, setParams] = useSearchParams()
-  const { pedidos, carregando, erro, recarregar } = useFilaProducao()
+  const { pedidos, carregando, erro, primeiraCarga, recarregar } = useFilaProducao()
   const idBusca = useId()
 
   const busca = params.get('busca') ?? ''
   const abertoId = params.get('pedido')
+  useFocoDaFicha(abertoId)
 
   const visiveis = useMemo(() => {
     const termo = busca.trim().toLowerCase()
@@ -85,7 +88,7 @@ export default function FilaProducaoPage() {
           </div>
         </div>
 
-        {carregando && <p className={styles.aviso}>Carregando a fila…</p>}
+        {carregando && <CarregandoGota texto="Carregando a fila" local={primeiraCarga ? undefined : 'bloco'} />}
         {erro && (
           <div className={styles.aviso} role="alert">
             <p>Não foi possível carregar a fila.</p>
@@ -144,7 +147,8 @@ export default function FilaProducaoPage() {
         />
       ) : (
         !carregando &&
-        !erro && (
+        !erro &&
+        pedidos.length === 0 && (
           <div className={styles.vazio}>
             <h2 className={styles.vazioTitulo}>Fila zerada</h2>
             <p>Nenhum pedido pago esperando produção.</p>

@@ -11,11 +11,9 @@
   border: 1.5px solid transparent;
   border-radius: var(--raio-pill);
   font-family: var(--fonte-titulo);
-  font-size: var(--texto-label);
+  font-size: var(--texto-sm);
   font-weight: 600;
   line-height: 1.15;
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;

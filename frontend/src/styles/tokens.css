@@ -153,7 +153,6 @@
   --cinza-segmento: #ececef;
   --cinza-eixo: #d4d4d4;
   --cinza-texto-mudo: #6e6e6e;
-  --ambar-status: #d9a400;
   --turquesa-status: #00968a;
   --turquesa-status-suave: #dff3f1;
   --turquesa-status-texto: #00695f;
@@ -166,20 +165,20 @@
   --cor-texto-mudo: var(--cinza-texto-mudo);
   --cor-eixo: var(--cinza-eixo);
 
+  /* Pede atenção (pagamento pendente, prazo de hoje) */
+  --cor-atencao-fundo: var(--amarelo-tinta-suave);
+  --cor-atencao-texto: var(--amarelo-tinta-texto);
+
   /*
    * Status do pedido (OrderStatus). Paleta validada para daltonismo:
-   * "pronto" é turquesa porque verde ao lado do rosa some para deuteranopia.
-   * Âmbar tem contraste baixo com o branco: sempre acompanha rótulo visível.
+   * Nenhum status usa o rosa (marca, ação e foco). Sempre acompanhado de rótulo visível.
    */
   --cor-status-recebido: var(--azul-tinta);
   --cor-status-recebido-fundo: var(--azul-tinta-suave);
   --cor-status-recebido-texto: var(--azul-tinta-texto);
-  --cor-status-aguardando: var(--ambar-status);
-  --cor-status-aguardando-fundo: var(--amarelo-tinta-suave);
-  --cor-status-aguardando-texto: var(--amarelo-tinta-texto);
-  --cor-status-producao: var(--rosa-tinta);
-  --cor-status-producao-fundo: var(--rosa-tinta-suave);
-  --cor-status-producao-texto: var(--rosa-tinta-profunda);
+  --cor-status-producao: var(--roxo-tinta);
+  --cor-status-producao-fundo: var(--roxo-tinta-suave);
+  --cor-status-producao-texto: var(--roxo-tinta);
   --cor-status-pronto: var(--turquesa-status);
   --cor-status-pronto-fundo: var(--turquesa-status-suave);
   --cor-status-pronto-texto: var(--turquesa-status-texto);

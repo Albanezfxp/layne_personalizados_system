@@ -1,11 +1,14 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Icone } from '@/components/ui/Icone'
+import { CarregandoGota } from '@/components/ui/CarregandoGota'
+import { focarNoCelular } from '@/lib/foco'
+import { linkWhatsappCliente } from '@/lib/whatsapp'
 import { cn } from '@/lib/utils'
 import { tamanhoArquivo } from '../../orders/formatar'
 import {
   codigoPedido,
-  etapasDoPedido,
+  ORDEM_STATUS,
   proximoStatus,
   ROTULO_METODO,
   rotuloAcao,
@@ -13,7 +16,9 @@ import {
 } from '../../orders/statusPedido'
 import type { ItemPedido, PedidoDetalhe, StatusPedido } from '../../orders/tipos'
 import { mudarStatus, usePedido } from '../../orders/usePedidos'
-import { baixarArte, obterUrlArte, type FormatoArte } from '../baixarArte'
+import { baixarArte, baixarFolhaImpressao, baixarOriginal, type FormatoArte } from '../baixarArte'
+import { escolherFolha, lerImpressao } from '../folhaImpressao'
+import { useUrlArte } from '../useUrlArte'
 import type { SituacaoPrazo } from '../prazo'
 import styles from './FichaProducao.module.css'
 
@@ -31,13 +36,16 @@ export function FichaProducao({ id, prazo, onVoltar, onAlterado }: FichaProducao
   const { pedido, carregando, erro, recarregar } = usePedido(id)
 
   return (
-    <article className={styles.ficha} aria-live="polite">
+    <article className={styles.ficha}>
+      <p className="sr-only" role="status">
+        {pedido ? `Pedido ${codigoPedido(pedido.number)}: ${STATUS_PEDIDO[pedido.status].rotulo}` : ''}
+      </p>
       <Button variante="fantasma" tamanho="compacto" className={styles.voltar} onClick={onVoltar}>
         <Icone nome="seta-esquerda" tamanho={18} />
         Voltar à fila
       </Button>
 
-      {carregando && <p className={styles.aviso}>Carregando pedido…</p>}
+      {carregando && <CarregandoGota texto="Carregando pedido" local="bloco" />}
       {erro && (
         <div className={styles.aviso} role="alert">
           <p>Não foi possível abrir este pedido.</p>
@@ -75,8 +83,7 @@ function Conteudo({
   const [falha, setFalha] = useState<string | null>(null)
 
   const meta = STATUS_PEDIDO[pedido.status]
-  const etapas = etapasDoPedido(pedido)
-  const atual = etapas.indexOf(pedido.status)
+  const atual = ORDEM_STATUS.indexOf(pedido.status)
   const proximo = proximoStatus(pedido)
   const acao = rotuloAcao(pedido)
   const pago = pedido.payments.find((p) => p.status === 'PAGO') ?? pedido.payments[0]
@@ -104,9 +111,11 @@ function Conteudo({
             Pedido {codigoPedido(pedido.number)}
             {pago && ` · pago via ${ROTULO_METODO[pago.method]}`}
           </p>
-          <h2 className={styles.titulo}>{pedido.customer.name}</h2>
+          <h2 className={styles.titulo} ref={focarNoCelular} tabIndex={-1}>
+            {pedido.customer.name}
+          </h2>
           <p className={styles.contato}>
-            <a href={`https://wa.me/55${pedido.customer.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer">
+            <a href={linkWhatsappCliente(pedido.customer.whatsapp)} target="_blank" rel="noopener noreferrer">
               {pedido.customer.whatsapp}
             </a>
             {' · '}
@@ -119,7 +128,7 @@ function Conteudo({
       </header>
 
       <ol className={styles.etapas} aria-label="Etapas do pedido">
-        {etapas.map((s, i) => (
+        {ORDEM_STATUS.map((s, i) => (
           <li
             key={s}
             className={cn(styles.etapa, i <= atual && styles.etapaFeita)}
@@ -183,41 +192,56 @@ function Conteudo({
   )
 }
 
+const ROTULO_TECNICA = { SUBLIMACAO: 'Sublimação', DTF: 'DTF', LASER: 'Laser' } as const
+const cm = (mm: number) => String(mm / 10).replace('.', ',')
+
 function ArteFinal({ item, numero }: { item: ItemPedido; numero: number }) {
   const c = item.customization
   const arteHd = c?.files.find((f) => f.type === 'FINAL_HD')
   const arteMiniatura = c?.files.find((f) => f.type === 'PREVIEW')
+  const originais = c?.files.filter((f) => f.type === 'ORIGINAL') ?? []
+  const impressao = lerImpressao(c?.designJson)
+  const copias = impressao ? item.quantity * impressao.pecas : 0
+  const folha = impressao ? escolherFolha(impressao.larguraMm, impressao.alturaMm, copias) : null
   const temDesign = c?.mode === 'EDITOR_2D' && c.designJson != null
-  const [baixando, setBaixando] = useState<FormatoArte | null>(null)
+  const [baixando, setBaixando] = useState<string | null>(null)
+  const [espelharAvulsa, setEspelharAvulsa] = useState(false)
+  const [laser, setLaser] = useState(false)
   const [erroDownload, setErroDownload] = useState<string | null>(null)
   const [visao, setVisao] = useState<'arte' | 'caneca'>('arte')
-  const [preview, setPreview] = useState<{ id: string; url: string } | null>(null)
+  const previewUrl = useUrlArte(arteMiniatura?.id).url
 
-  const previewId = arteMiniatura?.id
-  const previewUrl = preview && preview.id === previewId ? preview.url : null
-  useEffect(() => {
-    let ativo = true
-    if (previewId) {
-      obterUrlArte(previewId)
-        .then((url) => ativo && setPreview({ id: previewId, url }))
-        .catch(() => undefined)
-    }
-    return () => {
-      ativo = false
-    }
-  }, [previewId])
+  const nomeBase = `${codigoPedido(numero)}-${item.id.slice(0, 8)}`
 
-  async function baixar(formato: FormatoArte) {
-    if (!arteHd) return
-    setBaixando(formato)
+  async function executar(chave: string, tarefa: () => Promise<void>) {
+    setBaixando(chave)
     setErroDownload(null)
     try {
-      await baixarArte(arteHd.id, formato, `${codigoPedido(numero)}-${item.id.slice(0, 8)}`)
+      await tarefa()
     } catch (e) {
       setErroDownload(e instanceof Error ? e.message : 'Não foi possível baixar a arte.')
     } finally {
       setBaixando(null)
     }
+  }
+
+  function baixar(formato: FormatoArte) {
+    if (!arteHd) return
+    void executar(formato, () => baixarArte(arteHd.id, formato, nomeBase, espelharAvulsa))
+  }
+
+  function baixarParaImpressora() {
+    if (!arteHd || !impressao || !folha) return
+    void executar('impressora', () =>
+      baixarFolhaImpressao(arteHd.id, {
+        impressao,
+        folha,
+        copias,
+        monocromatico: laser,
+        legenda: `${codigoPedido(numero)} · ${item.productName} · ${copias} un.`,
+        nomeBase,
+      }),
+    )
   }
 
   function baixarDesign() {
@@ -281,6 +305,46 @@ function ArteFinal({ item, numero }: { item: ItemPedido; numero: number }) {
         {arteHd?.width && arteHd.height ? ` Arte final: ${arteHd.width}×${arteHd.height} px · ${tamanhoArquivo(arteHd.sizeBytes)}.` : ''}
       </p>
 
+      {impressao && (
+        <div className={styles.impressora}>
+          <p className={styles.impressoraMedida}>
+            <strong>
+              {cm(impressao.larguraMm)} × {cm(impressao.alturaMm)} cm
+            </strong>{' '}
+            · {ROTULO_TECNICA[impressao.tecnica]} · {copias} {copias === 1 ? 'impressão' : 'impressões'}
+            {impressao.espelhar && !laser ? ' · espelhado' : ''}
+          </p>
+          {folha ? (
+            <p className={styles.legenda}>
+              Folha {folha.papel} {folha.paisagem ? 'deitada' : 'em pé'}, {folha.paginas}{' '}
+              {folha.paginas === 1 ? 'página' : 'páginas'}. Imprima em tamanho real (100%).
+            </p>
+          ) : (
+            <p className={styles.erroDownload}>
+              Essa medida não cabe em A3. Baixe a arte avulsa e imprima em bobina ou dividida.
+            </p>
+          )}
+          <label className={styles.opcaoImpressao}>
+            <input type="checkbox" checked={laser} onChange={(e) => setLaser(e.target.checked)} />
+            Gravação a laser (preto puro, sem espelhar)
+          </label>
+          <Button
+            variante="secundario"
+            tamanho="compacto"
+            className={styles.botaoImpressora}
+            disabled={!arteHd || !folha || baixando !== null}
+            onClick={baixarParaImpressora}
+          >
+            <Icone nome="baixar" tamanho={18} />
+            {baixando === 'impressora' ? 'Montando a folha…' : 'Arquivo para impressora (PDF)'}
+          </Button>
+        </div>
+      )}
+
+      <label className={styles.opcaoImpressao}>
+        <input type="checkbox" checked={espelharAvulsa} onChange={(e) => setEspelharAvulsa(e.target.checked)} />
+        Espelhar a arte avulsa
+      </label>
       <div className={styles.downloads}>
         {(['png', 'jpeg', 'pdf'] as const).map((formato) => (
           <Button
@@ -290,12 +354,31 @@ function ArteFinal({ item, numero }: { item: ItemPedido; numero: number }) {
             className={formato === 'png' ? styles.downloadPrincipal : styles.downloadSecundario}
             disabled={!arteHd || baixando !== null}
             title={arteHd ? undefined : 'A arte final ainda não foi gerada'}
-            onClick={() => void baixar(formato)}
+            onClick={() => baixar(formato)}
           >
             <Icone nome="baixar" tamanho={18} />
             {baixando === formato ? 'Baixando…' : formato === 'png' ? 'Arte em alta (PNG)' : formato.toUpperCase()}
           </Button>
         ))}
+        {originais.map((original, i) => {
+          const formato = original.mimeType === 'image/jpeg' ? 'jpg' : 'png'
+          const rotulo = originais.length > 1 ? `Imagem do cliente ${i + 1}` : 'Imagem do cliente'
+          return (
+            <Button
+              key={original.id}
+              variante="contorno"
+              tamanho="compacto"
+              className={styles.downloadSecundario}
+              disabled={baixando !== null}
+              onClick={() =>
+                void executar(original.id, () => baixarOriginal(original.id, `${nomeBase}-cliente-${i + 1}.${formato}`))
+              }
+            >
+              <Icone nome="imagem" tamanho={18} />
+              {baixando === original.id ? 'Baixando…' : rotulo}
+            </Button>
+          )
+        })}
         <Button
           variante="contorno"
           tamanho="compacto"
@@ -322,7 +405,6 @@ function Personalizacao({ item, pedido, prazo }: { item: ItemPedido; pedido: Ped
     pedido.deliveryType === 'RETIRADA'
       ? 'Retirada na loja'
       : `Envio${pedido.addressCity ? ` · ${pedido.addressCity}${pedido.addressState ? `/${pedido.addressState}` : ''}` : ''}`
-  const aguardando = pedido.status === 'AGUARDANDO_APROVACAO'
 
   return (
     <section className={styles.card} aria-labelledby={`personalizacao-${item.id}`}>
@@ -363,13 +445,6 @@ function Personalizacao({ item, pedido, prazo }: { item: ItemPedido; pedido: Ped
           <span className={styles.observacaoRotulo}>Observação do pedido</span>
           <span>{pedido.notes}</span>
         </div>
-      )}
-
-      {c?.wantsArtApproval && (
-        <p className={styles.aprovacao}>
-          <strong>Cliente pediu para aprovar a arte.</strong>{' '}
-          {aguardando ? 'Prova enviada — aguardando resposta.' : 'Envie a prova antes de produzir.'}
-        </p>
       )}
     </section>
   )

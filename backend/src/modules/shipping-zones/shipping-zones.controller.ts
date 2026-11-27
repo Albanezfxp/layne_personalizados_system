@@ -19,6 +19,7 @@ import {
   type QuoteQuery,
   type UpdateShippingZoneDto,
 } from './shipping-zones.schema.js';
+import { AREA_ENTREGA } from './area-entrega.js';
 import { ShippingZonesService } from './shipping-zones.service.js';
 import { AuthGuard } from '../auth/auth.guard.js';
 
@@ -38,6 +39,12 @@ export class ShippingZonesController {
   @Get('quote')
   quote(@Query({ schema: quoteQuerySchema }) query: QuoteQuery) {
     return this.service.quote(query);
+  }
+
+  /** Público: bairros atendidos e o frete de cada um (usado no checkout). */
+  @Get('area-entrega')
+  areaEntrega() {
+    return AREA_ENTREGA;
   }
 
   @Get(':id')

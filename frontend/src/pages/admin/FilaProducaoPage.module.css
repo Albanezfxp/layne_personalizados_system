@@ -119,7 +119,8 @@
 }
 
 .item[aria-current='true'] {
-  background: var(--cor-acao-suave);
+  background: var(--cor-superficie);
+  box-shadow: inset 0 0 0 1.5px var(--grafite-profundo);
 }
 
 .item:focus-visible {
@@ -161,7 +162,12 @@
 }
 
 .prazo[data-tom='atrasado'] {
-  color: var(--cor-selecao-texto);
+  color: var(--cor-erro);
+}
+
+/* Atraso não depende só da cor. */
+.prazo[data-tom='atrasado']::before {
+  content: '⚠ ' / '';
 }
 
 .prazo[data-tom='hoje'] {
@@ -232,4 +238,8 @@
   .pagina {
     margin: -20px calc(-1 * var(--gutter)) -40px;
   }
+}
+
+.busca input {
+  align-self: stretch;
 }

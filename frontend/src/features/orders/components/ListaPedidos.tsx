@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/Button'
+import { CarregandoGota } from '@/components/ui/CarregandoGota'
 import { Select } from '@/components/ui/Select'
 import { haQuanto } from '../formatar'
 import { codigoPedido, estaNaFila, ROTULO_PAGAMENTO, STATUS_PEDIDO } from '../statusPedido'
@@ -15,6 +16,7 @@ interface ListaPedidosProps {
   pedidos: PedidoResumo[]
   ativoId: string | undefined
   carregando: boolean
+  primeiraCarga: boolean
   erro: boolean
   busca: string
   filtro: string
@@ -29,6 +31,7 @@ export function ListaPedidos({
   pedidos,
   ativoId,
   carregando,
+  primeiraCarga,
   erro,
   busca,
   filtro,
@@ -73,8 +76,6 @@ export function ListaPedidos({
         </Select>
       </div>
 
-      {carregando && <p className={styles.aviso}>Carregando pedidos…</p>}
-
       {erro && (
         <div className={styles.aviso} role="alert">
           <p>Não foi possível carregar os pedidos.</p>
@@ -84,30 +85,40 @@ export function ListaPedidos({
         </div>
       )}
 
-      {!carregando && !erro && pedidos.length === 0 && <p className={styles.aviso}>Nenhum pedido encontrado.</p>}
+      {!carregando && !erro && pedidos.length === 0 && <p className={styles.aviso} role="status">
+          Nenhum pedido encontrado.
+        </p>}
 
-      <ul className={styles.itens}>
-        {pedidos.map((p) => (
-          <li key={p.id}>
-            <Link
-              to={hrefPedido(p.id)}
-              className={styles.item}
-              aria-current={p.id === ativoId ? 'true' : undefined}
-            >
-              <span className={styles.codigo}>{codigoPedido(p.number)}</span>
-              <span className={styles.quando}>{haQuanto(p.createdAt)}</span>
-              <span className={styles.cliente}>{p.customer.name}</span>
-              <span className={styles.situacao}>
-                {estaNaFila(p) ? (
-                  <PillStatus status={p.status} />
-                ) : (
-                  <span className={styles.semPagamento}>{ROTULO_PAGAMENTO[p.paymentStatus]}</span>
-                )}
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <div className={styles.area}>
+        {carregando && (
+          <CarregandoGota
+            texto="Carregando pedidos"
+            local={primeiraCarga ? undefined : pedidos.length ? 'sobre' : 'bloco'}
+          />
+        )}
+        <ul className={styles.itens}>
+          {pedidos.map((p) => (
+            <li key={p.id}>
+              <Link
+                to={hrefPedido(p.id)}
+                className={styles.item}
+                aria-current={p.id === ativoId ? 'true' : undefined}
+              >
+                <span className={styles.codigo}>{codigoPedido(p.number)}</span>
+                <span className={styles.quando}>{haQuanto(p.createdAt)}</span>
+                <span className={styles.cliente}>{p.customer.name}</span>
+                <span className={styles.situacao}>
+                  {estaNaFila(p) ? (
+                    <PillStatus status={p.status} />
+                  ) : (
+                    <span className={styles.semPagamento}>{ROTULO_PAGAMENTO[p.paymentStatus]}</span>
+                  )}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
   )
 }

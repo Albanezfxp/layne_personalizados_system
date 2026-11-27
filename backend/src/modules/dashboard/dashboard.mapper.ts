@@ -43,7 +43,6 @@ export function paraCentavos(valor: { toString(): string } | number): number {
 
 export const ORDEM_STATUS: StatusPedido[] = [
   'RECEBIDO',
-  'AGUARDANDO_APROVACAO',
   'EM_PRODUCAO',
   'PRONTO',
   'ENTREGUE',

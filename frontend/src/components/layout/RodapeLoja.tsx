@@ -1,3 +1,4 @@
+import { linkWhatsapp, WHATSAPP_SUPORTE_FORMATADO } from '../../lib/whatsapp'
 import { Icone } from '../ui/Icone'
 import { cx } from '../../utils/texto'
 import { Logo } from './Logo'
@@ -14,7 +15,12 @@ export function RodapeLoja({ className }: { className?: string }) {
             <dt className={styles.rotulo}>Atendimento</dt>
             <dd className={styles.valor}>
               <Icone nome="mensagem" tamanho={18} className={styles.icone} />
-              Dúvidas? Fale com a gente pelo WhatsApp.
+              <span>
+                Dúvidas?{' '}
+                <a className={styles.whats} href={linkWhatsapp()} target="_blank" rel="noopener noreferrer">
+                  WhatsApp {WHATSAPP_SUPORTE_FORMATADO}
+                </a>
+              </span>
             </dd>
           </div>
           <div className={styles.coluna}>

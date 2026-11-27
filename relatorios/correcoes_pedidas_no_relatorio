@@ -1,0 +1,23 @@
+Maiores achados
+1- Por hora nao mexer nessa parte
+2- Retire tudo o que tem que referencia a opcao de aguardar aprovacao
+3- Corrija esse comportamento
+4- Verifique se ainda nao aparece, tinha feito a configuracao no bucket da imagem no cloudfire, verifique se esta ocorrendo tudo bem, se nao, Corrija
+5- Mantenha esse comportamento
+6- Corrija esses espacamentos
+7- Corrija o comportamento
+8- Por que ainda nao foram construidos, mantenha assim
+9- corrija fazendo um design como senior em UI/UX
+10- Ja informei para apagar tudo que referencie esse fluxo
+
+Problemas que se repetem entre telas
+Corrija essas fontes e os excessos de caixa alta
+Verifique a logica que realmente esta sendo usada hoje e exclua o outro fuxo que nao esta sendo usado, se os dois estiver sendo usado, simplifique para apenas 1
+use a /findskill para buscar skills que lhe ajudem a criar um loading envolvendo a gota que estamos usando
+Corrija o comportamento do foco pelo teclado
+Por hora, coloque o whatsapp = 83921601981
+Atualize o DESIGN.MD
+Frete: Hoje o raio de entrega é entre Cabedelo e Joao Pessoa/ PB. Faca uma busca dos bairros existentes nessas cidades. O raio central é Centro de cabedelo é 5 reais, camboinha ate poco é 6, poco ate intermares/jacare é 8, em joao pessoa é 10+ (falta verificar o valor real) use a /findskill e procure uma skill para buscar os bairros
+Entra sim
+
+

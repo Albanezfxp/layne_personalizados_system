@@ -5,7 +5,6 @@
 
 export type StatusPedido =
   | 'RECEBIDO'
-  | 'AGUARDANDO_APROVACAO'
   | 'EM_PRODUCAO'
   | 'PRONTO'
   | 'ENTREGUE';

@@ -1,4 +1,5 @@
-import type { TipoArte } from '../../types/produto'
+import type { EspecImpressao, TipoArte } from '../../types/produto'
+import { arteBase } from './modelosCaneca'
 import type { Area } from './areasImpressao'
 import type { ImagemPrevia } from './usePersonalizacaoRapida'
 
@@ -21,6 +22,13 @@ export const MODOS: Array<{ id: ModoImpressao; rotulo: string; descricao: string
   { id: 'frente-verso', rotulo: 'Frente e verso', descricao: 'Uma arte em cada lado' },
   { id: 'volta', rotulo: '360°', descricao: 'Uma arte que dá a volta inteira' },
 ]
+
+/** Modos que fazem sentido para o produto (um azulejo não tem verso, um copo não tem 360°). */
+export function modosDisponiveis(impressao: EspecImpressao): ModoImpressao[] {
+  if (impressao.modo === 'VOLTA') return MODOS.map((m) => m.id)
+  if (impressao.modo === 'FRENTE_VERSO') return ['frente', 'verso', 'frente-verso']
+  return ['frente']
+}
 
 export const ROTULO_LADO: Record<Lado, string> = { frente: 'Frente', verso: 'Verso', volta: '360°' }
 
@@ -96,39 +104,54 @@ export interface Faixa {
   circunferencia: number
   /** Largura imprimível na volta inteira (desconta a região da alça). */
   larguraVolta: number
+  /** Medida real e modo de impressão do produto. */
+  impressao: EspecImpressao
+  /** Peça plana (azulejo): sem curvatura nem giro. */
+  plana: boolean
 }
 
 /** Caneca da prévia 3D, com as medidas do layout V1 (viewBox 400 x 420). */
 const CANECA_3D = { largura: 400, altura: 420, area: { x: 102, y: 124, w: 176, h: 200 }, centroX: 190, raio: 120 }
 
+/** Raio "infinito" das peças planas: o cilindro vira, na prática, um plano. */
+const RAIO_PLANO = 100_000
+
 /** Monta a faixa do produto: a caneca usa o desenho do layout; os demais, a silhueta do catálogo (160 x 160). */
-export function criarFaixa(tipo: TipoArte, areaCatalogo: Area, areaImpressao?: string): Faixa {
+export function criarFaixa(tipo: TipoArte, areaCatalogo: Area, impressao: EspecImpressao): Faixa {
+  const plana = impressao.modo === 'PECA_INTEIRA'
   const base =
-    tipo === 'caneca'
+    arteBase(tipo) === 'caneca'
       ? { ...CANECA_3D, detalhado: true }
       : {
           largura: 160,
           altura: 160,
           area: areaCatalogo,
           centroX: areaCatalogo.x + areaCatalogo.w / 2,
-          raio: areaCatalogo.w * 0.75,
+          raio: plana ? RAIO_PLANO : areaCatalogo.w * 0.75,
           detalhado: false,
         }
   const circunferencia = 2 * Math.PI * base.raio
-  // Na caneca, a volta inteira segue a proporção da área real (ex.: 20 x 9 cm); nos demais, 80% da volta.
-  const cm = tipo === 'caneca' ? lerAreaCm(areaImpressao) : null
-  const larguraVolta = cm ? Math.min(circunferencia * 0.9, (base.area.h * cm.larguraCm) / cm.alturaCm) : circunferencia * 0.8
-  return { ...base, circunferencia, larguraVolta }
+  // A volta inteira segue a proporção da área real (ex.: 21 x 9,7 cm).
+  const larguraVolta =
+    impressao.modo === 'VOLTA'
+      ? Math.min(circunferencia * 0.95, (base.area.h * impressao.larguraMm) / impressao.alturaMm)
+      : base.area.w
+  return { ...base, circunferencia, larguraVolta, impressao, plana }
 }
 
-/** "20 × 9 cm" vira { larguraCm: 20, alturaCm: 9 }. */
-export function lerAreaCm(texto?: string): { larguraCm: number; alturaCm: number } | null {
-  const m = texto?.match(/(\d+(?:[.,]\d+)?)\s*[×x]\s*(\d+(?:[.,]\d+)?)/i)
-  if (!m) return null
-  const [larguraCm, alturaCm] = [m[1], m[2]].map((n) => Number(n.replace(',', '.')))
-  return larguraCm > 0 && alturaCm > 0 ? { larguraCm, alturaCm } : null
+/* ---------- Resolução ---------- */
+
+export const DPI_IDEAL = 300
+export const DPI_MINIMO = 150
+
+export function mmParaPx(mm: number, dpi = DPI_IDEAL): number {
+  return Math.round((mm / 25.4) * dpi)
 }
 
+/** Menor lado maior (px) que uma imagem precisa ter para cobrir a área sem sair borrada. */
+export function ladoMinimoPx(impressao: EspecImpressao): number {
+  return mmParaPx(Math.max(impressao.larguraMm, impressao.alturaMm), DPI_MINIMO)
+}
 
 export interface RecomendacaoImagem {
   larguraCm: number
@@ -143,20 +166,16 @@ export interface RecomendacaoImagem {
 }
 
 /** Tamanho de imagem recomendado para cobrir a volta inteira (360°), conforme a área do produto. */
-export function recomendacaoVolta(faixa: Faixa, areaImpressao?: string): RecomendacaoImagem | null {
-  const cm = lerAreaCm(areaImpressao)
-  if (!cm) return null
-  const alturaCm = cm.alturaCm
-  const larguraCm = (alturaCm * faixa.larguraVolta) / faixa.area.h
-  const px = (valor: number, dpi = 300) => Math.round((valor * dpi) / 2.54)
-  const proporcao = Math.round((larguraCm / alturaCm) * 10) / 10
+export function recomendacaoVolta({ impressao }: Faixa): RecomendacaoImagem {
+  const { larguraMm, alturaMm } = impressao
+  const proporcao = Math.round((larguraMm / alturaMm) * 10) / 10
   return {
-    larguraCm: Math.round(larguraCm * 10) / 10,
-    alturaCm,
-    larguraPx: px(larguraCm),
-    alturaPx: px(alturaCm),
-    minLarguraPx: px(larguraCm, 150),
-    minAlturaPx: px(alturaCm, 150),
+    larguraCm: larguraMm / 10,
+    alturaCm: alturaMm / 10,
+    larguraPx: mmParaPx(larguraMm),
+    alturaPx: mmParaPx(alturaMm),
+    minLarguraPx: mmParaPx(larguraMm, DPI_MINIMO),
+    minAlturaPx: mmParaPx(alturaMm, DPI_MINIMO),
     proporcao: `${String(proporcao).replace('.', ',')}:1`,
   }
 }

@@ -6,7 +6,7 @@ import { CampoUnidades } from '../../components/ui/CampoUnidades'
 import { Icone } from '../../components/ui/Icone'
 import { Preco } from '../../components/ui/Preco'
 import { nomeCompleto } from '../../features/products/catalogo'
-import { AREAS } from '../../features/products/areasImpressao'
+import { areaDe } from '../../features/products/areasImpressao'
 import { CafeServido } from '../../features/products/components/CafeServido'
 import { FluxoFacil } from '../../features/products/components/FluxoFacil'
 import { PersonalizarProduto } from '../../features/products/components/PersonalizarProduto'
@@ -16,11 +16,12 @@ import { ProdutoArte } from '../../features/products/components/ProdutoArte'
 import { Visualizador3D } from '../../features/products/components/Visualizador3D'
 import { estiloCor } from '../../features/products/estiloCor'
 import { PRODUTOS } from '../../features/products/mock/produtos'
-import { designDoEditor, exportarArteHD } from '../../features/products/exportarArte'
+import { designDoEditor, enviarOriginais, exportarArteHD } from '../../features/products/exportarArte'
 import { enviarRascunho } from '../../features/storage/enviarRascunho'
 import { criarFaixa, ladoVisivel, normalizarAngulo, type ElementoArte, type Lado } from '../../features/products/personalizacao'
 import { useCarrinhoDemo, type ExtrasPersonalizacao } from '../../features/products/useCarrinhoDemo'
 import { corEscura } from '../../features/products/estilosFaceis'
+import { arteBase, corDoCorpo } from '../../features/products/modelosCaneca'
 import { useFluxoFacil } from '../../features/products/useFluxoFacil'
 import { usePersonalizacao } from '../../features/products/usePersonalizacao'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
@@ -37,7 +38,7 @@ const UNIDADES_MAX = 999
 
 /** Produtos cuja prévia abre com o café sendo servido: a caneca de porcelana e as xícaras. */
 function abreComCafe(produto: Produto) {
-  return produto.id === 'caneca-porcelana-325' || produto.categoria === 'xicaras'
+  return produto.id === 'caneca-branca' || produto.categoria === 'xicaras'
 }
 
 function plural(n: number, singular: string, pluralizado: string) {
@@ -78,16 +79,15 @@ function PaginaProduto({ produto }: { produto: Produto }) {
   // O passo "Editar o elemento" do tour monta um exemplo real (texto "Layne") e o desfaz ao sair do passo.
   const exemploTour = useRef<{ criado: string | null; selecaoTemporaria: boolean }>({ criado: null, selecaoTemporaria: false })
 
-  const area = AREAS[produto.arte]
-  const faixa = useMemo(
-    () => (area && produto.personalizavel ? criarFaixa(produto.arte, area, produto.areaImpressao) : null),
-    [area, produto.arte, produto.areaImpressao, produto.personalizavel],
-  )
+  const faixa = useMemo(() => {
+    const area = areaDe(produto.arte, produto.impressao)
+    return area && produto.impressao ? criarFaixa(produto.arte, area, produto.impressao) : null
+  }, [produto.arte, produto.impressao])
   const personalizacao = usePersonalizacao(faixa)
   // Modo fácil (estilos prontos) por padrão: é o caminho de quem nunca personalizou nada.
   const [fluxo, setFluxo] = useState<Fluxo>(() => (params.get('modo') === 'livre' ? 'livre' : 'facil'))
   const facil = useFluxoFacil(personalizacao, faixa, {
-    produtoEscuro: corEscura(cor.hex),
+    produtoEscuro: corEscura(corDoCorpo(produto.arte, cor.hex)),
     // A arte do modo fácil fica na frente: se a prévia estiver mostrando o verso, volta para ela.
     aoAplicar: () => {
       if (ladoVisivel(anguloRef.current) !== 'frente') irPara(0)
@@ -96,7 +96,7 @@ function PaginaProduto({ produto }: { produto: Produto }) {
 
   function escolherCor(nova: CorProduto) {
     setCor(nova)
-    facil.definirProdutoEscuro(corEscura(nova.hex))
+    facil.definirProdutoEscuro(corEscura(corDoCorpo(produto.arte, nova.hex)))
   }
 
   /* ---------- Ângulo da prévia 3D ---------- */
@@ -178,7 +178,7 @@ function PaginaProduto({ produto }: { produto: Produto }) {
   /* ---------- Compra ---------- */
   const nome = nomeCompleto(produto)
   const total = produto.precoCentavos * unidades
-  const objeto = produto.arte === 'caneca' ? 'da caneca' : 'do produto'
+  const objeto = arteBase(produto.arte) === 'caneca' ? 'da caneca' : 'do produto'
 
   function desfazerExemploTour() {
     const exemplo = exemploTour.current
@@ -231,16 +231,22 @@ function PaginaProduto({ produto }: { produto: Produto }) {
       try {
         const arte = await exportarArteHD({
           faixa,
-          lados: personalizacao.ladosImpressos,
+          // Lado marcado mas vazio (e sem fundo) não vira peça em branco na folha.
+          lados: personalizacao.ladosImpressos.filter(
+            (lado) => personalizacao.fundo !== null || personalizacao.impressos.some((el) => el.lado === lado),
+          ),
           elementos: personalizacao.impressos,
           fundo: personalizacao.fundo,
-          areaImpressao: produto.areaImpressao,
         })
-        const [chaveHd, chavePreview] = await Promise.all([enviarRascunho(arte.hd), enviarRascunho(arte.preview)])
+        const [chaveHd, chavePreview, originais] = await Promise.all([
+          enviarRascunho(arte.hd),
+          enviarRascunho(arte.preview),
+          enviarOriginais(personalizacao.impressos, personalizacao.fundo),
+        ])
         extras = {
           ...extras,
-          arte: { chaveHd, chavePreview, largura: arte.largura, altura: arte.altura, enviadaEm: Date.now() },
-          designJson: designDoEditor(personalizacao, produto.arte),
+          arte: { chaveHd, chavePreview, originais, miniatura: arte.miniatura, largura: arte.largura, altura: arte.altura, enviadaEm: Date.now() },
+          designJson: designDoEditor(personalizacao, produto.arte, arte.impressao),
         }
         if (arte.reduzida) carrinho.avisar('Sua arte foi gerada em resolução menor que 300 dpi neste aparelho.', undefined, 'warning')
       } catch {
@@ -299,7 +305,7 @@ function PaginaProduto({ produto }: { produto: Produto }) {
           </div>
         </section>
 
-        <section className={styles.palco} aria-label="Prévia do produto">
+        <section className={cx(styles.palco, faixa && styles.palcoFixo)} aria-label="Prévia do produto">
           {faixa ? (
             <>
               <div className={styles.previa} data-tour="previa-3d">
@@ -313,16 +319,42 @@ function PaginaProduto({ produto }: { produto: Produto }) {
                 angulo={angulo}
                 onAngulo={setAngulo}
                 onInteragir={interagir}
+                edicao={
+                  fluxo === 'livre'
+                    ? {
+                        selecionadoId: personalizacao.selecionado?.id ?? null,
+                        onSelecionar: (idElemento) => {
+                          interagir()
+                          personalizacao.selecionar(idElemento)
+                        },
+                        onTransformar: personalizacao.atualizar,
+                      }
+                    : undefined
+                }
                 // Toca uma vez ao abrir; a key da página reinicia a animação ao trocar de produto
                 sobreposicao={abreComCafe(produto) ? <CafeServido tipo={produto.arte} /> : undefined}
               />
               </div>
+              {faixa.plana ? (
+                <p className={styles.dicaGiro}>
+                  <span>
+                    {fluxo === 'livre' && personalizacao.impressos.length > 0
+                      ? 'Arraste a arte para mover e o canto para redimensionar.'
+                      : 'Prévia aproximada da peça.'}
+                  </span>
+                </p>
+              ) : (
+              <>
               <p className={styles.dicaGiro}>
                 <svg width="44" height="16" viewBox="0 0 44 16" fill="none" aria-hidden="true">
                   <path d="M4 8c0-3 8-5 18-5s18 2 18 5-8 5-18 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
                   <path d="M26 10l-4 3 4 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
-                <span>Arraste para girar · prévia aproximada, a arte acompanha a curva {objeto}</span>
+                <span>
+                  {fluxo === 'livre' && personalizacao.impressos.length > 0
+                    ? 'Arraste a arte para mover e o canto para redimensionar. Fora dela, gira.'
+                    : `Arraste para girar · prévia aproximada, a arte acompanha a curva ${objeto}`}
+                </span>
               </p>
               <div className={styles.abas} role="group" aria-label="Lado da prévia" data-tour="abas-lado">
                 <button type="button" className={styles.aba} aria-pressed={!girando && visivel === 'frente'} onClick={() => irPara(0)}>
@@ -335,6 +367,8 @@ function PaginaProduto({ produto }: { produto: Produto }) {
                   360°
                 </button>
               </div>
+              </>
+              )}
             </>
           ) : (
             <ProdutoArte tipo={produto.arte} cor={cor} className={styles.arteSimples} />
@@ -401,7 +435,6 @@ function PaginaProduto({ produto }: { produto: Produto }) {
               faixa={faixa}
               ladoVisivel={ladoAtual}
               corProduto={cor}
-              areaImpressao={produto.areaImpressao}
               onMostrarLado={mostrarLado}
               onAbrirTutorial={() => setTutorialAberto(true)}
               seletor={<SeletorFluxo valor={fluxo} onChange={trocarFluxo} />}
@@ -417,7 +450,7 @@ function PaginaProduto({ produto }: { produto: Produto }) {
         {/* Mantém a navegação centralizada no desktop (mesma largura da coluna de compra) */}
         <div className={styles.barraEsquerda} aria-hidden="true" />
 
-        {faixa && (
+        {faixa && !faixa.plana && (
           <div className={styles.navegacao}>
             <button type="button" className={styles.seta} onClick={() => irPara(0)} aria-label="Mostrar a frente">
               <svg width="22" height="14" viewBox="0 0 22 14" fill="none" aria-hidden="true">
@@ -425,11 +458,11 @@ function PaginaProduto({ produto }: { produto: Produto }) {
               </svg>
             </button>
             <div className={styles.indicador} aria-hidden="true">
-              <span className={cx(styles.lado, visivel === 'frente' && styles.ladoAtivo)}>FRENTE</span>
+              <span className={cx(styles.lado, visivel === 'frente' && styles.ladoAtivo)}>Frente</span>
               <span className={styles.trilho}>
                 <span className={styles.trilhoCheio} style={{ transform: `translateX(${progressoVerso * 30}px)` }} />
               </span>
-              <span className={cx(styles.lado, visivel === 'verso' && styles.ladoAtivo)}>VERSO</span>
+              <span className={cx(styles.lado, visivel === 'verso' && styles.ladoAtivo)}>Verso</span>
             </div>
             <button type="button" className={styles.seta} onClick={() => irPara(180)} aria-label="Mostrar o verso">
               <svg width="22" height="14" viewBox="0 0 22 14" fill="none" aria-hidden="true">

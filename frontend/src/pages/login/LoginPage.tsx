@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import '@fontsource/ibm-plex-mono/400.css'
 import '@fontsource/ibm-plex-mono/500.css'
@@ -24,6 +24,7 @@ export function LoginPage() {
   const [mostrar, setMostrar] = useState(false)
   const [carregando, setCarregando] = useState(false)
   const [erro, setErro] = useState('')
+  const senhaRef = useRef<HTMLInputElement>(null)
 
   async function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -36,6 +37,9 @@ export function LoginPage() {
     } catch (err) {
       setErro(err instanceof Error && err.message ? err.message : 'Não foi possível entrar. Tente de novo.')
       setCarregando(false)
+      // Devolve o foco à senha, já selecionada, para tentar de novo sem procurar o campo.
+      senhaRef.current?.focus()
+      senhaRef.current?.select()
     }
   }
 
@@ -87,6 +91,7 @@ export function LoginPage() {
             <div className={styles.campoSenha}>
               <input
                 id="login-senha"
+                ref={senhaRef}
                 className={styles.inputSenha}
                 type={mostrar ? 'text' : 'password'}
                 name="senha"
@@ -168,7 +173,7 @@ export function LoginPage() {
             )}
           </div>
 
-          <button type="submit" className={styles.entrar} disabled={carregando} aria-busy={carregando}>
+          <button type="submit" className={styles.entrar} aria-disabled={carregando} aria-busy={carregando}>
             {carregando ? 'Entrando…' : 'Entrar'}
             {carregando ? (
               <span className={styles.spinner} aria-hidden="true" />

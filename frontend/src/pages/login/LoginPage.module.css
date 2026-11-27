@@ -82,7 +82,7 @@
 
 .rotulo {
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--cinza-texto);
   letter-spacing: 0.06em;
 }
@@ -113,8 +113,6 @@
   display: block;
   font-family: var(--mono);
   font-size: 12px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   margin-bottom: 6px;
   color: var(--grafite-suave);
 }
@@ -279,7 +277,7 @@
   transform: translate(2px, 2px);
   box-shadow: 2px 2px 0 var(--rosa-tinta);
 }
-.entrar:disabled {
+.entrar[aria-disabled='true'] {
   cursor: progress;
   opacity: 0.75;
 }

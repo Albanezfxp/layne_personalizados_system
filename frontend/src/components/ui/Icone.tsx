@@ -15,7 +15,6 @@ export type NomeIcone =
   | 'cartao'
   | 'caminhao'
   | 'mensagem'
-  | 'aprovar'
   | 'area'
   | 'imagem'
   | 'pausar'
@@ -77,12 +76,6 @@ const DESENHOS: Record<NomeIcone, ReactNode> = {
     </>
   ),
   mensagem: <path d="M20 11.5a8 8 0 0 1-11.7 7.1L4 20l1.3-4.1A8 8 0 1 1 20 11.5z" />,
-  aprovar: (
-    <>
-      <rect x="4" y="3.5" width="16" height="17" rx="2" />
-      <path d="m8.5 12.5 2.5 2.5 4.5-5" />
-    </>
-  ),
   area: (
     <>
       <path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16" />

@@ -24,6 +24,20 @@
   color: var(--cor-texto-apoio);
 }
 
+/* O título recebe foco só para ser anunciado; não é um controle. */
+.titulo:focus {
+  outline: none;
+}
+
+.pagamento {
+  width: 100%;
+  box-sizing: border-box;
+  padding: var(--esp-3) var(--esp-4);
+  border-radius: var(--raio-md);
+  background: var(--cor-atencao-fundo);
+  color: var(--cor-atencao-texto);
+}
+
 .itens {
   width: 100%;
   margin-top: var(--esp-4);
@@ -34,6 +48,7 @@
 
 .itens li {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: var(--esp-3);
   padding-block: var(--esp-3);
@@ -48,4 +63,33 @@
   width: 100%;
   display: flex;
   justify-content: space-between;
+}
+
+.arte {
+  flex: none;
+  inline-size: 64px;
+  block-size: 64px;
+  object-fit: contain;
+  border-radius: var(--raio-md);
+  background: var(--cor-superficie);
+}
+
+.itemNome {
+  flex: 1;
+  min-width: 0;
+}
+
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-4);
+}
+
+.whats {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--cor-texto);
+  font-weight: 700;
 }

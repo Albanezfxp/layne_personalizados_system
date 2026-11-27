@@ -35,3 +35,9 @@
     height: 40px;
   }
 }
+
+/* Alvo de toque de 44px */
+.marca {
+  align-items: center;
+  min-height: 44px;
+}

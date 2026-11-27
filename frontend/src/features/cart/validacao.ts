@@ -52,19 +52,16 @@ export function validarCampo(campo: CampoCheckout, dados: DadosCheckout): string
     case 'numero':
       return entrega && !valor ? 'Informe o número (ou “s/n”).' : null
     case 'bairro':
-      return entrega && !valor ? 'Informe o bairro.' : null
+      return entrega && !valor ? 'Escolha o bairro.' : null
     case 'cidade':
-      return entrega && !valor ? 'Informe a cidade.' : null
-    case 'uf':
-      if (!entrega) return null
-      return /^[A-Za-z]{2}$/.test(valor) ? null : 'UF com 2 letras.'
+      return entrega && !valor ? 'Escolha a cidade.' : null
     default:
       return null
   }
 }
 
 /** Ordem dos campos na tela: o primeiro com erro recebe o foco. */
-export const ORDEM_CAMPOS: CampoCheckout[] = ['nome', 'whatsapp', 'email', 'cep', 'rua', 'numero', 'bairro', 'cidade', 'uf']
+export const ORDEM_CAMPOS: CampoCheckout[] = ['nome', 'whatsapp', 'email', 'cep', 'rua', 'numero', 'cidade', 'bairro']
 
 export function validarTudo(dados: DadosCheckout): ErrosCheckout {
   const erros: ErrosCheckout = {}

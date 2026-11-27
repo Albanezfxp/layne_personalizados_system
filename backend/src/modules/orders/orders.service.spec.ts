@@ -7,17 +7,22 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PrismaService } from '../../database/prisma.service.js';
 import { modelMock, prismaError } from '../../common/testing/prisma-mock.js';
 import type { EmailDispatcherService } from '../emails/email-dispatcher.service.js';
+import type { StorageService } from '../storage/storage.service.js';
 import { OrdersService } from './orders.service.js';
 
 function setup() {
   const order = modelMock();
   const prisma = { order, $transaction: vi.fn() };
   const emails = { dispatch: vi.fn().mockResolvedValue(undefined) };
+  const storage = {
+    gerarUrlDownload: vi.fn().mockResolvedValue({ url: 'https://r2/arte' }),
+  };
   const service = new OrdersService(
     prisma as unknown as PrismaService,
     emails as unknown as EmailDispatcherService,
+    storage as unknown as StorageService,
   );
-  return { service, prisma, order, emails };
+  return { service, prisma, order, emails, storage };
 }
 
 describe('OrdersService', () => {
@@ -79,6 +84,34 @@ describe('OrdersService', () => {
       expect(arg.select).not.toHaveProperty('addressStreet');
       expect(arg.select).not.toHaveProperty('trackingToken');
     });
+
+    it('rastreio devolve a URL da miniatura sem expor a chave do arquivo', async () => {
+      ctx.order.findUnique.mockResolvedValue({
+        number: 1,
+        items: [
+          {
+            productName: 'Caneca',
+            customization: { files: [{ storagePath: 'artes/o1/a.jpg' }] },
+          },
+          { productName: 'Copo', customization: null },
+        ],
+      });
+      const res = await ctx.service.findByTrackingToken('tok');
+      expect(res.items).toEqual([
+        { productName: 'Caneca', previewUrl: 'https://r2/arte' },
+        { productName: 'Copo', previewUrl: null },
+      ]);
+    });
+
+    it('rastreio abre mesmo se o storage falhar', async () => {
+      ctx.storage.gerarUrlDownload.mockRejectedValue(new Error('r2 fora'));
+      ctx.order.findUnique.mockResolvedValue({
+        number: 1,
+        items: [{ customization: { files: [{ storagePath: 'x' }] } }],
+      });
+      const res = await ctx.service.findByTrackingToken('tok');
+      expect(res.items).toEqual([{ previewUrl: null }]);
+    });
   });
 
   describe('create', () => {
@@ -88,24 +121,43 @@ describe('OrdersService', () => {
       subtotal: '100.00',
     };
 
-    it('calcula total = subtotal + frete e cria o primeiro histórico', async () => {
+    const entrega = {
+      ...base,
+      deliveryType: 'ENTREGA',
+      addressCity: 'Cabedelo',
+      addressNeighborhood: 'Camboinha',
+    };
+
+    it('calcula o frete pelo bairro e cria o primeiro histórico', async () => {
       ctx.order.create.mockResolvedValue({ id: 'o1' });
-      await ctx.service.create({ ...base, shippingFee: '12.50' } as never);
+      await ctx.service.create(entrega as never);
       const { data } = ctx.order.create.mock.calls[0][0];
-      expect(data.total).toBe('112.50');
+      expect(data.shippingFee).toBe('6.00');
+      expect(data.total).toBe('106.00');
       expect(data.statusHistory).toEqual({ create: { toStatus: 'RECEBIDO' } });
     });
 
-    it('frete ausente conta como zero', async () => {
+    it('ignora frete e total enviados pelo navegador', async () => {
       ctx.order.create.mockResolvedValue({});
-      await ctx.service.create(base as never);
+      await ctx.service.create({
+        ...entrega,
+        shippingFee: '0',
+        total: '1.00',
+      } as never);
+      expect(ctx.order.create.mock.calls[0][0].data.total).toBe('106.00');
+    });
+
+    it('retirada não tem frete', async () => {
+      ctx.order.create.mockResolvedValue({});
+      await ctx.service.create({ ...base, shippingFee: '12.50' } as never);
       expect(ctx.order.create.mock.calls[0][0].data.total).toBe('100.00');
     });
 
-    it('respeita o total informado', async () => {
-      ctx.order.create.mockResolvedValue({});
-      await ctx.service.create({ ...base, total: '99.00' } as never);
-      expect(ctx.order.create.mock.calls[0][0].data.total).toBe('99.00');
+    it('recusa entrega fora da área', async () => {
+      await expect(
+        ctx.service.create({ ...entrega, addressCity: 'Santa Rita' } as never),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(ctx.order.create).not.toHaveBeenCalled();
     });
 
     it('P2003 vira 400', async () => {
@@ -189,18 +241,6 @@ describe('OrdersService', () => {
         expect(tx.orderStatusHistory.create).not.toHaveBeenCalled();
       },
     );
-
-    it('permite AGUARDANDO_APROVACAO sem pagamento confirmado', async () => {
-      const tx = runTx({
-        id: 'o1',
-        status: 'RECEBIDO',
-        paymentStatus: 'PENDENTE',
-      });
-      await ctx.service.updateStatus('o1', {
-        status: 'AGUARDANDO_APROVACAO',
-      } as never);
-      expect(tx.order.update).toHaveBeenCalled();
-    });
 
     it('atualiza e grava histórico com o status anterior', async () => {
       const tx = runTx({

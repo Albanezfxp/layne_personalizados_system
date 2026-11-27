@@ -8,7 +8,6 @@ import {
 describe('orderStatusSchema', () => {
   it.each([
     'RECEBIDO',
-    'AGUARDANDO_APROVACAO',
     'EM_PRODUCAO',
     'PRONTO',
     'ENTREGUE',

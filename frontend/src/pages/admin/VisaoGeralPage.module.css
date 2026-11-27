@@ -30,7 +30,15 @@
   box-shadow: 0 1px 2px rgb(61 61 61 / 0.12);
 }
 
-/* Carregando / erro da busca na API */
+/* Cards e gráficos juntos: o carregamento de outro período cobre só esta área. */
+.dados {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+}
+
+/* Erro da busca na API */
 .estado {
   display: flex;
   flex-direction: column;
@@ -222,4 +230,9 @@
   .indicadorValor {
     font-size: 24px;
   }
+}
+
+.seg button,
+.estado button {
+  min-height: 44px;
 }

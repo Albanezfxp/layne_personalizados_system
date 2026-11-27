@@ -1,5 +1,5 @@
-/** Tamanho máximo de uma arte enviada pelo cliente. */
-export const TAMANHO_MAXIMO_ARTE_BYTES = 25 * 1024 * 1024;
+/** Tamanho máximo de uma arte (um azulejo 30 x 40 cm a 300 dpi em PNG passa de 25 MB). */
+export const TAMANHO_MAXIMO_ARTE_BYTES = 60 * 1024 * 1024;
 
 /** Validade da URL pré-assinada de upload (PUT). */
 export const EXPIRACAO_UPLOAD_SEGUNDOS = 10 * 60;

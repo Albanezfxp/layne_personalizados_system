@@ -4,6 +4,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type CSSProperties,
   type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
@@ -22,8 +23,10 @@ import {
   type Lado,
 } from '../personalizacao'
 import { temParteAssimetrica } from '../parteAssimetrica'
-import { carregarFontes, desenharFaixaPlana, projetarNoCilindro, type FaixaPlana } from '../projecaoCilindrica'
-import { ParteAssimetrica, ProdutoArte } from './ProdutoArte'
+import { carregarFontes, desenharFaixaPlana, desenharLado, projetarNoCilindro, type FaixaPlana } from '../projecaoCilindrica'
+import { corDoCorpo } from '../modelosCaneca'
+import { caminhoCoracao, ParteAssimetrica, ProdutoArte } from './ProdutoArte'
+import { AlcasProduto, type EdicaoNoProduto } from './AlcasProduto'
 import styles from './Visualizador3D.module.css'
 
 const GRAUS_POR_PIXEL = 0.6
@@ -36,7 +39,7 @@ const RAIO_CANECA = 120
 const MEIA_ESPESSURA_CABO = 15
 
 /** Corpo da caneca do layout V1 (viewBox 400 x 420), tingido com a cor do produto. */
-function CanecaCorpo({ cor, id }: { cor: string; id: string }) {
+function CanecaCorpo({ cor, interior = cor, id }: { cor: string; interior?: string; id: string }) {
   const escura = (p: number) => misturar(cor, PRETO, p)
   return (
     <>
@@ -59,7 +62,7 @@ function CanecaCorpo({ cor, id }: { cor: string; id: string }) {
       <ellipse cx="190" cy="388" rx="158" ry="16" fill={`url(#${id}-chao)`} />
       <path d="M70 70 L310 70 L310 360 Q310 384 190 384 Q70 384 70 360 Z" fill={`url(#${id}-corpo)`} />
       <ellipse cx="190" cy="70" rx="120" ry="22" fill={escura(0.07)} stroke={escura(0.18)} strokeWidth="2" />
-      <ellipse cx="190" cy="72" rx="108" ry="17" fill={escura(0.15)} />
+      <ellipse cx="190" cy="72" rx="108" ry="17" fill={misturar(interior, PRETO, 0.15)} />
     </>
   )
 }
@@ -76,18 +79,23 @@ function CanecaAlca({
   cor,
   id,
   escalaX,
+  coracao = false,
   soForaDoCorpo = false,
 }: {
   cor: string
   id: string
   escalaX: number
+  /** Alça em formato de coração (caneca com alça de coração). */
+  coracao?: boolean
   soForaDoCorpo?: boolean
 }) {
   const escura = (p: number) => misturar(cor, PRETO, p)
   // Só as coordenadas x encolhem (o traço mantém 30 de espessura): de perfil o cabo vira
   // uma faixa vertical, como seria visto de ponta.
   const x = (original: number) => (CENTRO_CANECA + escalaX * (original - CENTRO_CANECA)).toFixed(2)
-  const d = `M${x(300)} 130 C ${x(380)} 130 ${x(384)} 290 ${x(300)} 296`
+  const d = coracao
+    ? caminhoCoracao(x, 334, 212, 3.5)
+    : `M${x(300)} 130 C ${x(380)} 130 ${x(384)} 290 ${x(300)} 296`
 
   // A superfície do corpo, projetada, fica em CENTRO + sin(phi) * raio. De perfil (escala 0) o cabo
   // é uma faixa que cobre o corpo todo, então a margem do traço entra no recorte e some aos poucos.
@@ -112,7 +120,7 @@ function CanecaAlca({
         d={d}
         fill="none"
         stroke={`url(#${id}-alca)`}
-        strokeWidth="30"
+        strokeWidth={coracao ? 24 : 30}
         strokeLinecap="round"
         clipPath={soForaDoCorpo ? `url(#${id}-alca-fora)` : undefined}
       />
@@ -135,6 +143,8 @@ interface Visualizador3DProps {
   onInteragir?: () => void
   /** Camada decorativa por cima de tudo, no mesmo espaço do desenho (ex.: café caindo na xícara). */
   sobreposicao?: ReactNode
+  /** Liga a manipulação direta da arte sobre o produto (modo livre). */
+  edicao?: EdicaoNoProduto
   className?: string
 }
 
@@ -154,6 +164,7 @@ export function Visualizador3D({
   onAngulo,
   onInteragir,
   sobreposicao,
+  edicao,
   className,
 }: Visualizador3DProps) {
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, '')
@@ -171,6 +182,7 @@ export function Visualizador3D({
   const alcaNaFrente = Math.cos(phiAlca) > 0
   // Cabo/canudo/aba dos produtos do catálogo: mesma matemática do cabo da caneca.
   const parteAssimetrica = !faixa.detalhado && temParteAssimetrica(tipo)
+  const alcaCoracao = tipo === 'caneca-coracao'
 
   // Superfície do corpo projetada (centro + sen(phi) * raio): só o que fica além dela sai do produto.
   const limiteParte = centroX + escalaAlca * raio
@@ -238,6 +250,29 @@ export function Visualizador3D({
     const ctx = canvas.getContext('2d')
     if (!ctx) return
 
+    // Peça plana: não há o que projetar, a arte é desenhada direto na área.
+    if (faixa.plana) {
+      const K = pxLargura / largura
+      ctx.clearRect(0, 0, canvas.width, canvas.height)
+      ctx.save()
+      ctx.translate(0, area.y * K)
+      for (const lado of ladosImpressos) {
+        desenharLado(ctx, {
+          faixa,
+          lado,
+          x: area.x * K,
+          largura: area.w * K,
+          altura: area.h * K,
+          K,
+          elementos,
+          fundo,
+          imagem: (url) => imagens.current.get(url),
+        })
+      }
+      ctx.restore()
+      return
+    }
+
     let atual = cache.current
     if (
       !atual ||
@@ -259,7 +294,7 @@ export function Visualizador3D({
     }
     ctx.clearRect(0, 0, canvas.width, canvas.height)
     projetarNoCilindro(ctx, atual.plano, faixa, a, pxLargura / largura)
-  }, [faixa, elementos, fundo, ladosImpressos, versao, a, pxLargura, altura, largura])
+  }, [faixa, area, elementos, fundo, ladosImpressos, versao, a, pxLargura, altura, largura])
 
   /* ---------- Área de impressão em coordenadas de tela ---------- */
 
@@ -324,28 +359,33 @@ export function Visualizador3D({
 
   return (
     <div
+      className={cx(styles.moldura, className)}
+      style={{ aspectRatio: `${largura} / ${altura}`, '--proporcao': largura / altura, maxWidth: faixa.detalhado ? `${largura}px` : undefined } as CSSProperties}
+    >
+    <div
       ref={palcoRef}
-      className={cx(styles.palco, arrastando && styles.arrastando, className)}
-      style={{ aspectRatio: `${largura} / ${altura}`, maxWidth: faixa.detalhado ? `${largura}px` : undefined }}
-      role="slider"
-      tabIndex={0}
-      aria-label="Girar a prévia do produto"
-      aria-valuemin={0}
-      aria-valuemax={359}
-      aria-valuenow={graus}
-      aria-valuetext={`${graus} graus, mostrando ${visivel === 'frente' ? 'a frente' : 'o verso'}`}
-      onPointerDown={iniciar}
+      className={cx(styles.palco, arrastando && styles.arrastando)}
+      role={faixa.plana ? 'img' : 'slider'}
+      tabIndex={faixa.plana ? undefined : 0}
+      aria-label={faixa.plana ? 'Prévia da peça' : 'Girar a prévia do produto'}
+      {...(!faixa.plana && {
+        'aria-valuemin': 0,
+        'aria-valuemax': 359,
+        'aria-valuenow': graus,
+        'aria-valuetext': `${graus} graus, mostrando ${visivel === 'frente' ? 'a frente' : 'o verso'}`,
+      })}
+      onPointerDown={faixa.plana ? undefined : iniciar}
       onPointerMove={mover}
       onPointerUp={soltar}
       onPointerCancel={soltar}
-      onKeyDown={teclado}
+      onKeyDown={faixa.plana ? undefined : teclado}
     >
       {/* Camada de baixo: cabo (sempre atrás do corpo), corpo e véu da área de impressão */}
       <svg className={styles.camada} viewBox={viewBox} aria-hidden="true" focusable="false">
         {faixa.detalhado && (
           <>
-            <CanecaAlca cor={cor.hex} id={`${id}-b`} escalaX={escalaAlca} />
-            <CanecaCorpo cor={cor.hex} id={id} />
+            <CanecaAlca cor={cor.hex} id={`${id}-b`} escalaX={escalaAlca} coracao={alcaCoracao} />
+            <CanecaCorpo cor={corDoCorpo(tipo, cor.hex)} interior={cor.hex} id={id} />
           </>
         )}
         {/* A parte assimétrica fica sempre atrás do corpo; quando vira para a frente, a cópia de cima mostra só o que sai da superfície */}
@@ -353,7 +393,7 @@ export function Visualizador3D({
       </svg>
       {!faixa.detalhado && (
         <div className={styles.base}>
-          <ProdutoArte tipo={tipo} cor={cor} className={styles.arte} semParteAssimetrica={parteAssimetrica} />
+          <ProdutoArte tipo={tipo} cor={cor} impressao={faixa.impressao} className={styles.arte} semParteAssimetrica={parteAssimetrica} />
         </div>
       )}
       <svg className={styles.camada} viewBox={viewBox} aria-hidden="true" focusable="false">
@@ -368,7 +408,7 @@ export function Visualizador3D({
       {/* Camada de cima: cabo virado para quem olha e tracejado da área */}
       <svg className={styles.camada} viewBox={viewBox} aria-hidden="true" focusable="false">
         {faixa.detalhado && alcaNaFrente && (
-          <CanecaAlca cor={cor.hex} id={`${id}-f`} escalaX={escalaAlca} soForaDoCorpo />
+          <CanecaAlca cor={cor.hex} id={`${id}-f`} escalaX={escalaAlca} coracao={alcaCoracao} soForaDoCorpo />
         )}
         {parteAssimetrica && alcaNaFrente && (
           <>
@@ -400,6 +440,9 @@ export function Visualizador3D({
       </svg>
 
       {sobreposicao}
+    </div>
+
+      {edicao && <AlcasProduto {...edicao} faixa={faixa} elementos={elementos} angulo={a} />}
     </div>
   )
 }

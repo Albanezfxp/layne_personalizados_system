@@ -16,6 +16,8 @@ export interface PedidoCriado {
   id: string
   number: number
   trackingToken: string
+  /** Total calculado pelo backend (produtos + frete). */
+  total: string
 }
 
 const reais = (centavos: number) => (centavos / 100).toFixed(2)
@@ -92,6 +94,15 @@ export async function enviarPedido(dados: DadosCheckout, linhas: LinhaCarrinho[]
           type: 'PREVIEW',
           chaveRascunho: arte.chavePreview,
         })
+        for (const original of arte.originais ?? []) {
+          await post('/art-files/from-rascunho', {
+            customizationId: personalizacao.id,
+            type: 'ORIGINAL',
+            chaveRascunho: original.chave,
+            width: original.largura,
+            height: original.altura,
+          })
+        }
       }
     }
   }
@@ -100,7 +111,7 @@ export async function enviarPedido(dados: DadosCheckout, linhas: LinhaCarrinho[]
   // o envio é reenviado pelo backend e não deve derrubar a confirmação para o cliente.
   await post(`/orders/${pedido.id}/notify-received`, {}).catch(() => undefined)
 
-  await registrarPixPago(pedido.id, subtotalCentavos).catch(() => undefined)
+  await registrarPixPago(pedido.id, Math.round(Number(pedido.total) * 100)).catch(() => undefined)
 
   return pedido
 }

@@ -10,7 +10,7 @@ import { loadStorageEnv } from '../../config/storage.config.js';
 import { StorageService } from './storage.service.js';
 
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
-const MB25 = 25 * 1024 * 1024;
+const MB60 = 60 * 1024 * 1024;
 
 function setup() {
   const s3 = { send: vi.fn().mockResolvedValue({}) };
@@ -91,12 +91,12 @@ describe('StorageService', () => {
       expect(getSignedUrl).not.toHaveBeenCalled();
     });
 
-    it('rejeita arquivo acima de 25 MB e aceita exatamente 25 MB', async () => {
+    it('rejeita arquivo acima de 60 MB e aceita exatamente 60 MB', async () => {
       await expect(
-        ctx.service.gerarUrlUpload({ ...base, tamanho: MB25 + 1 }),
-      ).rejects.toThrow(/limite de 25 MB/);
+        ctx.service.gerarUrlUpload({ ...base, tamanho: MB60 + 1 }),
+      ).rejects.toThrow(/limite de 60 MB/);
       await expect(
-        ctx.service.gerarUrlUpload({ ...base, tamanho: MB25 }),
+        ctx.service.gerarUrlUpload({ ...base, tamanho: MB60 }),
       ).resolves.toBeDefined();
     });
 
@@ -152,7 +152,7 @@ describe('StorageService', () => {
       });
     });
 
-    it('rejeita PDF e arquivo acima de 25 MB', async () => {
+    it('rejeita PDF e arquivo acima de 60 MB', async () => {
       await expect(
         ctx.service.gerarUrlRascunho({
           contentType: 'application/pdf',
@@ -162,9 +162,9 @@ describe('StorageService', () => {
       await expect(
         ctx.service.gerarUrlRascunho({
           contentType: 'image/png',
-          tamanho: MB25 + 1,
+          tamanho: MB60 + 1,
         }),
-      ).rejects.toThrow(/limite de 25 MB/);
+      ).rejects.toThrow(/limite de 60 MB/);
     });
   });
 
@@ -243,6 +243,13 @@ describe('loadStorageEnv', () => {
   };
   it('retorna a config válida', () => {
     expect(loadStorageEnv(ok)).toEqual(ok);
+  });
+  it('descarta o nome do bucket colado no fim do endpoint', () => {
+    const env = loadStorageEnv({
+      ...ok,
+      R2_ENDPOINT: ok.R2_ENDPOINT + '/b',
+    });
+    expect(env.R2_ENDPOINT).toBe(ok.R2_ENDPOINT);
   });
   it('falha citando a variável ausente', () => {
     expect(() => loadStorageEnv({ ...ok, R2_BUCKET: undefined })).toThrow(

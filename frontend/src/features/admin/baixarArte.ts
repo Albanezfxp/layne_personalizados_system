@@ -1,4 +1,6 @@
 import { api } from '../../lib/api'
+import { montarPdf, type PaginaPdf } from './pdf'
+import { marcasDeCorte, posicoesNaPagina, type Folha, type Impressao } from './folhaImpressao'
 
 /*
  * Download da arte final pela Layne, em PNG, JPEG ou PDF.
@@ -21,34 +23,115 @@ export async function obterUrlArte(arteId: string): Promise<string> {
   return url
 }
 
-export async function baixarArte(arteId: string, formato: FormatoArte, nomeBase: string): Promise<void> {
-  const url = await obterUrlArte(arteId)
-  const resposta = await fetch(url)
+async function baixarBlob(arteId: string): Promise<Blob> {
+  const resposta = await fetch(await obterUrlArte(arteId))
   if (!resposta.ok) throw new Error(`Não foi possível baixar a arte (${resposta.status}).`)
-  const png = await resposta.blob()
+  return resposta.blob()
+}
 
-  if (formato === 'png') return salvar(png, `${nomeBase}.png`)
+/** Imagem que o cliente enviou, sem nenhuma conversão. */
+export async function baixarOriginal(arteId: string, nome: string): Promise<void> {
+  salvar(await baixarBlob(arteId), nome)
+}
 
-  const bitmap = await createImageBitmap(png)
+interface Recorte {
+  /** Parte da imagem (peça) usada. */
+  x: number
+  largura: number
+  espelhar?: boolean
+  /** JPEG e PDF não têm transparência: fundo branco. */
+  fundoBranco?: boolean
+}
+
+function desenhar(bitmap: ImageBitmap, { x, largura, espelhar, fundoBranco }: Recorte) {
   const canvas = document.createElement('canvas')
-  canvas.width = bitmap.width
+  canvas.width = largura
   canvas.height = bitmap.height
   const g = canvas.getContext('2d')
   if (!g) throw new Error('Canvas 2D indisponível')
-  // JPEG e PDF não têm transparência: fundo branco.
-  g.fillStyle = '#ffffff'
-  g.fillRect(0, 0, canvas.width, canvas.height)
-  g.drawImage(bitmap, 0, 0)
-
-  if (formato === 'jpeg') {
-    const jpeg = await new Promise<Blob>((ok, erro) =>
-      canvas.toBlob((b) => (b ? ok(b) : erro(new Error('Falha ao gerar o JPEG.'))), 'image/jpeg', 0.95),
-    )
-    return salvar(jpeg, `${nomeBase}.jpg`)
+  if (fundoBranco) {
+    g.fillStyle = '#ffffff'
+    g.fillRect(0, 0, canvas.width, canvas.height)
   }
+  if (espelhar) {
+    g.translate(canvas.width, 0)
+    g.scale(-1, 1)
+  }
+  g.drawImage(bitmap, x, 0, largura, bitmap.height, 0, 0, largura, bitmap.height)
+  return { canvas, g }
+}
 
-  const dados = g.getImageData(0, 0, canvas.width, canvas.height)
-  salvar(await montarPdf(dados, DPI), `${nomeBase}.pdf`)
+const paraBlob = (canvas: HTMLCanvasElement, tipo: string, qualidade?: number) =>
+  new Promise<Blob>((ok, erro) =>
+    canvas.toBlob((b) => (b ? ok(b) : erro(new Error('Falha ao gerar a imagem.'))), tipo, qualidade),
+  )
+
+export async function baixarArte(arteId: string, formato: FormatoArte, nomeBase: string, espelhar = false): Promise<void> {
+  const png = await baixarBlob(arteId)
+  const nome = espelhar ? `${nomeBase}-espelhado` : nomeBase
+
+  if (formato === 'png' && !espelhar) return salvar(png, `${nome}.png`)
+
+  const bitmap = await createImageBitmap(png)
+  const { canvas, g } = desenhar(bitmap, { x: 0, largura: bitmap.width, espelhar, fundoBranco: formato !== 'png' })
+
+  if (formato === 'png') return salvar(await paraBlob(canvas, 'image/png'), `${nome}.png`)
+  if (formato === 'jpeg') return salvar(await paraBlob(canvas, 'image/jpeg', 0.95), `${nome}.jpg`)
+
+  // Página do tamanho da própria arte, a 300 dpi.
+  const mm = (px: number) => (px / DPI) * 25.4
+  const [largura, altura] = [mm(canvas.width), mm(canvas.height)]
+  const pagina: PaginaPdf = { largura, altura, imagens: [{ imagem: 0, x: 0, y: 0, largura, altura }] }
+  salvar(await montarPdf([g.getImageData(0, 0, canvas.width, canvas.height)], [pagina]), `${nome}.pdf`)
+}
+
+/** Preto puro para gravação a laser: o que é claro vira branco (não grava). */
+function paraPretoEBranco({ data }: ImageData) {
+  for (let i = 0; i < data.length; i += 4) {
+    const luz = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]
+    data[i] = data[i + 1] = data[i + 2] = luz < 160 ? 0 : 255
+  }
+}
+
+export interface PedidoDeFolha {
+  impressao: Impressao
+  folha: Folha
+  copias: number
+  monocromatico: boolean
+  legenda: string
+  nomeBase: string
+}
+
+/** PDF pronto para a impressora: A4/A3, tamanho real, espelhado e repetido pela quantidade. */
+export async function baixarFolhaImpressao(arteId: string, pedido: PedidoDeFolha): Promise<void> {
+  const { impressao, folha, copias, monocromatico, legenda, nomeBase } = pedido
+  const bitmap = await createImageBitmap(await baixarBlob(arteId))
+  const larguraPeca = Math.floor(bitmap.width / impressao.pecas)
+  // Laser grava a peça direto: não passa por transferência, então não espelha.
+  const espelhar = impressao.espelhar && !monocromatico
+
+  const pecas = Array.from({ length: impressao.pecas }, (_, i) => {
+    const { canvas, g } = desenhar(bitmap, { x: i * larguraPeca, largura: larguraPeca, espelhar, fundoBranco: true })
+    const dados = g.getImageData(0, 0, canvas.width, canvas.height)
+    if (monocromatico) paraPretoEBranco(dados)
+    return dados
+  })
+
+  const posicoes = posicoesNaPagina(folha, impressao.larguraMm, impressao.alturaMm)
+  const paginas: PaginaPdf[] = Array.from({ length: folha.paginas }, (_, p) => {
+    const usadas = posicoes.slice(0, Math.min(posicoes.length, copias - p * posicoes.length))
+    return {
+      largura: folha.larguraMm,
+      altura: folha.alturaMm,
+      // Cópias alternam as peças (frente, verso, frente, verso…).
+      imagens: usadas.map((pos, i) => ({ imagem: (p * posicoes.length + i) % impressao.pecas, ...pos })),
+      linhas: marcasDeCorte(usadas),
+      texto: `${legenda} · ${espelhar ? 'ESPELHADO' : 'SEM ESPELHO'} · imprimir em 100% · pag. ${p + 1}/${folha.paginas}`,
+    }
+  })
+
+  const sufixo = `${folha.papel}${monocromatico ? '-laser' : ''}`
+  salvar(await montarPdf(pecas, paginas), `${nomeBase}-impressora-${sufixo}.pdf`)
 }
 
 function salvar(blob: Blob, nome: string) {
@@ -58,63 +141,4 @@ function salvar(blob: Blob, nome: string) {
   link.download = nome
   link.click()
   setTimeout(() => URL.revokeObjectURL(href), 10_000)
-}
-
-async function deflate(bytes: Uint8Array<ArrayBuffer>): Promise<Uint8Array<ArrayBuffer>> {
-  const fluxo = new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate'))
-  return new Uint8Array(await new Response(fluxo).arrayBuffer())
-}
-
-/** PDF de uma página no tamanho físico da arte (px a `dpi`), com a imagem sem perda. */
-export async function montarPdf(imagem: ImageData, dpi: number): Promise<Blob> {
-  const { width, height, data } = imagem
-  const rgb = new Uint8Array(width * height * 3)
-  for (let i = 0, j = 0; i < data.length; i += 4, j += 3) {
-    rgb[j] = data[i]
-    rgb[j + 1] = data[i + 1]
-    rgb[j + 2] = data[i + 2]
-  }
-  const comprimido = await deflate(rgb)
-
-  const pontosL = ((width * 72) / dpi).toFixed(2)
-  const pontosA = ((height * 72) / dpi).toFixed(2)
-  const conteudo = `q ${pontosL} 0 0 ${pontosA} 0 0 cm /Im0 Do Q`
-  const texto = new TextEncoder()
-
-  const partes: Uint8Array[] = []
-  const posicoes: number[] = []
-  let tamanho = 0
-  const juntar = (p: Uint8Array) => {
-    partes.push(p)
-    tamanho += p.length
-  }
-  const objeto = (n: number, corpo: string) => {
-    posicoes[n] = tamanho
-    juntar(texto.encode(`${n} 0 obj\n${corpo}\nendobj\n`))
-  }
-
-  juntar(texto.encode('%PDF-1.4\n'))
-  objeto(1, '<< /Type /Catalog /Pages 2 0 R >>')
-  objeto(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>')
-  objeto(
-    3,
-    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pontosL} ${pontosA}] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>`,
-  )
-  objeto(4, `<< /Length ${conteudo.length} >>\nstream\n${conteudo}\nendstream`)
-  posicoes[5] = tamanho
-  juntar(
-    texto.encode(
-      `5 0 obj\n<< /Type /XObject /Subtype /Image /Width ${width} /Height ${height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode /Length ${comprimido.length} >>\nstream\n`,
-    ),
-  )
-  juntar(comprimido)
-  juntar(texto.encode('\nendstream\nendobj\n'))
-
-  const inicioXref = tamanho
-  let xref = `xref\n0 6\n0000000000 65535 f \n`
-  for (let n = 1; n <= 5; n++) xref += `${String(posicoes[n]).padStart(10, '0')} 00000 n \n`
-  xref += `trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${inicioXref}\n%%EOF\n`
-  juntar(texto.encode(xref))
-
-  return new Blob(partes as BlobPart[], { type: 'application/pdf' })
 }

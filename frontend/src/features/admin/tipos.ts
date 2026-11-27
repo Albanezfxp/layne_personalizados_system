@@ -4,9 +4,10 @@
  * backend/src/modules/dashboard/dashboard.types.ts: se um mudar, o outro muda junto.
  */
 
-export type StatusPedido = 'RECEBIDO' | 'AGUARDANDO_APROVACAO' | 'EM_PRODUCAO' | 'PRONTO' | 'ENTREGUE'
+import type { StatusPedido, TipoEntrega } from '../orders/tipos'
+
+export type { StatusPedido, TipoEntrega }
 export type StatusEmAberto = Exclude<StatusPedido, 'ENTREGUE'>
-export type TipoEntrega = 'RETIRADA' | 'ENTREGA'
 
 export type Periodo = 'hoje' | '7d' | 'mes'
 

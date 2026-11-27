@@ -10,6 +10,10 @@
 export interface ArteEnviada {
   chaveHd: string
   chavePreview: string
+  /** Imagens que o cliente enviou, sem alteração. Ausente em itens antigos. */
+  originais?: Array<{ chave: string; largura: number; altura: number }>
+  /** Miniatura (data URL) mostrada na sacola. Ausente em itens antigos. */
+  miniatura?: string
   largura: number
   altura: number
   enviadaEm: number
@@ -69,7 +73,7 @@ export const DADOS_CHECKOUT_VAZIOS: DadosCheckout = {
   complemento: '',
   bairro: '',
   cidade: '',
-  uf: '',
+  uf: 'PB',
   pagamento: 'PIX',
 }
 

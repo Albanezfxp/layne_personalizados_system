@@ -53,40 +53,53 @@ describe('conversões', () => {
 });
 
 describe('mapearProduto', () => {
-  it('caneca: personalizável, com área, destaque e 5 cores', () => {
-    const r = mapearProduto(doSeed('caneca-porcelana-325'));
+  it('caneca: volta total de 21 × 9,7 cm, espelhada, em sublimação', () => {
+    const r = mapearProduto(doSeed('caneca-branca'));
     expect(r).toMatchObject({
-      id: 'caneca-porcelana-325',
-      sku: 'CAN-325',
-      nome: 'Caneca de porcelana',
-      capacidade: '325 ml',
+      id: 'caneca-branca',
+      sku: 'CAN-BRA',
       categoria: 'canecas',
-      precoCentavos: 3990,
+      precoCentavos: 3500,
       arte: 'caneca',
       personalizavel: true,
-      areaImpressao: '20 × 9 cm',
+      areaImpressao: '21 × 9,7 cm',
       destaque: 'mais-vendido',
+      printSpec: {
+        larguraMm: 210,
+        alturaMm: 97,
+        modo: 'VOLTA',
+        tecnica: 'SUBLIMACAO',
+        espelhar: true,
+        sangriaMm: 0,
+      },
     });
-    expect(r.cores.map((c) => c.id)).toEqual([
-      'branco',
-      'rosa',
-      'azul',
-      'verde',
-      'preto',
-    ]);
     expect(r.variacao).toBeUndefined();
-    expect(r.variantes).toHaveLength(5);
+    expect(r.variantes).toHaveLength(1);
+  });
+
+  it('térmicos são frente e verso e o azulejo é a peça inteira', () => {
+    expect(mapearProduto(doSeed('copo-termico')).printSpec).toMatchObject({
+      larguraMm: 70,
+      alturaMm: 80,
+      modo: 'FRENTE_VERSO',
+    });
+    expect(mapearProduto(doSeed('azulejo-15x20')).printSpec).toMatchObject({
+      larguraMm: 150,
+      alturaMm: 200,
+      modo: 'PECA_INTEIRA',
+    });
   });
 
   it('cor transparente leva translucida: true; as demais não têm o campo', () => {
-    const r = mapearProduto(doSeed('copo-long-drink-350'));
+    const r = mapearProduto(doSeed('capinha-transparente'));
     expect(r.cores[0]).toEqual({
       id: 'transparente',
       nome: 'Transparente',
       hex: '#DCE7EE',
       translucida: true,
     });
-    expect('translucida' in r.cores[1]).toBe(false);
+    const caneca = mapearProduto(doSeed('caneca-branca'));
+    expect('translucida' in caneca.cores[0]).toBe(false);
   });
 
   it('capinha: pronta, sem área, 6 cores × 9 modelos = 54 variantes', () => {
@@ -107,10 +120,10 @@ describe('mapearProduto', () => {
     expect('variacao' in r).toBe(false);
   });
 
-  it('o seed inteiro soma 18 produtos, 11 personalizáveis e 144 variantes', () => {
+  it('o seed inteiro soma 22 produtos, 15 personalizáveis e 130 variantes', () => {
     const todos = PRODUTOS.map((p) => mapearProduto(doSeed(p.slug)));
-    expect(todos).toHaveLength(18);
-    expect(todos.filter((p) => p.personalizavel)).toHaveLength(11);
-    expect(todos.reduce((n, p) => n + p.variantes.length, 0)).toBe(144);
+    expect(todos).toHaveLength(22);
+    expect(todos.filter((p) => p.personalizavel)).toHaveLength(15);
+    expect(todos.reduce((n, p) => n + p.variantes.length, 0)).toBe(130);
   });
 });

@@ -48,10 +48,10 @@ typography:
     lineHeight: 1.55
   label:
     fontFamily: "Montserrat, 'Segoe UI', system-ui, sans-serif"
-    fontSize: "0.8125rem"
+    fontSize: "0.875rem"
     fontWeight: 600
     lineHeight: 1.2
-    letterSpacing: "0.08em"
+    letterSpacing: "normal"
 rounded:
   sm: "6px"
   md: "12px"
@@ -99,7 +99,7 @@ components:
     padding: "4px 10px"
 ---
 
-<!-- SEED: derivado da logo (frontend/src/assets/images/logo-layne.png) antes da implementação; rode `$impeccable document` de novo quando houver código para extrair os tokens reais e gerar o sidecar .impeccable/design.json. -->
+<!-- Atualizado à mão em 26/11/2026 a partir do código. A fonte da verdade dos tokens é frontend/src/styles/tokens.css. -->
 
 # Design System: Layne Personalizados
 
@@ -108,6 +108,8 @@ components:
 **Creative North Star: "A Gota de Tinta"**
 
 A identidade nasce da logo: uma gota rosa-tinta que acabou de cair no papel, cercada por pingos de tinta nas cores de impressão (verde, azul, roxo, amarelo). O site é um papel branco limpo onde o produto e a arte do cliente são protagonistas, e a rosa-tinta aparece como a marca de quem personaliza: o botão **Personalizar**, o preço em destaque, o foco. As cores de acento são pingos pontuais, nunca fundo de seção.
+
+**Direção atual: "gráfica premium", contida.** O mundo da gráfica aparece no material (retícula de meio-tom no lugar do cinza chapado), na resposta à interação (marcas de corte rosa na peça sob o ponteiro ou foco) e no acabamento tipográfico (R$ menor, numerais finos com filetes). Sem ornamentos de margem (alvos de registro, barra de cor, slug). Os desenhos SVG dos produtos personalizáveis são a linguagem oficial.
 
 Tom visual: leve, limpo, amigável e confiável. Tipografia sans geométrica arredondada (a mesma família visual da logo), muito branco, cards cinza claro que deixam a foto do produto em evidência (referências de catálogo 01 e 03 em `inspiracoes/referencias-catalogo/README.md`), cantos generosos, sombras suaves. Mobile-first: o cliente compra e personaliza pelo celular.
 
@@ -125,12 +127,12 @@ Paleta extraída por pixel da logo: um rosa-vermelho vibrante, dois grafites e q
 - **Rosa-tinta** (#F4274F): cor da marca (texto "Layne" e gota). Usar em ícones, bordas de foco, gráficos, ilustrações e texto **grande** (>= 24px, ou >= 18,66px em negrito). Não usar como fundo de botão com texto de 16px.
 - **Rosa-tinta forte** (#D81B43): versão para UI com texto. Fundo do botão primário com texto branco, preço em destaque, links.
 - **Rosa-tinta profunda** (#B3123A): hover/pressionado do primário e texto sobre rosa suave.
-- **Rosa-tinta suave** (#FDE9ED): fundo de seleção, tags, avisos leves, linha selecionada.
+- **Rosa-tinta suave** (#FDE9ED): fundo de seleção em controles da loja e tags. Linha selecionada em listas do painel é neutra (cinza card com barra ou contorno grafite).
 
 ### Secondary (acentos de tinta, uso pontual)
 - **Verde-tinta** (#06AC3F): swatch de cor, indicador "pago/pronto" (ícone, não texto). Texto: #047A2D.
 - **Azul-tinta** (#0092D9): swatch, tag de categoria, link informativo secundário. Texto: #00689A.
-- **Roxo-tinta** (#703A9C): swatch, tag "Personalizável". Passa AA como texto sobre branco.
+- **Roxo-tinta** (#703A9C): swatch, tag "Personalizável" e status "Em produção". Passa AA como texto sobre branco.
 - **Amarelo-tinta** (#FCD00F): swatch e selo "Novo/Destaque" como fundo com texto grafite. Nunca como texto ou ícone fino sobre branco.
 
 ### Neutral
@@ -142,7 +144,20 @@ Paleta extraída por pixel da logo: um rosa-vermelho vibrante, dois grafites e q
 - **Cinza texto secundário** (#5F5F5F): legendas, placeholders (>= 4,5:1 sobre branco).
 
 ### Semânticos
-- **Erro** (#C4122F) e **Sucesso** (#047A2D). Erro nunca depende só de cor: sempre ícone + mensagem em texto.
+- **Erro** (#C4122F) e **Sucesso** (#047A2D). Erro nunca depende só de cor: sempre ícone + mensagem em texto. Prazo atrasado usa a cor de erro + ícone.
+- **Atenção** (`--cor-atencao-*`, amarelo suave com texto escuro): pagamento pendente.
+
+### Status do pedido
+São quatro, definidos num único módulo (`features/orders/statusPedido.ts`). Não existe etapa de aprovação de arte.
+
+| Status | Cor (`--cor-status-*`) |
+|---|---|
+| Recebido | azul |
+| Em produção | roxo |
+| Pronto | turquesa |
+| Entregue | cinza |
+
+Nenhum status usa o rosa. Todo status aparece com rótulo em texto.
 
 ### Contraste verificado (WCAG, razão calculada)
 | Par | Razão | Uso permitido |
@@ -160,7 +175,7 @@ Paleta extraída por pixel da logo: um rosa-vermelho vibrante, dois grafites e q
 Atenção: o rosa exato da logo (#F4274F) **não** atinge 4,5:1 com texto branco pequeno. Por isso o botão "Personalizar" usa #D81B43. Se a cliente exigir o rosa exato da logo no botão, o texto deve ser >= 18,66px em negrito. Rever os números com ferramenta de contraste antes de publicar.
 
 ### Named Rules
-**A Regra da Uma Voz.** A rosa-tinta ocupa no máximo ~10% de uma tela e é reservada ao que move a compra: "Personalizar", preço em destaque, estado de foco/seleção. Se tudo é rosa, nada é.
+**A Regra da Uma Voz.** A rosa-tinta ocupa no máximo ~10% de uma tela e significa só três coisas: marca, ação e foco. Não indica status, atraso, erro nem seleção de linha. Se tudo é rosa, nada é.
 
 **A Regra do Pingo.** Verde, azul, roxo e amarelo são pingos de tinta: swatches de cor, tags de categoria, pequenos indicadores. Nunca fundo de seção, nunca dois acentos disputando o mesmo card, nunca amarelo como texto.
 
@@ -225,7 +240,7 @@ Regra de camadas: componentes consomem tokens **semânticos**; primitivos só ap
 
 **Display/Títulos:** Montserrat (fallback `'Segoe UI', system-ui, sans-serif`), pesos 600 e 700.
 **Corpo:** Nunito Sans (mesmo fallback), pesos 400 e 600.
-**Label/botões:** Montserrat 600, caixa alta curta com espaçamento.
+**Label/botões:** Montserrat 600, caixa de frase ("Adicionar ao carrinho"), sem tracking aberto.
 
 **Caráter:** a logo usa uma sans geométrica arredondada ("Layne" em peso médio, "Personalizados" com tracking aberto). Montserrat conversa diretamente com ela e dá firmeza aos títulos e preços; Nunito Sans, de terminais suaves, mantém o corpo amigável e legível no celular. Alternativa se a Montserrat parecer larga demais: Quicksand nos títulos (mais arredondada, usar só >= 20px; é fina em tamanhos pequenos). Carregar via `font-display: swap` e no máximo 2 famílias.
 
@@ -234,7 +249,9 @@ Regra de camadas: componentes consomem tokens **semânticos**; primitivos só ap
 - **Headline** (700, 1,5rem / 24px, 1,2): título de seção e de produto.
 - **Title** (600, 1,125rem / 18px, 1,3): nome do produto no card, títulos de bloco do checkout.
 - **Body** (400, 1rem / 16px, 1,55): descrições e formulários; largura máxima 65-75ch. Nunca abaixo de 16px em inputs (evita zoom no iOS).
-- **Label** (600, 0,8125rem / 13px, tracking 0,08em, caixa alta): botões, tags, rótulos de filtro.
+- **Label** (600, 0,875rem / 14px nos botões; 13px em tags e rótulos): caixa de frase.
+- **Piso:** nenhum texto abaixo de 12px; dado principal (ex.: nome do cliente na lista) em 14px ou mais.
+- **Caixa alta:** não usar em botões, rótulos, abas ou cabeçalhos de tabela. Hierarquia vem de peso, tamanho e cor.
 - **Preço** (Montserrat 700, 1,25rem, cor `--cor-acao`): sempre "R$ 49,90", com R$ e vírgula.
 
 ### Named Rules
@@ -273,12 +290,12 @@ Linguagem arredondada, herdada da gota e da tipografia: raio 6px em inputs, 12px
 ## Components
 
 ### Buttons
-- **Shape:** pílula (999px), altura 48px, padding 14px 28px, label em Montserrat 600 13-14px caixa alta.
+- **Shape:** pílula (999px), altura 48px, padding 14px 28px, label em Montserrat 600 14px, caixa de frase.
 - **Primário "Personalizar"** (`--cor-acao` #D81B43, texto branco): ação principal de card e produto. Um primário por região visível. Com ícone de gota/pincel opcional à esquerda.
 - **Hover:** fundo #B3123A + sombra de ação; `translateY(-1px)` em 120ms. **Active:** #B3123A, sem sombra, `scale(.98)`. **Focus-visible:** anel 3px rosa-tinta #F4274F com offset 2px (visível sobre branco e sobre o próprio botão). **Disabled:** fundo #E4E4E4, texto #5F5F5F, sem sombra, `cursor: not-allowed`. **Loading:** spinner branco, largura mantida, texto "Salvando…" para leitores de tela.
 - **Secundário "Adicionar ao carrinho"** (fundo branco, borda 1.5px grafite, texto grafite): hover com fundo #F4F4F4. No card pode virar botão circular de sacola (referência 03), em grafite escuro, com `aria-label`.
 - **Terciário/link:** texto #D81B43 sublinhado no hover.
-- **Suporte WhatsApp:** botão flutuante discreto (ícone, borda grafite), nunca no lugar do CTA principal e sem nenhum fluxo de pedido por lá.
+- **Suporte WhatsApp:** link discreto no rodapé e nos becos sem saída (ex.: pedido não encontrado), nunca no lugar do CTA principal e sem nenhum fluxo de pedido por lá. Número provisório: (83) 92160-1981, em `lib/whatsapp.ts`.
 
 ### Chips e tags
 - **Filtro/categoria:** pílula, fundo branco, borda #E4E4E4, texto grafite; selecionado: fundo rosa suave, borda e texto rosa profundo.
@@ -297,7 +314,16 @@ Linguagem arredondada, herdada da gota e da tipografia: raio 6px em inputs, 12px
 - Cabeçalho branco, logo à esquerda, busca em destaque, carrinho com contador (bolinha rosa forte, texto branco). Mobile: menu hambúrguer + busca expansível; categorias em chips roláveis. Link ativo: sublinhado de 2px rosa-tinta, não só mudança de cor.
 
 ### Editor 2D (componente de assinatura)
-Preview do produto em fundo cinza card, área de impressão marcada por contorno tracejado rosa-tinta (1.5px), alças de redimensionar/girar circulares de 24px (alvo de 44px) com borda rosa-tinta e miolo branco. Texto "Preview aproximado: em caneca a arte dá a volta" visível perto do preview.
+Prévia do produto com a área de impressão em tracejado rosa-tinta. No modo Livre a arte é manipulada **direto no produto**: arrastar move, o botão grafite no canto redimensiona e gira (alvo de 44px) e dois dedos fazem pinça; fora da arte, arrastar gira o produto. No teclado: setas movem, + e - mudam o tamanho, [ e ] giram. Abaixo de 1200px a prévia fica presa no topo (no celular, com até 30% da altura da tela). Texto "prévia aproximada: a arte acompanha a curva" visível perto do preview.
+
+### Arte do cliente
+A arte aparece em todo lugar onde o pedido aparece: sacola, resumo, acompanhamento público, ficha do pedido e fila de produção.
+
+### Carregamento
+`CarregandoGota`: a gota da marca enche de tinta e esvazia em onda, com o texto do que está carregando (`role="status"`). Com movimento reduzido, fica parada pela metade. Não usar "Carregando…" solto.
+
+### Entrega
+Só Cabedelo e João Pessoa/PB. Cidade e bairro são listas fechadas (seletor nativo); o frete aparece assim que o bairro é escolhido e já entra no total.
 
 ## Do's and Don'ts
 
@@ -307,6 +333,7 @@ Preview do produto em fundo cinza card, área de impressão marcada por contorno
 - **Do** consumir apenas tokens semânticos (`--cor-acao`, `--cor-texto`...) no código da UI.
 - **Do** mostrar variações como swatches circulares (pingos) com borda fina e nome acessível (`aria-label="Cor azul"`).
 - **Do** manter alvos de toque >= 44px e anel de foco visível em tudo que é interativo.
+- **Do** mover o foco junto quando o conteúdo focado some (remover item, abrir ou fechar ficha no celular, erro de login).
 - **Do** falar com a cliente final em pt-BR direto e simpático (ver Tom de voz).
 
 ### Don't:
@@ -324,7 +351,7 @@ Preview do produto em fundo cinza card, área de impressão marcada por contorno
 Calorosa, direta e criativa, como uma amiga que entende de personalização. Frases curtas, verbos de ação, sem jargão técnico, sem exagero de exclamações (no máximo uma por tela).
 
 - **CTAs:** "Personalizar", "Adicionar ao carrinho", "Finalizar pedido", "Pagar com Pix", "Acompanhar pedido". Evitar "Submeter", "Prosseguir".
-- **Sugestões de microcopy:** "Crie a sua arte", "Sua arte, do seu jeito", "Imprimindo ideias". Aprovação de arte: "Quer aprovar a arte antes de imprimirmos?".
+- **Sugestões de microcopy:** "Crie a sua arte", "Sua arte, do seu jeito", "Imprimindo ideias".
 - **Erros úteis:** "Essa imagem é pequena e pode ficar borrada. Envie uma com pelo menos X px." Nunca culpar o cliente.
 - **Status do pedido:** "Recebemos seu pedido", "Estamos produzindo", "Pronto! Pode retirar / já saiu para entrega", "Entregue".
 - **Moeda e formato:** "R$ 49,90", datas "18/10/2026", tratamento por "você".

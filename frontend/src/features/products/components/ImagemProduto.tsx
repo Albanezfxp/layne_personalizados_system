@@ -70,5 +70,5 @@ export function ImagemProduto({ produto, cor, classNameArte, className, alt = ''
     )
   }
   if (!produto.personalizavel) return <FotoSimulada tipo={produto.arte} cor={cor} className={className} />
-  return <ProdutoArte tipo={produto.arte} cor={cor} className={classNameArte} />
+  return <ProdutoArte tipo={produto.arte} cor={cor} impressao={produto.impressao} className={classNameArte} />
 }

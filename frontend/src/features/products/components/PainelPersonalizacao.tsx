@@ -156,7 +156,7 @@ export function PainelPersonalizacao({ previa, className }: PainelPersonalizacao
               <span id={`${id}-enviar`} className={styles.soltarTitulo}>
                 {previa.carregando ? 'Abrindo imagem…' : 'Enviar imagem'}
               </span>
-              <span className={styles.soltarDica}>PNG, JPG ou WebP, até {TAMANHO_MAX_MB} MB</span>
+              <span className={styles.soltarDica}>PNG ou JPG, até {TAMANHO_MAX_MB} MB</span>
             </span>
           </label>
         )}

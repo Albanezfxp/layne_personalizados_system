@@ -92,7 +92,7 @@ export class DashboardService {
       ENTREGUE: entreguesNoMes,
     };
     for (const linha of emAbertoPorStatus) {
-      contagens[linha.status] = linha._count._all;
+      contagens[linha.status as StatusPedido] = linha._count._all;
     }
     const status = contagemPorStatus(contagens);
     const emAberto = status

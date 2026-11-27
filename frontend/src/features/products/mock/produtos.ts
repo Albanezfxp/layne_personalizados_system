@@ -1,16 +1,18 @@
-import type { Categoria, CorProduto, Produto } from '../../../types/produto'
+import type { Categoria, CorProduto, EspecImpressao, Produto, TipoArte } from '../../../types/produto'
 
 /*
- * DADOS DE EXEMPLO (mock local). Produtos, preços, cores e áreas de impressão são fictícios,
- * só para comparar as propostas de layout. Os dados reais virão da planilha da Layne.
+ * Catálogo local (mock). Personalizáveis: produtos, preços e medidas confirmados pela Layne em
+ * 26/11/2026 (ver impressao/README.md) e iguais ao seed do backend. Os demais itens (embalagem,
+ * carregadores, capinhas) ainda são DADOS DE EXEMPLO.
  */
 
-export const CATEGORIAS: Categoria[] = [
+const TODAS_CATEGORIAS: Categoria[] = [
   { id: 'canecas', nome: 'Canecas', acento: 'azul' },
   { id: 'xicaras', nome: 'Xícaras', acento: 'roxo' },
   { id: 'copos', nome: 'Copos', acento: 'verde' },
   { id: 'tacas', nome: 'Taças', acento: 'amarelo' },
   { id: 'squeezes', nome: 'Squeezes e garrafas', acento: 'azul' },
+  { id: 'azulejos', nome: 'Azulejos', acento: 'amarelo' },
   { id: 'embalagens', nome: 'Embalagens', acento: 'neutro' },
   { id: 'carregadores', nome: 'Carregadores', acento: 'verde' },
   { id: 'capinhas', nome: 'Capinhas', acento: 'roxo' },
@@ -28,6 +30,8 @@ export const CORES = {
   prata: { id: 'prata', nome: 'Prata', hex: '#C9CDD2' },
   transparente: { id: 'transparente', nome: 'Transparente', hex: '#DCE7EE', translucida: true },
   kraft: { id: 'kraft', nome: 'Kraft', hex: '#C49A6C' },
+  aluminio: { id: 'aluminio', nome: 'Alumínio', hex: '#AEB4BA' },
+  dourado: { id: 'dourado', nome: 'Dourado', hex: '#D4AF37' },
 } satisfies Record<string, CorProduto>
 
 /** Modelos aceitos nas capinhas (mock: a lista real vem da planilha da Layne). */
@@ -49,154 +53,103 @@ const MODELOS_CELULAR = [
  */
 const SOMENTE_PERSONALIZAVEIS = true
 
-const TODOS_PRODUTOS: Produto[] = [
-  {
-    id: 'caneca-porcelana-325',
-    sku: 'CAN-325',
-    nome: 'Caneca de porcelana',
-    capacidade: '325 ml',
+/* ---------- Personalizáveis ---------- */
+
+/** A Layne imprime sempre espelhado, hoje tudo em sublimação (a garrafa também aceita laser). */
+function impressao(larguraMm: number, alturaMm: number, modo: EspecImpressao['modo']): EspecImpressao {
+  return { larguraMm, alturaMm, modo, tecnica: 'SUBLIMACAO', espelhar: true }
+}
+
+const cm = (mm: number) => String(mm / 10).replace('.', ',')
+
+type DadosPersonalizavel = Omit<Produto, 'personalizavel' | 'areaImpressao' | 'impressao'> & { impressao: EspecImpressao }
+
+function personalizavel(p: DadosPersonalizavel): Produto {
+  return { ...p, personalizavel: true, areaImpressao: `${cm(p.impressao.larguraMm)} × ${cm(p.impressao.alturaMm)} cm` }
+}
+
+const CANECA = impressao(210, 97, 'VOLTA')
+const TERMICO = impressao(70, 80, 'FRENTE_VERSO')
+
+function caneca(
+  id: string,
+  sku: string,
+  nome: string,
+  precoCentavos: number,
+  descricao: string,
+  cores: CorProduto[],
+  arte: TipoArte = 'caneca',
+) {
+  return personalizavel({ id, sku, nome, categoria: 'canecas', precoCentavos, descricao, cores, arte, impressao: CANECA })
+}
+
+/** Azulejos: largura e altura em mm. */
+function azulejo(larguraMm: number, alturaMm: number, precoCentavos: number) {
+  const medida = `${larguraMm / 10}x${alturaMm / 10}`
+  return personalizavel({
+    id: `azulejo-${medida}`,
+    sku: `AZU-${medida.toUpperCase()}`,
+    nome: `Azulejo personalizado ${cm(larguraMm)} × ${cm(alturaMm)} cm`,
+    categoria: 'azulejos',
+    precoCentavos,
+    descricao: 'Sua foto ou arte na peça inteira.',
+    cores: [CORES.branco],
+    arte: 'azulejo',
+    impressao: impressao(larguraMm, alturaMm, 'PECA_INTEIRA'),
+  })
+}
+
+const PERSONALIZAVEIS: Produto[] = [
+  { ...caneca('caneca-branca', 'CAN-BRA', 'Caneca branca de porcelana', 3500, 'A clássica, com a arte dando a volta.', [CORES.branco]), destaque: 'mais-vendido' },
+  caneca('caneca-alca-interior-cor', 'CAN-COR', 'Caneca com alça e interior de cor', 4000, 'Porcelana com alça e interior coloridos.', [CORES.rosa, CORES.azul, CORES.verde, CORES.amarelo, CORES.preto], 'caneca-interior-cor'),
+  caneca('caneca-alca-coracao', 'CAN-COE', 'Caneca com alça de coração', 4500, 'Alça em formato de coração, ótima para presentear.', [CORES.branco], 'caneca-coracao'),
+  caneca('caneca-glitter', 'CAN-GLI', 'Caneca com glitter', 5000, 'Acabamento com glitter e arte dando a volta.', [CORES.branco], 'caneca-glitter'),
+  { ...caneca('caneca-magica', 'CAN-MGC', 'Caneca mágica', 6000, 'A arte aparece com bebida quente.', [CORES.preto], 'caneca-magica'), destaque: 'novo' },
+  caneca('caneca-casal', 'CAN-CAS', 'Caneca casal', 8000, 'Modelo casal, para presentear a dois.', [CORES.branco], 'caneca-casal'),
+  personalizavel({
+    id: 'caneca-shop-termica',
+    sku: 'CAN-SHP',
+    nome: 'Caneca shop térmica',
     categoria: 'canecas',
-    precoCentavos: 3990,
-    descricao: 'A clássica para fotos, frases e logos.',
-    cores: [CORES.branco, CORES.rosa, CORES.azul, CORES.verde, CORES.preto],
-    arte: 'caneca',
-    personalizavel: true,
-    areaImpressao: '20 × 9 cm',
-    destaque: 'mais-vendido',
-  },
-  {
-    id: 'caneca-magica-325',
-    sku: 'CAN-MAG',
-    nome: 'Caneca mágica',
-    capacidade: '325 ml',
-    categoria: 'canecas',
-    precoCentavos: 5490,
-    descricao: 'Preta por fora: a arte aparece com bebida quente.',
-    cores: [CORES.preto],
-    arte: 'caneca',
-    personalizavel: true,
-    areaImpressao: '20 × 9 cm',
-    destaque: 'novo',
-  },
-  {
-    id: 'caneca-chope-475',
-    sku: 'CAN-CHP',
-    nome: 'Caneca de chope',
-    capacidade: '475 ml',
-    categoria: 'canecas',
-    precoCentavos: 4990,
-    descricao: 'Vidro jateado com alça grossa, para nomes, datas e logos.',
-    cores: [CORES.transparente],
+    precoCentavos: 7500,
+    descricao: 'Térmica, com arte na frente e no verso.',
+    cores: [CORES.aluminio, CORES.branco],
     arte: 'caneca-chope',
-    personalizavel: true,
-    areaImpressao: '8 × 10 cm',
-  },
-  {
-    id: 'xicara-cafe-90',
-    sku: 'XIC-090',
-    nome: 'Xícara de café com pires',
-    capacidade: '90 ml',
-    categoria: 'xicaras',
-    precoCentavos: 2990,
-    descricao: 'Par de xícara e pires para o cafezinho com a sua marca.',
-    cores: [CORES.branco, CORES.preto],
-    arte: 'xicara',
-    personalizavel: true,
-    areaImpressao: '5 × 4 cm',
-  },
-  {
-    id: 'xicara-cha-200',
-    sku: 'XIC-200',
-    nome: 'Xícara de chá com pires',
-    capacidade: '200 ml',
-    categoria: 'xicaras',
-    precoCentavos: 3490,
-    descricao: 'Xícara larga, boa para frases curtas.',
-    cores: [CORES.branco, CORES.rosa, CORES.azul],
-    arte: 'xicara-cha',
-    personalizavel: true,
-    areaImpressao: '7 × 5 cm',
-  },
-  {
-    id: 'copo-long-drink-350',
-    sku: 'COP-LD350',
-    nome: 'Copo long drink',
-    capacidade: '350 ml',
+    impressao: TERMICO,
+  }),
+  personalizavel({
+    id: 'copo-termico',
+    sku: 'COP-TERM',
+    nome: 'Copo térmico',
     categoria: 'copos',
-    precoCentavos: 1490,
-    descricao: 'Acrílico resistente, sucesso em festas e aniversários.',
-    cores: [CORES.transparente, CORES.rosa, CORES.azul, CORES.verde, CORES.amarelo, CORES.roxo],
-    arte: 'copo-long',
-    personalizavel: true,
-    areaImpressao: '6 × 12 cm',
-    destaque: 'mais-vendido',
-  },
-  {
-    id: 'copo-termico-473',
-    sku: 'COP-TRM',
-    nome: 'Copo térmico inox',
-    capacidade: '473 ml',
-    categoria: 'copos',
-    precoCentavos: 8990,
-    descricao: 'Parede dupla e tampa, com gravação da sua arte.',
-    cores: [CORES.preto, CORES.branco, CORES.rosa, CORES.azul, CORES.verde],
+    precoCentavos: 7500,
+    descricao: 'Térmico, com arte na frente e no verso.',
+    cores: [CORES.aluminio, CORES.branco],
     arte: 'copo-termico',
-    personalizavel: true,
-    areaImpressao: '7 × 9 cm',
-    destaque: 'novo',
-  },
-  {
-    id: 'copo-twister-500',
-    sku: 'COP-TWS',
-    nome: 'Copo twister com canudo',
-    capacidade: '500 ml',
-    categoria: 'copos',
-    precoCentavos: 1990,
-    descricao: 'Com tampa e canudo, ideal para lembrancinhas.',
-    cores: [CORES.rosa, CORES.azul, CORES.verde, CORES.amarelo, CORES.roxo],
-    arte: 'copo-twister',
-    personalizavel: true,
-    areaImpressao: '7 × 8 cm',
-  },
-  {
-    id: 'taca-gin-580',
-    sku: 'TAC-GIN',
-    nome: 'Taça de gin',
-    capacidade: '580 ml',
-    categoria: 'tacas',
-    precoCentavos: 2490,
-    descricao: 'Acrílico com bojo largo para nomes e datas.',
-    cores: [CORES.transparente, CORES.rosa, CORES.roxo],
-    arte: 'taca',
-    personalizavel: true,
-    areaImpressao: '7 × 6 cm',
-  },
-  {
-    id: 'squeeze-aluminio-500',
-    sku: 'SQZ-500',
-    nome: 'Squeeze de alumínio',
-    capacidade: '500 ml',
+    impressao: TERMICO,
+    destaque: 'mais-vendido',
+  }),
+  personalizavel({
+    id: 'garrafa-termica-glitter',
+    sku: 'GRF-GLI',
+    nome: 'Garrafa térmica com glitter',
     categoria: 'squeezes',
-    precoCentavos: 3990,
-    descricao: 'Leve, com mosquetão, para academia e eventos.',
-    cores: [CORES.prata, CORES.preto, CORES.rosa, CORES.azul],
-    arte: 'squeeze',
-    personalizavel: true,
-    areaImpressao: '6 × 10 cm',
-  },
-  {
-    id: 'garrafa-termica-750',
-    sku: 'GRF-750',
-    nome: 'Garrafa térmica inox',
-    capacidade: '750 ml',
-    categoria: 'squeezes',
-    precoCentavos: 9990,
-    descricao: 'Parede dupla para bebidas quentes ou geladas.',
-    cores: [CORES.preto, CORES.branco, CORES.verde],
+    precoCentavos: 11000,
+    descricao: 'Garrafa térmica com arte na frente.',
+    cores: [CORES.rosa, CORES.dourado, CORES.prata, CORES.aluminio],
     arte: 'garrafa',
-    personalizavel: true,
-    areaImpressao: '6 × 12 cm',
-  },
+    impressao: impressao(120, 40, 'FRENTE'),
+  }),
+  azulejo(100, 100, 2800),
+  azulejo(150, 150, 3500),
+  azulejo(150, 200, 4800),
+  azulejo(100, 300, 6000),
+  azulejo(200, 300, 7500),
+  azulejo(300, 400, 15000),
+]
+
+const TODOS_PRODUTOS: Produto[] = [
+  ...PERSONALIZAVEIS,
   {
     id: 'caixa-presente',
     sku: 'EMB-CX',
@@ -291,3 +244,6 @@ const TODOS_PRODUTOS: Produto[] = [
 export const PRODUTOS: Produto[] = SOMENTE_PERSONALIZAVEIS
   ? TODOS_PRODUTOS.filter((p) => p.personalizavel)
   : TODOS_PRODUTOS
+
+/** Só as categorias com produto na loja: nenhum filtro leva a uma lista vazia. */
+export const CATEGORIAS: Categoria[] = TODAS_CATEGORIAS.filter((c) => PRODUTOS.some((p) => p.categoria === c.id))

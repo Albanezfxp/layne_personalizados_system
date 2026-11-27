@@ -6,6 +6,8 @@ export interface EstadoFila {
   pedidos: PedidoFila[]
   carregando: boolean
   erro: boolean
+  /** Carregamento de quando a tela abre; as buscas seguintes são dentro do componente. */
+  primeiraCarga: boolean
   recarregar: () => void
 }
 
@@ -29,7 +31,11 @@ export function useFilaProducao(): EstadoFila {
   }, [tentativa])
 
   // Recarrega sem limpar a lista: a tela não pisca depois de mudar um status.
-  const recarregar = useCallback(() => setTentativa((n) => n + 1), [])
+  const recarregar = useCallback(() => {
+    // Depois de um erro não há o que preservar: a nova tentativa mostra o carregamento.
+    setEstado((e) => (e.erro ? { ...e, carregando: true, erro: false } : e))
+    setTentativa((n) => n + 1)
+  }, [])
 
-  return { ...estado, recarregar }
+  return { ...estado, primeiraCarga: estado.carregando && tentativa === 0, recarregar }
 }

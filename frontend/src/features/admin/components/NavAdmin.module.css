@@ -90,9 +90,7 @@
   height: 30px;
   padding: 12px 14px 0;
   color: var(--cor-texto-mudo);
-  font: 700 11px/1 var(--fonte-corpo);
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
+  font: 700 12px/1 var(--fonte-corpo);
 }
 
 .item {
@@ -144,7 +142,7 @@
   height: 22px;
   padding: 0 7px;
   border-radius: var(--raio-pill);
-  background: var(--rosa-tinta);
+  background: var(--cor-acao);
   color: var(--papel);
   font: 700 12px/22px var(--fonte-corpo);
   text-align: center;
@@ -230,4 +228,14 @@
     min-width: 12px;
     min-height: 0;
   }
+}
+
+/* "Sair" é um botão: mesma aparência dos itens do menu */
+.itemBotao {
+  width: 100%;
+  border: 0;
+  background-color: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }

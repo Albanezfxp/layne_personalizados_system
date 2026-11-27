@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { CarregandoGota } from '../../components/ui/CarregandoGota'
 import { Link } from 'react-router-dom'
 import { CabecalhoAdmin } from '../../features/admin/components/CabecalhoAdmin'
 import { FilaProducao } from '../../features/admin/components/FilaProducao'
@@ -68,18 +69,14 @@ export default function VisaoGeralPage() {
         }
       />
 
-      {!dados && (
-        <div className={styles.estado} role={erro ? 'alert' : 'status'}>
-          {erro ? (
-            <>
-              <p>Não foi possível carregar o painel agora.</p>
-              <button type="button" onClick={recarregar}>
-                Tentar de novo
-              </button>
-            </>
-          ) : (
-            <p>{carregando ? 'Carregando o painel…' : null}</p>
-          )}
+      {!dados && carregando && <CarregandoGota texto="Carregando o painel" />}
+
+      {!dados && erro && (
+        <div className={styles.estado} role="alert">
+          <p>Não foi possível carregar o painel agora.</p>
+          <button type="button" onClick={recarregar}>
+            Tentar de novo
+          </button>
         </div>
       )}
 
@@ -93,7 +90,8 @@ export default function VisaoGeralPage() {
       )}
 
       {dados && (
-        <>
+        <div className={styles.dados}>
+          {carregando && <CarregandoGota texto="Atualizando os números" local="sobre" />}
           <section className={styles.indicadores} aria-label="Indicadores do período" aria-busy={carregando}>
             {dados.indicadores.map((k) => (
               <article key={k.id} className={styles.indicador}>
@@ -138,7 +136,7 @@ export default function VisaoGeralPage() {
               ))}
             </aside>
           </section>
-        </>
+        </div>
       )}
     </>
   )

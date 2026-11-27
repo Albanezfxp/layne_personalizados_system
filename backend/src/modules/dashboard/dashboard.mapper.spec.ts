@@ -148,7 +148,6 @@ describe('auxiliares', () => {
     const r = contagemPorStatus({ EM_PRODUCAO: 3 });
     expect(r.map((s) => s.status)).toEqual([
       'RECEBIDO',
-      'AGUARDANDO_APROVACAO',
       'EM_PRODUCAO',
       'PRONTO',
       'ENTREGUE',

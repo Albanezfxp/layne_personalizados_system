@@ -12,6 +12,8 @@ import {
 } from '../../common/pagination/pagination.js';
 import { EmailDispatcherService } from '../emails/email-dispatcher.service.js';
 import { STATUS_COM_EMAIL } from '../emails/mails/status-alterado.mail.js';
+import { buscarBairro } from '../shipping-zones/area-entrega.js';
+import { StorageService } from '../storage/storage.service.js';
 import {
   camposEnderecoObrigatorios,
   type CreateOrderDto,
@@ -28,6 +30,7 @@ export class OrdersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly emails: EmailDispatcherService,
+    private readonly storage: StorageService,
   ) {}
 
   async findAll(query: ListOrdersQuery) {
@@ -82,6 +85,16 @@ export class OrdersService {
             quantity: true,
             unitPrice: true,
             totalPrice: true,
+            // Só a miniatura da arte; a chave do arquivo não sai da API.
+            customization: {
+              select: {
+                files: {
+                  where: { type: 'PREVIEW' },
+                  select: { storagePath: true },
+                  take: 1,
+                },
+              },
+            },
           },
         },
         statusHistory: {
@@ -91,16 +104,35 @@ export class OrdersService {
       },
     });
     if (!order) throw new NotFoundException('Pedido não encontrado.');
-    return order;
+    const items = await Promise.all(
+      (order.items ?? []).map(async ({ customization, ...item }) => ({
+        ...item,
+        previewUrl: await this.urlPreview(customization?.files[0]?.storagePath),
+      })),
+    );
+    return { ...order, items };
+  }
+
+  /** URL temporária da miniatura. Sem arte (ou com o storage falhando), o pedido abre assim mesmo. */
+  private async urlPreview(chave: string | undefined): Promise<string | null> {
+    if (!chave) return null;
+    try {
+      return (await this.storage.gerarUrlDownload(chave)).url;
+    } catch {
+      return null;
+    }
   }
 
   async create(dto: CreateOrderDto) {
-    const total =
-      dto.total ?? this.calcularTotal(dto.subtotal, dto.shippingFee ?? '0');
+    // O frete sai da tabela do servidor, não do valor enviado pelo navegador.
+    const shippingFee =
+      dto.deliveryType === 'ENTREGA' ? this.freteDe(dto) : '0';
+    const total = this.calcularTotal(dto.subtotal, shippingFee);
     try {
       return await this.prisma.order.create({
         data: {
           ...dto,
+          shippingFee,
           total,
           // Cria o primeiro registro do histórico junto com o pedido.
           statusHistory: { create: { toStatus: dto.status ?? 'RECEBIDO' } },
@@ -205,7 +237,10 @@ export class OrdersService {
           },
         });
         // A notificação nasce na mesma transação da mudança: se o envio falhar, o cron reenvia.
-        if (dto.status !== atual.status && STATUS_COM_EMAIL.includes(dto.status)) {
+        if (
+          dto.status !== atual.status &&
+          STATUS_COM_EMAIL.includes(dto.status)
+        ) {
           const notificacao = await tx.notification.create({
             data: {
               orderId: id,
@@ -233,6 +268,19 @@ export class OrdersService {
     } catch (e) {
       this.tratarErroPrisma(e);
     }
+  }
+
+  private freteDe(dto: CreateOrderDto): string {
+    const area = buscarBairro(
+      dto.addressCity ?? '',
+      dto.addressNeighborhood ?? '',
+    );
+    if (!area) {
+      throw new BadRequestException(
+        'Entregamos só em Cabedelo e João Pessoa. Confira a cidade e o bairro.',
+      );
+    }
+    return area.valor;
   }
 
   private calcularTotal(subtotal: string, shippingFee: string): string {

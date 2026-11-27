@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
+import { CarregandoGota } from '../../components/ui/CarregandoGota'
 import { useAuth } from './useAuth'
 
 export function RotaProtegida({ children }: { children: ReactNode }) {
@@ -7,11 +8,7 @@ export function RotaProtegida({ children }: { children: ReactNode }) {
   const local = useLocation()
 
   if (carregando) {
-    return (
-      <p role="status" aria-live="polite" style={{ padding: 24 }}>
-        Carregando…
-      </p>
-    )
+    return <CarregandoGota texto="Carregando" />
   }
   if (!usuario) {
     return <Navigate to="/admin/login" replace state={{ de: local.pathname + local.search + local.hash }} />
@@ -23,7 +20,7 @@ export function RotaProtegida({ children }: { children: ReactNode }) {
 export function RotaSoVisitante({ children }: { children: ReactNode }) {
   const { usuario, carregando } = useAuth()
   const local = useLocation()
-  if (carregando) return null
+  if (carregando) return <CarregandoGota texto="Carregando" />
   if (usuario) {
     const de = (local.state as { de?: string } | null)?.de
     return <Navigate to={de?.startsWith('/admin') ? de : '/admin'} replace />

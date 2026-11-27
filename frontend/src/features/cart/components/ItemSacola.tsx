@@ -5,7 +5,7 @@ import { Icone } from '../../../components/ui/Icone'
 import { Preco } from '../../../components/ui/Preco'
 import { formatarPreco } from '../../../utils/formatarPreco'
 import { nomeCompleto } from '../../products/catalogo'
-import { ImagemProduto } from '../../products/components/ImagemProduto'
+import { MiniaturaItem } from './MiniaturaItem'
 import { estiloCor } from '../../products/estiloCor'
 import type { LinhaCarrinho } from '../useCarrinho'
 import { UNIDADES_MAX } from '../tipos'
@@ -26,7 +26,7 @@ export function ItemSacola({ linha, indice, onUnidades, onRemover }: ItemSacolaP
   return (
     <li className={styles.item} style={{ '--i': indice } as CSSProperties}>
       <Link to={`/produto/${produto.id}?cor=${cor.id}`} className={styles.foto} tabIndex={-1} aria-hidden="true">
-        <ImagemProduto produto={produto} cor={cor} classNameArte={styles.arte} />
+        <MiniaturaItem linha={linha} classNameArte={styles.arte} />
       </Link>
 
       <div className={styles.info}>
@@ -81,7 +81,7 @@ export function ItemSacola({ linha, indice, onUnidades, onRemover }: ItemSacolaP
         <p className={styles.total}>
           <Preco centavos={linha.totalCentavos} />
         </p>
-        <button type="button" className={styles.remover} onClick={onRemover} aria-label={`Remover ${nome} da sacola`}>
+        <button type="button" className={styles.remover} data-remover onClick={onRemover} aria-label={`Remover ${nome} da sacola`}>
           <Icone nome="lixeira" tamanho={18} />
         </button>
       </div>

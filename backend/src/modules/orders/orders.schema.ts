@@ -3,7 +3,7 @@ import { paginationQuerySchema } from '../../common/pagination/pagination.js';
 
 // Enums espelhando o schema do Prisma.
 export const orderStatusEnum = z.enum(
-  ['RECEBIDO', 'AGUARDANDO_APROVACAO', 'EM_PRODUCAO', 'PRONTO', 'ENTREGUE'],
+  ['RECEBIDO', 'EM_PRODUCAO', 'PRONTO', 'ENTREGUE'],
   { error: 'Status do pedido inválido.' },
 );
 export const paymentStatusEnum = z.enum(

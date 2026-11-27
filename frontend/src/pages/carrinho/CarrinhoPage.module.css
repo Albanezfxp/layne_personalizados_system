@@ -53,7 +53,7 @@
 }
 
 .passo span {
-  color: var(--cor-marca);
+  color: var(--cor-acao);
 }
 
 .titulo {
@@ -112,9 +112,10 @@
 .sacola {
   display: grid;
   grid-template-rows: 1fr;
+  /* Termina em 480ms; a gota do checkout espera por isso (--base em EtapasCheckout.module.css). */
   transition:
-    grid-template-rows 480ms var(--ease-padrao) 120ms,
-    opacity 280ms var(--ease-padrao) 200ms;
+    grid-template-rows 420ms var(--ease-padrao) 60ms,
+    opacity 280ms var(--ease-padrao) 120ms;
 }
 
 .sacolaInterna {
@@ -350,7 +351,7 @@
   background-color: var(--cor-escura);
   color: var(--cor-sobre-escura);
   font-family: var(--fonte-titulo);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 
@@ -450,7 +451,7 @@
 
 .garantias svg {
   flex: none;
-  color: var(--cor-marca);
+  color: var(--cor-acao);
 }
 
 @media (max-width: 1023.98px) {

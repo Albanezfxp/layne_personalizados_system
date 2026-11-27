@@ -34,6 +34,7 @@ function setup(statusAtual = 'RECEBIDO') {
   const service = new OrdersService(
     prisma as unknown as PrismaService,
     emails as unknown as EmailDispatcherService,
+    {} as never,
   );
   return { service, tx, emails, order };
 }
@@ -48,6 +49,7 @@ describe('OrdersService.notifyReceived — e-mail de pedido recebido', () => {
     const service = new OrdersService(
       prisma as unknown as PrismaService,
       emails as unknown as EmailDispatcherService,
+      {} as never,
     );
     return { service, prisma, emails };
   }
@@ -74,7 +76,9 @@ describe('OrdersService.notifyReceived — e-mail de pedido recebido', () => {
 
   it('404 quando o pedido não existe', async () => {
     const { service, emails } = setupRecebido(null);
-    await expect(service.notifyReceived('x')).rejects.toThrow('Pedido não encontrado.');
+    await expect(service.notifyReceived('x')).rejects.toThrow(
+      'Pedido não encontrado.',
+    );
     expect(emails.dispatch).not.toHaveBeenCalled();
   });
 });
@@ -100,15 +104,12 @@ describe('OrdersService.updateStatus — e-mail ao cliente', () => {
     },
   );
 
-  it.each(['RECEBIDO', 'AGUARDANDO_APROVACAO'])(
-    'não envia e-mail para %s',
-    async (status) => {
-      const { service, tx, emails } = setup('EM_PRODUCAO');
-      await service.updateStatus('o1', { status } as never);
-      expect(tx.notification.create).not.toHaveBeenCalled();
-      expect(emails.dispatch).not.toHaveBeenCalled();
-    },
-  );
+  it.each(['RECEBIDO'])('não envia e-mail para %s', async (status) => {
+    const { service, tx, emails } = setup('EM_PRODUCAO');
+    await service.updateStatus('o1', { status } as never);
+    expect(tx.notification.create).not.toHaveBeenCalled();
+    expect(emails.dispatch).not.toHaveBeenCalled();
+  });
 
   it('não envia e-mail quando o status não muda', async () => {
     const { service, tx, emails } = setup('PRONTO');

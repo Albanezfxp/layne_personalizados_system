@@ -44,14 +44,12 @@
   font-size: 13px;
   font-weight: 600;
   line-height: 16px;
-  letter-spacing: 0.08em;
   text-decoration: none;
-  text-transform: uppercase;
 }
 
 @media (hover: hover) {
   .voltar:hover {
-    color: var(--cor-marca);
+    color: var(--cor-acao);
   }
 }
 
@@ -74,9 +72,9 @@
   block-size: 20px;
   padding: 0 5px;
   border-radius: 999px;
-  background-color: var(--cor-marca);
+  background-color: var(--cor-acao);
   color: var(--papel);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 14px;
 }
@@ -181,13 +179,40 @@
   font-size: 12px;
   font-weight: 700;
   line-height: 16px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .aba[aria-pressed='true'] {
   background-color: var(--papel);
   color: var(--grafite-profundo);
+}
+
+/* Celular e tablet: a prévia fica presa no topo enquanto a pessoa edita. */
+@media (max-width: 1199px) {
+  .palcoFixo {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    gap: var(--esp-2);
+    padding-block: var(--esp-2);
+    background-color: var(--papel);
+  }
+}
+
+@media (max-width: 899px) {
+  .palcoFixo {
+    margin-inline: calc(var(--margem) * -1);
+    padding-inline: var(--margem);
+    border-bottom: 1px solid var(--cor-borda);
+  }
+
+  /* A altura da prévia não passa de um terço da tela (o resto é do formulário e do teclado). */
+  .palcoFixo .previa > * {
+    max-width: calc(30svh * var(--proporcao, 1));
+  }
+
+  .palcoFixo .dicaGiro {
+    display: none;
+  }
 }
 
 /* Coluna de opções */
@@ -211,8 +236,6 @@
   font-size: 12px;
   font-weight: 700;
   line-height: 16px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
 }
 
 /* Na legenda do fieldset, o espaço vem do gap do .opcao */
@@ -250,8 +273,6 @@ legend.rotulo {
   font-size: 12px;
   font-weight: 700;
   line-height: 16px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
 }
 
 .precoValor {
@@ -445,13 +466,11 @@ legend.rotulo {
   padding: 0 22px;
   border: 0;
   border-radius: 999px;
-  background-color: var(--cor-marca);
+  background-color: var(--cor-acao);
   color: var(--papel);
-  font-size: 13px;
+  font-size: var(--texto-sm);
   font-weight: 800;
   line-height: 16px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   white-space: nowrap;
   transition:
     background-color var(--dur-rapida) var(--ease-padrao),
@@ -464,7 +483,7 @@ legend.rotulo {
 
 @media (hover: hover) {
   .adicionar:hover {
-    background-color: var(--cor-acao);
+    background-color: var(--cor-acao-hover);
   }
 }
 
@@ -484,13 +503,15 @@ legend.rotulo {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 360px;
     grid-template-areas:
-      'palco opcoes'
-      'info opcoes';
+      'info opcoes'
+      'palco opcoes';
+    grid-template-rows: auto 1fr;
     gap: var(--esp-8) 40px;
   }
 
   .palco {
     grid-area: palco;
+    align-self: start;
   }
 
   .info {
@@ -575,4 +596,45 @@ legend.rotulo {
     align-self: flex-start;
     min-height: calc(100svh - 134px - var(--altura-barra) - 40px);
   }
+}
+
+/* Alvos de toque de 44px */
+.marca {
+  align-items: center;
+  min-height: 44px;
+}
+
+.aba {
+  min-height: 44px;
+  min-width: 72px;
+}
+
+.cores {
+  gap: 4px;
+}
+
+.cor {
+  place-items: center;
+  justify-content: center;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.seta {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.quantidade {
+  height: 48px;
+}
+
+.quantidade button {
+  inline-size: 44px;
+  block-size: 44px;
+}
+
+.quantidade input {
+  min-height: 44px;
 }

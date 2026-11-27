@@ -6,6 +6,7 @@ import { FILTRO_SEM_PAGAMENTO, ListaPedidos } from '../../features/orders/compon
 import { codigoPedido, estaNaFila } from '../../features/orders/statusPedido'
 import type { PedidoResumo } from '../../features/orders/tipos'
 import { usePedidos } from '../../features/orders/usePedidos'
+import { useFocoDaFicha } from '../../lib/foco'
 import styles from './PedidosPage.module.css'
 
 /** Em andamento (mais antigo primeiro) → sem pagamento → entregues (mais recente primeiro). */
@@ -28,11 +29,12 @@ function ordenar(a: PedidoResumo, b: PedidoResumo) {
  */
 export default function PedidosPage() {
   const [params, setParams] = useSearchParams()
-  const { pedidos, carregando, erro, recarregar } = usePedidos()
+  const { pedidos, carregando, erro, primeiraCarga, recarregar } = usePedidos()
 
   const busca = params.get('busca') ?? ''
   const filtro = params.get('status') ?? ''
   const abertoId = params.get('pedido')
+  useFocoDaFicha(abertoId)
 
   const visiveis = useMemo(() => {
     const termo = busca.trim().toLowerCase()
@@ -80,6 +82,7 @@ export default function PedidosPage() {
           pedidos={visiveis}
           ativoId={ativoId}
           carregando={carregando}
+          primeiraCarga={primeiraCarga}
           erro={erro}
           busca={busca}
           filtro={filtro}

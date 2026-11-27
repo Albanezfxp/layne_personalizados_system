@@ -89,6 +89,21 @@ enum ProductHighlight {
   NOVO
 }
 
+// Técnica de impressão usada pela Layne.
+enum PrintTechnique {
+  SUBLIMACAO
+  DTF
+  LASER
+}
+
+// Como a arte ocupa o produto.
+enum PrintAreaMode {
+  VOLTA // dá a volta (caneca): printWidthMm é a faixa inteira
+  FRENTE // um lado só
+  FRENTE_VERSO // frente e/ou verso, cada lado com printWidthMm x printHeightMm
+  PECA_INTEIRA // a peça toda (azulejo)
+}
+
 enum ImportStatus {
   PROCESSANDO
   CONCLUIDO
@@ -228,6 +243,11 @@ model DesignTemplate {
   printHeightMm Int
   minDpi        Int     @default(150)
   idealDpi      Int     @default(300)
+  // Como o arquivo vai para a impressora
+  technique PrintTechnique @default(SUBLIMACAO)
+  mirror    Boolean        @default(true)
+  areaMode  PrintAreaMode  @default(FRENTE)
+  bleedMm   Int            @default(0)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

@@ -38,6 +38,10 @@ export interface ProdutoBanco {
     name: string;
     printWidthMm: number;
     printHeightMm: number;
+    technique: string;
+    mirror: boolean;
+    areaMode: string;
+    bleedMm: number;
   }>;
 }
 
@@ -60,6 +64,14 @@ export interface ProdutoApi {
   arte: string;
   personalizavel: boolean;
   areaImpressao?: string;
+  printSpec?: {
+    larguraMm: number;
+    alturaMm: number;
+    modo: string;
+    tecnica: string;
+    espelhar: boolean;
+    sangriaMm: number;
+  };
   destaque?: 'mais-vendido' | 'novo';
   variacao?: { nome: string; opcoes: string[] };
   variantes: Array<{
@@ -125,6 +137,14 @@ export function mapearProduto(p: ProdutoBanco): ProdutoApi {
           template.printWidthMm,
           template.printHeightMm,
         ),
+        printSpec: {
+          larguraMm: template.printWidthMm,
+          alturaMm: template.printHeightMm,
+          modo: template.areaMode,
+          tecnica: template.technique,
+          espelhar: template.mirror,
+          sangriaMm: template.bleedMm,
+        },
       }),
     ...(p.highlight && {
       destaque:

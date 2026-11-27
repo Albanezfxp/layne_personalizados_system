@@ -15,7 +15,7 @@ Entrega o ciclo completo do pedido, da escolha do produto até a produção.
 ### Loja (cliente)
 
 - Catálogo com estilo de e-comerce
-- Página de produto com variações (cor, tamanho) e campos de personalização: texto, upload de arte/logo/foto, opcao se o cliente quer fazer a Aprovação de arte pelo cliente e observações.
+- Página de produto com variações (cor, tamanho) e campos de personalização: texto, upload de arte/logo/foto e observações.
 - Carrinho e checkout com cadastro leve (nome, WhatsApp, e-mail).
 - Pagamento online com Pix e cartão.
 - Acompanhamento do pedido por link ou e-mail.
@@ -58,7 +58,7 @@ Decisão atualizada: o editor 2D **faz parte da v1**. O valor dessa parte ainda 
 | ------------------------ | ----------------------------- | ----------------------- | ------------------------------------------------------------------------------------ |
 | Pagamento (Pix e cartão) | Mercado Pago ou Asaas         | Sim (única obrigatória) | Gateway a escolher com a cliente; conta no CPF/CNPJ da Layne; taxas cobradas à Layne |
 | E-mail transacional      | Resend, Brevo ou SMTP simples | Sim                     | Confirmação e mudança de status                                                      |
-| Frete                    | Melhor Envio ou Correios      | layne faz o frete       | Só se a Layne enviar pedidos; senão retirada/entrega local                           |
+| Frete                    | Tabela por bairro             | Sim (Layne entrega)     | Só Cabedelo e João Pessoa/PB; valores em `backend/src/modules/shipping-zones/area-entrega.ts` |
 | WhatsApp                 | Botão de suporte              | Sim                     | Notificação automática pela API oficial tem custo por mensagem — não usar na v1      |
 | Armazenamento das artes  | Na própria VPS                | Sim                     | Prever limpeza periódica ou storage externo (ex.: Cloudflare R2)                     |
 
@@ -79,7 +79,6 @@ Decisão atualizada: o editor 2D **faz parte da v1**. O valor dessa parte ainda 
 ## Pontos em aberto (não assumir; perguntar ao Gabriel)
 
 - [ Entrega tb,] Entrega dos pedidos ou só retirada na loja (define se frete entra)?
-- [opcao que o cliente decide se quer ou nao aprovar ] Aprovação de arte pelo cliente antes da produção, ou produção direta?
 - [ quantidade infinita] Quantidade de produtos na planilha e se todos são personalizáveis.
 - [ Logo sera enviada, quando enviada mudar aqui] Logo, identidade visual e domínio da Layne já definidos?
 - [ Layne ou suas duas funcionarias todas com o mesmo login] Quem cadastra produtos e atualiza preços no dia a dia?

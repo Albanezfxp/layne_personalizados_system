@@ -87,7 +87,7 @@ button.etapaBotao {
   border: 1.5px solid var(--cor-borda-campo);
   border-radius: 999px;
   background-color: var(--papel);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   line-height: 14px;
 }
@@ -99,7 +99,7 @@ button.etapaBotao {
 
 .etapa[data-estado='atual'] .etapaNumero {
   border-color: var(--cor-marca);
-  background-color: var(--cor-marca);
+  background-color: var(--cor-acao);
   color: var(--papel);
 }
 
@@ -223,7 +223,7 @@ button.etapaBotao {
 }
 
 .estilo:has(.estiloInput:checked) .estiloNome {
-  color: var(--cor-marca);
+  color: var(--cor-acao);
 }
 
 .estilo:has(.estiloInput:focus-visible) {
@@ -409,7 +409,7 @@ button.etapaBotao {
 
 .enviarMais {
   flex: none;
-  color: var(--cor-marca);
+  color: var(--cor-acao);
 }
 
 .fotoEnviada {
@@ -466,7 +466,7 @@ button.etapaBotao {
   position: relative;
   flex: none;
   padding: 6px 4px;
-  color: var(--cor-marca);
+  color: var(--cor-acao);
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
@@ -507,11 +507,9 @@ button.etapaBotao {
 
 .rotulo {
   color: var(--cor-texto-apoio);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 14px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
 }
 
 .pronto {

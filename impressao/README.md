@@ -1,46 +1,52 @@
 # Impressão das personalizações
 
-Etapa: definir como a arte criada no site chega pronta para a produção da Layne.
-Atualizado em 24/11/2026.
+Como a arte criada no site chega pronta para a produção da Layne.
+Atualizado em 26/11/2026, com as respostas da Layne.
 
-## O que já sabemos (confirmado pela Layne)
+## Confirmado pela Layne
 
 | Item | Informação |
 |---|---|
-| Técnicas usadas | Sublimação e laser |
-| Formatos de arquivo citados | PNG, JPEG e PDF |
+| Técnicas | Sublimação, DTF e laser |
+| Impressoras | Epson e HP LaserJet |
+| Formatos | PNG, PDF e JPG |
+| Papel | A3 e A4 |
+| Espelhado | Sim |
+| Do cliente ela precisa | Arte em PNG ou JPG e a quantidade |
 
-## O que ainda não sabemos
+| Produto | Área da arte (cm) | Onde vai | Técnica | Variações e preço |
+|---|---|---|---|---|
+| Caneca de porcelana | 21 × 9,7 | Volta total | Sublimação | Branca R$ 35 · alça e interior de cor R$ 40 · alça de coração R$ 45 · glitter R$ 50 · mágica R$ 60 · casal R$ 80 |
+| Caneca shop térmica | 7 × 8 | Frente e verso | Sublimação | Alumínio ou branco, R$ 75 |
+| Copo térmico | 7 × 8 | Frente e verso | Sublimação | Alumínio ou branco, R$ 75 |
+| Garrafa térmica com glitter | 12 × 4 | Frente | Laser ou sublimação | Rosa, dourado, prata ou alumínio, R$ 110 |
+| Azulejo | Tamanho da peça | Peça inteira | Sublimação | 10×10 R$ 28 · 15×15 R$ 35 · 15×20 R$ 48 · 10×30 R$ 60 · 20×30 R$ 75 · 30×40 R$ 150 |
 
-- Qual produto usa sublimação e qual usa laser.
-- Se PNG/JPEG/PDF é o que o cliente envia ou o que ela manda para a impressora.
-- Largura × altura da área de impressão de cada produto (cm).
-- Se a arte dá a volta no produto (caneca, copo) ou é plana.
-- Se a sublimação sai espelhada.
-- Modelo da impressora e tamanho de papel (A4, A3, bobina).
-- Arquivos reais de exemplo (sublimação e laser) e foto de cada produto.
+## Como o site faz
 
-## Hipóteses (a confirmar com a Layne)
+1. **Editor:** a área segue a medida real do produto. Aceita PNG e JPG e avisa quando a imagem é pequena (menos de 150 dpi).
+2. **Ao adicionar à sacola:** gera a arte em 300 dpi no tamanho real, sem espelho, e envia junto as imagens originais do cliente.
+   - Caneca: um arquivo de 21 × 9,7 cm. Arte só na frente fica na metade direita; só no verso, na metade esquerda.
+   - Frente e verso (copo e caneca shop): uma peça por lado que tenha arte.
+3. **No painel**, na ficha do pedido:
+   - **Arquivo para impressora (PDF):** A4 (ou A3, se não couber), espelhado, repetido pela quantidade, com marcas de corte. Imprimir em **tamanho real (100%)**.
+   - **Gravação a laser:** marcar a opção para sair em preto puro, sem espelho.
+   - **Arte avulsa:** PNG, JPEG ou PDF, com opção de espelhar.
+   - **Imagem do cliente:** o arquivo como foi enviado.
 
-| Técnica | Arquivo de saída esperado |
-|---|---|
-| Sublimação | PNG com fundo transparente, 300 DPI, tamanho real da área, em cores, geralmente espelhado |
-| Laser | PNG ou PDF em preto e branco (um tom só), de preferência vetorial para texto e logo |
+A especificação de cada produto fica no `DesignTemplate` (`printWidthMm`, `printHeightMm`, `areaMode`, `technique`, `mirror`, `bleedMm`) e, enquanto a loja usa o catálogo local, em `frontend/src/features/products/mock/produtos.ts`. Mudou uma medida: alterar nos dois (o seed está em `backend/prisma/seed-data/catalogo.ts`).
 
-## Impacto no projeto
+## Perguntas pendentes para a Layne
 
-Cada produto precisa saber a sua técnica (sublimação ou laser). Isso define:
+1. Em 7 × 8 cm e 12 × 4 cm, qual medida é a largura? (O site assume a primeira.)
+2. Em quais produtos você usa DTF?
+3. Na garrafa, quando é laser e quando é sublimação? O "laser" é gravação a laser ou impressão na HP LaserJet?
+4. A caneca casal são duas canecas com duas artes diferentes?
+5. A caneca mágica e a com glitter usam a mesma área de 21 × 9,7 cm?
+6. Você deixa sobra (sangria) na caneca e no azulejo? Quantos milímetros? (Hoje: nenhuma.)
+7. O azulejo 30 × 40 não cabe no A3. Como você imprime?
+8. Pode mandar 3 arquivos que já imprimiu e uma foto de cada produto?
 
-1. Se o editor 2D mostra cor ou só preto e branco.
-2. Se a exportação sai espelhada.
-3. Qual formato o painel baixa.
+## Próximo passo
 
-Pode exigir campo novo no banco. **Não alterar o banco sem pedido explícito do Gabriel** (regra do projeto).
-
-## Plano
-
-1. **Descoberta:** fechar as perguntas pendentes com a Layne (ver `mensagem-layne.md`).
-2. **Template e exportação:** template por produto em mm e exportação em escala real (300 DPI).
-3. **Ficha de produção (PDF)** e botão de download da arte no painel.
-4. **Teste real:** a Layne imprime uma arte gerada pelo site e compara com a que ela faz hoje.
-5. **Folha com vários pedidos (gang sheet):** só se o volume justificar.
+**Teste real:** a Layne imprime um PDF gerado pelo site, aplica no produto e compara com o que faz hoje.

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { paginationQuerySchema } from '../../common/pagination/pagination.js';
 
 export const orderStatusSchema = z.enum(
-  ['RECEBIDO', 'AGUARDANDO_APROVACAO', 'EM_PRODUCAO', 'PRONTO', 'ENTREGUE'],
+  ['RECEBIDO', 'EM_PRODUCAO', 'PRONTO', 'ENTREGUE'],
   { error: 'Status inválido.' },
 );
 

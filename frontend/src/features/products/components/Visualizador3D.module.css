@@ -1,6 +1,11 @@
-.palco {
+.moldura {
   position: relative;
   width: 100%;
+}
+
+.palco {
+  position: absolute;
+  inset: 0;
   cursor: grab;
   touch-action: pan-y;
   user-select: none;

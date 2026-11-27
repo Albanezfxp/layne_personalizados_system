@@ -13,6 +13,7 @@ import NaoEncontradoPage from '../pages/NaoEncontradoPage'
 import PedidoPage from '../pages/pedido/PedidoPage'
 import ProdutoPage from '../pages/produto/ProdutoPage'
 import LayoutRaiz from './LayoutRaiz'
+import { CarregandoGota } from '../components/ui/CarregandoGota'
 
 export const router = createBrowserRouter([
   {
@@ -28,7 +29,7 @@ export const router = createBrowserRouter([
         ),
       }
     },
-    HydrateFallback: () => null,
+    HydrateFallback: () => <CarregandoGota texto="Carregando" />,
   },
   {
     // Painel da Layne: layout próprio, fora do carrinho da loja, e carregado
@@ -44,7 +45,7 @@ export const router = createBrowserRouter([
         ),
       }
     },
-    HydrateFallback: () => null,
+    HydrateFallback: () => <CarregandoGota texto="Carregando" />,
     children: [
       {
         index: true,

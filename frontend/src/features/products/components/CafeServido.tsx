@@ -1,5 +1,6 @@
 import { useId, type CSSProperties } from 'react'
 import type { TipoArte } from '../../../types/produto'
+import { arteBase } from '../modelosCaneca'
 import styles from './CafeServido.module.css'
 
 /*
@@ -121,7 +122,7 @@ interface CafeServidoProps {
 /** Camada decorativa por cima da prévia (não recebe toque nem clique). Só existe para os produtos com cena. */
 export function CafeServido({ tipo }: CafeServidoProps) {
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, '')
-  const cena = CENAS[tipo]
+  const cena = CENAS[arteBase(tipo)]
   if (!cena) return null
 
   const { boca, escala: e, topoJato: topo } = cena

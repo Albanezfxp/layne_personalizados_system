@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, NavLink } from 'react-router-dom'
+import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { useAuth } from '../../auth/useAuth'
 import { MENU_ADMIN } from '../navegacao'
 import type { ContadoresMenu } from '../tipos'
 import { IconeAdmin, MarcaLayne } from './IconeAdmin'
@@ -13,6 +14,16 @@ export function NavAdmin({ contadores }: { contadores: ContadoresMenu }) {
   const [aberto, setAberto] = useState(false)
   const navRef = useRef<HTMLElement>(null)
   const timer = useRef<number | undefined>(undefined)
+  const { logout } = useAuth()
+  const navegar = useNavigate()
+
+  async function sair() {
+    try {
+      await logout()
+    } finally {
+      navegar('/admin/login', { replace: true })
+    }
+  }
 
   const cancelarFechamento = () => {
     window.clearTimeout(timer.current)
@@ -94,12 +105,12 @@ export function NavAdmin({ contadores }: { contadores: ContadoresMenu }) {
         ))}
 
         <div className={styles.espaco} />
-        <Link className={styles.item} to="/catalogo">
+        <button type="button" className={`${styles.item} ${styles.itemBotao}`} onClick={() => void sair()}>
           <span className={styles.ic}>
             <IconeAdmin nome="sair" />
           </span>
           <span className={`${styles.rot} ${styles.txt}`}>Sair</span>
-        </Link>
+        </button>
       </nav>
     </div>
   )

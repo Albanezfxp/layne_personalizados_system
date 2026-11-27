@@ -40,6 +40,10 @@
   box-shadow: 0 0 0 3px var(--cor-selecao-fundo);
 }
 
+.area {
+  position: relative;
+}
+
 .itens {
   margin: 0;
   padding: 0;
@@ -68,8 +72,8 @@
 }
 
 .item[aria-current='true'] {
-  border-left-color: var(--cor-acao);
-  background: var(--cor-acao-suave);
+  border-left-color: var(--grafite-profundo);
+  background: var(--cor-superficie);
 }
 
 .item:focus-visible {
@@ -91,8 +95,8 @@
 .cliente {
   min-width: 0;
   overflow: hidden;
-  color: var(--cor-texto-apoio);
-  font-size: 12.5px;
+  color: var(--cor-texto);
+  font-size: var(--texto-sm);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -107,7 +111,7 @@
   border-radius: var(--raio-pill);
   background: var(--cor-tag-neutro-fundo);
   color: var(--cor-texto-apoio);
-  font: 700 11.5px/1.3 var(--fonte-titulo);
+  font: 700 12px/1.3 var(--fonte-titulo);
   white-space: nowrap;
 }
 

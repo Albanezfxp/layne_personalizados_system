@@ -5,6 +5,7 @@ import {
   TAMANHO_MIN_FRACAO,
   adaptarAoModo,
   escalaCheia,
+  ladoMinimoPx,
   ladosDoModo,
   temConteudo,
   type ElementoArte,
@@ -124,7 +125,7 @@ export function usePersonalizacao(faixa: Faixa | null) {
   async function abrirImagem(arquivo: File, definirErro: (erro: string | null) => void): Promise<ImagemPrevia | null> {
     definirErro(null)
     if (!TIPOS_IMAGEM.has(arquivo.type)) {
-      definirErro('Envie uma imagem em PNG, JPG ou WebP.')
+      definirErro('Envie uma imagem em PNG ou JPG.')
       return null
     }
     if (arquivo.size > TAMANHO_MAX_MB * 1024 * 1024) {
@@ -143,7 +144,7 @@ export function usePersonalizacao(faixa: Faixa | null) {
         nome: arquivo.name,
         largura,
         altura,
-        baixaResolucao: Math.max(largura, altura) < LADO_MIN_RECOMENDADO,
+        baixaResolucao: Math.max(largura, altura) < (faixa ? ladoMinimoPx(faixa.impressao) : LADO_MIN_RECOMENDADO),
       }
     } catch {
       URL.revokeObjectURL(url)

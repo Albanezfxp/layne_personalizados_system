@@ -137,3 +137,7 @@
     transition: none;
   }
 }
+
+.item {
+  min-height: 44px;
+}

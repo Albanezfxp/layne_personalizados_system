@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
-import { ETAPAS_FILA, STATUS_PEDIDO } from '../statusPedido'
+import { ETAPAS_FILA, STATUS_PEDIDO } from '../../orders/statusPedido'
 import type { PedidoFila } from '../tipos'
+import { useUrlArte } from '../useUrlArte'
 import styles from './FilaProducao.module.css'
 
 const ENTREGA = { RETIRADA: 'Retirada', ENTREGA: 'Envio' } as const
@@ -10,6 +11,11 @@ function diaMes(iso: string | null) {
   if (!iso) return '—'
   const [, mes, dia] = iso.split('-')
   return `${dia}/${mes}`
+}
+
+function Miniatura({ arteId }: { arteId: string }) {
+  const { url } = useUrlArte(arteId)
+  return url ? <img className={styles.miniatura} src={url} alt="" /> : <span className={styles.miniatura} />
 }
 
 export function FilaProducao({ pedidos }: { pedidos: PedidoFila[] }) {
@@ -57,12 +63,17 @@ export function FilaProducao({ pedidos }: { pedidos: PedidoFila[] }) {
             return (
               <tr key={p.numero} data-status={meta.chave}>
                 <td className={styles.pedido}>
-                  <span className={styles.linhaPrincipal}>
-                    <strong>{p.numero}</strong> · {p.cliente}
-                  </span>
-                  <span className={styles.linhaApoio}>
-                    {p.produto} × {p.quantidade} · {ENTREGA[p.entrega]}
-                  </span>
+                  <div className={styles.pedidoConteudo}>
+                    {p.previewId && <Miniatura arteId={p.previewId} />}
+                    <div className={styles.pedidoTextos}>
+                      <span className={styles.linhaPrincipal}>
+                        <strong>{p.numero}</strong> · {p.cliente}
+                      </span>
+                      <span className={styles.linhaApoio}>
+                        {p.produto} × {p.quantidade} · {ENTREGA[p.entrega]}
+                      </span>
+                    </div>
+                  </div>
                 </td>
                 <td className={styles.etapasCelula}>
                   <span className={styles.etapas} role="img" aria-label={`Etapa ${meta.etapa} de ${ETAPAS_FILA}`}>

@@ -12,13 +12,15 @@ import {
   TAMANHO_MIN_FRACAO,
   descreverElemento,
   escalaCheia,
+  ladoMinimoPx,
+  modosDisponiveis,
   recomendacaoVolta,
   type ElementoArte,
   type Faixa,
   type Lado,
 } from '../personalizacao'
 import type { Personalizacao } from '../usePersonalizacao'
-import { ACEITA_IMAGEM, LADO_MIN_RECOMENDADO, TAMANHO_MAX_MB, TINTAS } from '../usePersonalizacaoRapida'
+import { ACEITA_IMAGEM, TAMANHO_MAX_MB, TINTAS } from '../usePersonalizacaoRapida'
 import { EditorArea } from './EditorArea'
 import { SeletorCor } from './SeletorCor'
 import styles from './PersonalizarProduto.module.css'
@@ -45,8 +47,6 @@ interface PersonalizarProdutoProps {
   /** Lado que a prévia 3D está mostrando: é onde entram os elementos novos. */
   ladoVisivel: Lado
   corProduto: CorProduto
-  /** Área de impressão do produto, ex.: "20 × 9 cm" (base da recomendação de imagem para 360°). */
-  areaImpressao?: string
   /** Gira a prévia para mostrar um lado (ao escolher um elemento). */
   onMostrarLado: (lado: Lado) => void
   onAbrirTutorial: () => void
@@ -62,7 +62,6 @@ export function PersonalizarProduto({
   faixa,
   ladoVisivel,
   corProduto,
-  areaImpressao,
   onMostrarLado,
   onAbrirTutorial,
   seletor,
@@ -71,7 +70,8 @@ export function PersonalizarProduto({
   const id = useId()
   const sel = p.selecionado
   const [observacoesAbertas, setObservacoesAbertas] = useState(false)
-  const recomendacao = useMemo(() => recomendacaoVolta(faixa, areaImpressao), [faixa, areaImpressao])
+  const recomendacao = useMemo(() => recomendacaoVolta(faixa), [faixa])
+  const modos = modosDisponiveis(faixa.impressao)
 
   function escolher(el: ElementoArte) {
     p.selecionar(el.id)
@@ -100,11 +100,11 @@ export function PersonalizarProduto({
 
       {seletor}
 
-      <div data-tour="modo-impressao">
+      <div data-tour="modo-impressao" hidden={modos.length < 2}>
       <fieldset className={styles.grupo}>
         <legend className={styles.rotulo}>Onde imprimir</legend>
         <div className={styles.segmentado}>
-          {MODOS.map((modo) => (
+          {MODOS.filter((m) => modos.includes(m.id)).map((modo) => (
             <label
               key={modo.id}
               className={cx(styles.segmento, modo.id === 'frente-verso' && styles.segmentoLargo)}
@@ -129,22 +129,16 @@ export function PersonalizarProduto({
             <Icone nome="area" tamanho={18} className={styles.recomendacaoIcone} />
             <div>
               <p className={styles.recomendacaoTitulo}>Imagem para a volta inteira</p>
-              {recomendacao ? (
-                <>
-                  <p>
-                    Ideal: <strong>{formatar(recomendacao.larguraPx)} × {formatar(recomendacao.alturaPx)} px</strong> (
-                    {formatar(recomendacao.larguraCm)} × {formatar(recomendacao.alturaCm)} cm a 300 dpi), proporção{' '}
-                    {recomendacao.proporcao}.
-                  </p>
-                  <p>
-                    Mínimo: {formatar(recomendacao.minLarguraPx)} × {formatar(recomendacao.minAlturaPx)} px. Abaixo disso a
-                    arte pode sair borrada.
-                  </p>
-                </>
-              ) : (
-                <p>Use uma imagem bem larga (proporção de cerca de 2:1) e com 2000 px ou mais de largura.</p>
-              )}
-              <p>PNG, JPG ou WebP até {TAMANHO_MAX_MB} MB. Deixe as margens livres para a alça.</p>
+              <p>
+                Ideal: <strong>{formatar(recomendacao.larguraPx)} × {formatar(recomendacao.alturaPx)} px</strong> (
+                {formatar(recomendacao.larguraCm)} × {formatar(recomendacao.alturaCm)} cm a 300 dpi), proporção{' '}
+                {recomendacao.proporcao}.
+              </p>
+              <p>
+                Mínimo: {formatar(recomendacao.minLarguraPx)} × {formatar(recomendacao.minAlturaPx)} px. Abaixo disso a
+                arte pode sair borrada.
+              </p>
+              <p>PNG ou JPG até {TAMANHO_MAX_MB} MB. Deixe as margens livres para a alça.</p>
             </div>
           </div>
         )}
@@ -367,7 +361,7 @@ function EditorElemento({ p, el, faixa, corProduto, recomendacao, onMostrarLado 
   const noTopo = indice === p.elementos.length - 1
   const noFundo = indice === 0
 
-  const baixaVolta = el.tipo === 'imagem' && el.lado === 'volta' && recomendacao && el.imagem.largura < recomendacao.minLarguraPx
+  const baixaVolta = el.tipo === 'imagem' && el.lado === 'volta' && el.imagem.largura < recomendacao.minLarguraPx
   const baixa = el.tipo === 'imagem' && (el.imagem.baixaResolucao || Boolean(baixaVolta))
 
   function trocarLado(lado: Lado) {
@@ -393,7 +387,7 @@ function EditorElemento({ p, el, faixa, corProduto, recomendacao, onMostrarLado 
         <p role="status" className={styles.alerta}>
           <span>
             Este lado não está sendo impresso.{' '}
-            {p.modo !== 'volta' && (
+            {p.modo !== 'volta' && modosDisponiveis(faixa.impressao).includes('frente-verso') && (
               <button type="button" className={styles.link} onClick={() => p.definirModo('frente-verso')}>
                 Imprimir frente e verso
               </button>
@@ -451,10 +445,10 @@ function EditorElemento({ p, el, faixa, corProduto, recomendacao, onMostrarLado 
             <p className={styles.imagemNome}>{el.imagem.nome}</p>
             <p className={styles.imagemDetalhe}>
               {el.imagem.largura} × {el.imagem.altura} px
-              {baixaVolta && recomendacao
+              {baixaVolta
                 ? ` · para 360° o ideal é ${formatar(recomendacao.larguraPx)} px de largura`
                 : baixa
-                  ? ` · pode sair borrada (use ${LADO_MIN_RECOMENDADO} px ou mais)`
+                  ? ` · pode sair borrada (use ${formatar(ladoMinimoPx(faixa.impressao))} px ou mais no lado maior)`
                   : ' · boa qualidade'}
             </p>
           </div>

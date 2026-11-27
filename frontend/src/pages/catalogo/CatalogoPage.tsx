@@ -41,17 +41,6 @@ const DUVIDAS: UnfoldAccordionItem[] = [
     ),
   },
   {
-    id: 'aprovacao',
-    subtitle: 'Arte',
-    title: 'Posso aprovar a arte antes da produção?',
-    content: (
-      <p>
-        Sim, a escolha é sua. Ao personalizar, você indica se quer aprovar a arte antes da produção ou se prefere a
-        produção direta.
-      </p>
-    ),
-  },
-  {
     id: 'arquivos',
     subtitle: 'Arte',
     title: 'Que imagem posso enviar?',
@@ -160,14 +149,14 @@ export default function CatalogoPage() {
                 Do seu jeito.
               </h1>
               <p className={styles.heroLead}>
-                Canecas, copos, xícaras e squeezes com o seu nome, a sua foto ou a sua logo. Escolha, personalize e
+                Canecas, copos, garrafas e azulejos com o seu nome, a sua foto ou a sua logo. Escolha, personalize e
                 pague aqui mesmo, pelo celular.
               </p>
               <form role="search" className={styles.busca} onSubmit={(e) => { e.preventDefault(); buscar() }}>
                 <label htmlFor="busca-catalogo" className="sr-only">Buscar produtos</label>
                 <div className={styles.buscaCampo}>
                   <Icone nome="busca" tamanho={20} className={styles.buscaIcone} />
-                  <input id="busca-catalogo" type="search" className={styles.buscaInput} value={catalogo.busca} onChange={(e) => catalogo.definirBusca(e.target.value)} placeholder="Caneca, copo, xícara…" autoComplete="off" />
+                  <input id="busca-catalogo" type="search" className={styles.buscaInput} value={catalogo.busca} onChange={(e) => catalogo.definirBusca(e.target.value)} placeholder="Caneca, copo, azulejo…" autoComplete="off" />
                 </div>
                 <Button type="submit" tamanho="compacto">Buscar</Button>
               </form>

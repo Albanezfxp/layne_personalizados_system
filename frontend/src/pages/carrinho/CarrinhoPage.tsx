@@ -37,7 +37,11 @@ import {
   type ReciboPedido,
 } from "../../features/cart/components/PedidoConfirmado";
 import { WaveTransition } from "../../components/ui/WaveTransition";
-import { ImagemProduto } from "../../features/products/components/ImagemProduto";
+import { MiniaturaItem } from "../../features/cart/components/MiniaturaItem";
+import {
+  buscarBairro,
+  useAreaEntrega,
+} from "../../features/cart/areaEntrega";
 import { useAviso } from "../../features/products/useCarrinhoDemo";
 import { formatarPreco } from "../../utils/formatarPreco";
 import { cx } from "../../utils/texto";
@@ -100,6 +104,7 @@ export default function CarrinhoPage() {
   );
   const checkout = fase === "checkout" && linhas.length > 0;
   const vazia = linhas.length === 0;
+  const areaEntrega = useAreaEntrega(checkout && dados.entrega === "ENTREGA");
 
   // Dados do formulário sobrevivem a um recarregamento ou a uma ida ao produto para editar a arte.
   useEffect(() => {
@@ -173,6 +178,14 @@ export default function CarrinhoPage() {
 
   function removerLinha(linha: LinhaCarrinho, posicao: number) {
     carrinho.remover(linha.id);
+    // O botão focado sai da tela: leva o foco ao item que ocupou o lugar (ou ao título).
+    requestAnimationFrame(() => {
+      const botoes = document.querySelectorAll<HTMLElement>("[data-remover]");
+      const destino =
+        botoes[Math.min(posicao, botoes.length - 1)] ??
+        document.getElementById("sacola-vazia");
+      destino?.focus();
+    });
     avisar(`${nomeCompleto(linha.produto)} saiu da sacola.`, {
       rotulo: "Desfazer",
       executar: () => carrinho.restaurar(linha, posicao),
@@ -182,10 +195,13 @@ export default function CarrinhoPage() {
   function finalizar(evento: FormEvent) {
     evento.preventDefault();
     const encontrados = validarTudo(dados);
+    // Só entregamos nos bairros da tabela (o backend confere de novo).
+    if (dados.entrega === "ENTREGA" && !encontrados.bairro && !bairro)
+      encontrados.bairro = "Escolha um bairro atendido.";
     setErros(encontrados);
     const primeiro = ORDEM_CAMPOS.find((c) => encontrados[c]);
     if (primeiro) {
-      const campo = document.querySelector<HTMLInputElement>(
+      const campo = document.querySelector<HTMLElement>(
         `[data-campo="${primeiro}"]`,
       );
       campo?.focus();
@@ -201,7 +217,7 @@ export default function CarrinhoPage() {
           setRecibo({
             pedido: criado,
             linhas,
-            totalCentavos: subtotalCentavos,
+            totalCentavos: Math.round(Number(criado.total) * 100),
             dados,
           });
           window.scrollTo({ top: 0, behavior: "smooth" });
@@ -228,13 +244,19 @@ export default function CarrinhoPage() {
   /* ---------- Valores ---------- */
 
   const retirada = dados.entrega === "RETIRADA";
+  const bairro = retirada
+    ? undefined
+    : buscarBairro(areaEntrega.areas, dados.cidade, dados.bairro);
+  const freteCentavos = bairro ? Math.round(Number(bairro.valor) * 100) : 0;
+  const valorFrete = bairro
+    ? `${bairro.aConfirmar ? "a partir de " : ""}${formatarPreco(freteCentavos)}`
+    : "Escolha o bairro";
   const textoFrete = !checkout
     ? "Na próxima etapa"
     : retirada
       ? "Grátis"
-      : "A calcular";
-  // Frete de entrega ainda sem regra (zonas da Layne a definir): o total mostra só os produtos.
-  const totalCentavos = subtotalCentavos;
+      : valorFrete;
+  const totalCentavos = subtotalCentavos + (checkout ? freteCentavos : 0);
   const rotuloItens = plural(quantidade, "item", "itens");
 
   return (
@@ -353,7 +375,8 @@ export default function CarrinhoPage() {
                         erros={erros}
                         onCampo={alterarCampo}
                         onSair={sairDoCampo}
-                        textoFrete="A calcular"
+                        textoFrete={retirada ? "Por bairro" : valorFrete}
+                        areaEntrega={areaEntrega}
                         rodape={
                           <div className={styles.rodapeForm}>
                             <div className={styles.totalForm}>
@@ -379,7 +402,9 @@ export default function CarrinhoPage() {
                             <p className={styles.letraMiuda}>
                               {retirada
                                 ? "Você recebe o número do pedido e o link de acompanhamento por e-mail."
-                                : "O frete de entrega é confirmado pela Layne antes do pagamento."}
+                                : bairro?.aConfirmar
+                                  ? "O frete deste bairro é a partir do valor mostrado: a Layne confirma com você."
+                                  : "Entregamos em Cabedelo e João Pessoa."}
                             </p>
                           </div>
                         }
@@ -400,10 +425,7 @@ export default function CarrinhoPage() {
                     {linhas.map((linha, i) => (
                       <li key={linha.id} style={{ "--i": i } as CSSProperties}>
                         <span className={styles.miniFoto}>
-                          <ImagemProduto
-                            produto={linha.produto}
-                            cor={linha.cor}
-                          />
+                          <MiniaturaItem linha={linha} />
                           <span className={styles.miniQtd}>
                             {linha.unidades}
                           </span>
@@ -458,7 +480,7 @@ export default function CarrinhoPage() {
                     Pagamento por Pix ou cartão
                   </li>
                   <li>
-                    <Icone nome="aprovar" tamanho={18} />
+                    <Icone nome="check" tamanho={18} />
                     Acompanhe a produção por link e e-mail
                   </li>
                 </ul>
@@ -514,7 +536,7 @@ function FaixaSacola({
             className={styles.pilhaItem}
             style={{ "--i": i } as CSSProperties}
           >
-            <ImagemProduto produto={linha.produto} cor={linha.cor} />
+            <MiniaturaItem linha={linha} />
           </span>
         ))}
         {resto > 0 && (
@@ -553,7 +575,7 @@ function SacolaVazia() {
       >
         <path d="M12 1.5C12 1.5 3 13.2 3 20.2a9 9 0 0 0 18 0C21 13.2 12 1.5 12 1.5z" />
       </svg>
-      <h2 id="sacola-vazia">Sua sacola está vazia</h2>
+      <h2 id="sacola-vazia" tabIndex={-1}>Sua sacola está vazia</h2>
       <p>Escolha um produto e deixe ele com a sua cara.</p>
       <Button to="/catalogo">Ver produtos</Button>
     </section>

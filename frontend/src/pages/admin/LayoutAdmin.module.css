@@ -17,6 +17,11 @@
 }
 
 @media (max-width: 700px) {
+  /* Menu e conteúdo em duas linhas: sem isto a sobra de altura é dividida e abre um vão sob o menu. */
+  .raiz {
+    align-content: flex-start;
+  }
+
   .conteudo {
     flex-basis: 100%;
     gap: 16px;

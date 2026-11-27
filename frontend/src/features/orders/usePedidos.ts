@@ -9,6 +9,8 @@ export interface EstadoLista {
   pedidos: PedidoResumo[]
   carregando: boolean
   erro: boolean
+  /** Carregamento de quando a tela abre; as buscas seguintes são dentro do componente. */
+  primeiraCarga: boolean
   recarregar: () => void
 }
 
@@ -36,7 +38,7 @@ export function usePedidos(): EstadoLista {
     setTentativa((n) => n + 1)
   }, [])
 
-  return { ...estado, recarregar }
+  return { ...estado, primeiraCarga: estado.carregando && tentativa === 0, recarregar }
 }
 
 export interface EstadoPedido {
@@ -65,7 +67,11 @@ export function usePedido(id: string | undefined): EstadoPedido {
     }
   }, [id, tentativa])
 
-  const recarregar = useCallback(() => setTentativa((n) => n + 1), [])
+  // Depois de um erro, a nova tentativa volta a mostrar o carregamento.
+  const recarregar = useCallback(() => {
+    setEstado((e) => (e.erro ? { pedido: null, erro: false } : e))
+    setTentativa((n) => n + 1)
+  }, [])
   const atual = estado.id === id
 
   return {
