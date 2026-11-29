@@ -36,7 +36,8 @@ export interface ImagemPrevia {
   nome: string
   largura: number
   altura: number
-  baixaResolucao: boolean
+  /** Só a personalização rápida preenche; no editor o aviso depende do tamanho impresso. */
+  baixaResolucao?: boolean
 }
 
 export async function lerDimensoes(url: string): Promise<{ largura: number; altura: number }> {

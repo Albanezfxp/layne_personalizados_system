@@ -264,6 +264,12 @@
   background: var(--fundo-transparencia);
 }
 
+.controles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .visoes {
   display: inline-flex;
   align-self: flex-start;
@@ -309,6 +315,25 @@
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
+}
+
+/* Um lado do arquivo de impressão: a janela tem a proporção do lado e a arte desliza dentro dela. */
+.area.areaRecorte {
+  top: 40px;
+  left: calc(100px - 75px * var(--proporcao));
+  display: block;
+  width: calc(150px * var(--proporcao));
+  height: 150px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+}
+
+.arteRecortada {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  max-width: none;
 }
 
 .erroDownload {
@@ -366,6 +391,18 @@
   border-radius: var(--raio-sm);
   color: var(--cor-selecao-texto);
   text-align: center;
+}
+
+/* No verso a caneca está virada: a alça passa para a esquerda. */
+.caneca[data-lado='verso'] .alca {
+  left: -16px;
+  transform: scaleX(-1);
+}
+
+.caneca[data-lado='verso'] .corpo {
+  box-shadow:
+    inset 18px 0 30px rgb(61 61 61 / 0.08),
+    var(--sombra-card-hover);
 }
 
 .arteTexto {

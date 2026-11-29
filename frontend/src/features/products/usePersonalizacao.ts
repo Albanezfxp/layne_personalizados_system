@@ -5,7 +5,8 @@ import {
   TAMANHO_MIN_FRACAO,
   adaptarAoModo,
   escalaCheia,
-  ladoMinimoPx,
+  fundoBorrado,
+  imagemBorrada,
   ladosDoModo,
   temConteudo,
   type ElementoArte,
@@ -17,7 +18,6 @@ import {
   type ModoImpressao,
 } from './personalizacao'
 import {
-  LADO_MIN_RECOMENDADO,
   TAMANHO_MAX_MB,
   TINTAS,
   TIPOS_IMAGEM,
@@ -139,13 +139,7 @@ export function usePersonalizacao(faixa: Faixa | null) {
     try {
       const { largura, altura } = await lerDimensoes(url)
       urls.current.add(url)
-      return {
-        url,
-        nome: arquivo.name,
-        largura,
-        altura,
-        baixaResolucao: Math.max(largura, altura) < (faixa ? ladoMinimoPx(faixa.impressao) : LADO_MIN_RECOMENDADO),
-      }
+      return { url, nome: arquivo.name, largura, altura }
     } catch {
       URL.revokeObjectURL(url)
       definirErro('Não conseguimos abrir essa imagem. Tente outro arquivo.')
@@ -272,6 +266,10 @@ export function usePersonalizacao(faixa: Faixa | null) {
     carregando,
     observacoes,
     definirObservacoes: (valor: string) => setObservacoes(valor.slice(0, 500)),
+    /** A imagem tem poucos pixels para o tamanho em que está. */
+    imagemBorrada: (el: ElementoImagem) => faixa !== null && imagemBorrada(el, faixa),
+    /** A imagem de fundo tem poucos pixels para cobrir a área impressa. */
+    fundoBorrado: faixa !== null && fundo?.tipo === 'imagem' && fundoBorrado(fundo.imagem, faixa, ladosImpressos),
     /** Algum elemento está num lado que o modo atual não imprime. */
     foraDaImpressao: (el: ElementoArte) => !ladosImpressos.includes(el.lado),
   }

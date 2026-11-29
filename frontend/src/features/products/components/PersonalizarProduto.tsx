@@ -12,7 +12,7 @@ import {
   TAMANHO_MIN_FRACAO,
   descreverElemento,
   escalaCheia,
-  ladoMinimoPx,
+  larguraMinimaElemento,
   modosDisponiveis,
   recomendacaoVolta,
   type ElementoArte,
@@ -207,7 +207,6 @@ export function PersonalizarProduto({
           el={sel}
           faixa={faixa}
           corProduto={corProduto}
-          recomendacao={recomendacao}
           onMostrarLado={onMostrarLado}
         />
       )}
@@ -300,13 +299,13 @@ function FundoEstampa({ p }: { p: Personalizacao }) {
       {tipo === 'imagem' && (
         <>
           {p.fundo?.tipo === 'imagem' ? (
-            <div className={cx(styles.imagemInfo, p.fundo.imagem.baixaResolucao && styles.imagemBaixa)}>
+            <div className={cx(styles.imagemInfo, p.fundoBorrado && styles.imagemBaixa)}>
               <img src={p.fundo.imagem.url} alt="" className={styles.imagemMiniatura} />
               <div>
                 <p className={styles.imagemNome}>{p.fundo.imagem.nome}</p>
                 <p className={styles.imagemDetalhe}>
                   {p.fundo.imagem.largura} × {p.fundo.imagem.altura} px
-                  {p.fundo.imagem.baixaResolucao ? ' · pode sair borrada' : ' · boa qualidade'}
+                  {p.fundoBorrado ? ' · pode sair borrada' : ' · boa qualidade'}
                 </p>
               </div>
             </div>
@@ -347,12 +346,11 @@ interface EditorElementoProps {
   el: ElementoArte
   faixa: Faixa
   corProduto: CorProduto
-  recomendacao: ReturnType<typeof recomendacaoVolta>
   onMostrarLado: (lado: Lado) => void
 }
 
 /** Ajustes do elemento escolhido: conteúdo, fonte, cor, lado, posição, ordem, tamanho e rotação. */
-function EditorElemento({ p, el, faixa, corProduto, recomendacao, onMostrarLado }: EditorElementoProps) {
+function EditorElemento({ p, el, faixa, corProduto, onMostrarLado }: EditorElementoProps) {
   const id = useId()
   const fora = p.foraDaImpressao(el)
 
@@ -366,8 +364,7 @@ function EditorElemento({ p, el, faixa, corProduto, recomendacao, onMostrarLado 
   const noTopo = indice === p.elementos.length - 1
   const noFundo = indice === 0
 
-  const baixaVolta = el.tipo === 'imagem' && el.lado === 'volta' && el.imagem.largura < recomendacao.minLarguraPx
-  const baixa = el.tipo === 'imagem' && (el.imagem.baixaResolucao || Boolean(baixaVolta))
+  const baixa = el.tipo === 'imagem' && p.imagemBorrada(el)
 
   function trocarLado(lado: Lado) {
     p.atualizar(el.id, { lado })
@@ -450,11 +447,9 @@ function EditorElemento({ p, el, faixa, corProduto, recomendacao, onMostrarLado 
             <p className={styles.imagemNome}>{el.imagem.nome}</p>
             <p className={styles.imagemDetalhe}>
               {el.imagem.largura} × {el.imagem.altura} px
-              {baixaVolta
-                ? ` · para 360° o ideal é ${formatar(recomendacao.larguraPx)} px de largura`
-                : baixa
-                  ? ` · pode sair borrada (use ${formatar(ladoMinimoPx(faixa.impressao))} px ou mais no lado maior)`
-                  : ' · boa qualidade'}
+              {baixa
+                ? ` · pode sair borrada neste tamanho (diminua ou use ${formatar(larguraMinimaElemento(el, faixa))} px de largura ou mais)`
+                : ' · boa qualidade'}
             </p>
           </div>
         </div>

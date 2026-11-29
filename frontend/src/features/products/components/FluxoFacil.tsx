@@ -182,7 +182,17 @@ export function FluxoFacil({ fluxo: f, personalizacao: p, seletor, cores, cor, o
                     {i + 1}
                   </span>
                   {espaco === 'foto' ? (
-                    <EspacoFoto f={f} carregando={p.carregando} idBase={id} />
+                    <EspacoFoto
+                      f={f}
+                      carregando={p.carregando}
+                      borrada={
+                        (p.fundo?.tipo === 'imagem' && p.fundo.imagem.url === dados.foto?.url && p.fundoBorrado) ||
+                        p.elementos.some(
+                          (el) => el.tipo === 'imagem' && el.imagem.url === dados.foto?.url && p.imagemBorrada(el),
+                        )
+                      }
+                      idBase={id}
+                    />
                   ) : (
                     <div className={styles.espacoCampo}>
                       <label htmlFor={`${id}-${espaco}`} className={styles.espacoRotulo}>
@@ -273,7 +283,7 @@ function Cabecalho({ ref, titulo, apoio }: { ref: Ref<HTMLHeadingElement>; titul
   )
 }
 
-function EspacoFoto({ f, carregando, idBase }: { f: Fluxo; carregando: boolean; idBase: string }) {
+function EspacoFoto({ f, carregando, borrada, idBase }: { f: Fluxo; carregando: boolean; borrada: boolean; idBase: string }) {
   const foto = f.dados.foto
 
   function enviar(evento: ChangeEvent<HTMLInputElement>) {
@@ -296,7 +306,7 @@ function EspacoFoto({ f, carregando, idBase }: { f: Fluxo; carregando: boolean; 
           <img src={foto.url} alt="" className={styles.fotoMiniatura} />
           <div className={styles.fotoInfo}>
             <span className={styles.fotoNome}>{foto.nome}</span>
-            {foto.baixaResolucao ? (
+            {borrada ? (
               <span className={styles.fotoAlerta}>Foto pequena: pode sair borrada</span>
             ) : (
               <span className={styles.fotoOk}>Ótima para imprimir</span>

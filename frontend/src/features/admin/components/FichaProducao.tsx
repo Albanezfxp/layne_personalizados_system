@@ -21,6 +21,7 @@ import { mudarStatus, usePedido } from '../../orders/usePedidos'
 import { baixarArte, baixarFolhaImpressao, baixarOriginal, type FormatoArte } from '../baixarArte'
 import { escolherFolha, lerImpressao } from '../folhaImpressao'
 import { produtoDoItem } from '../produtoDoItem'
+import { vistasNaCaneca } from '../simulacaoCaneca'
 import { useUrlArte } from '../useUrlArte'
 import type { SituacaoPrazo } from '../prazo'
 import styles from './FichaProducao.module.css'
@@ -214,6 +215,7 @@ function Conteudo({
 }
 
 const ROTULO_TECNICA = { SUBLIMACAO: 'Sublimação', DTF: 'DTF', LASER: 'Laser' } as const
+const ROTULO_LADO = { frente: 'Frente', verso: 'Verso' } as const
 const cm = (mm: number) => String(mm / 10).replace('.', ',')
 
 function ArteFinal({
@@ -238,9 +240,16 @@ function ArteFinal({
   const [laser, setLaser] = useState(false)
   const [erroDownload, setErroDownload] = useState<string | null>(null)
   const [visao, setVisao] = useState<'arte' | 'caneca'>('arte')
+  const [ladoEscolhido, setLadoEscolhido] = useState<'frente' | 'verso'>('frente')
   const { ref: refPalco, url: previewUrl, falhou: previewFalhou } = useUrlArte(arteMiniatura?.id)
   // Sem arte nem texto não há o que simular: mostra o produto como ele é vendido.
   const original = !c || (c.files.length === 0 && !c.text) ? produtoDoItem(item) : null
+  const produto = produtoDoItem(item)?.produto
+  const vistas = temDesign && impressao && produto ? vistasNaCaneca(produto, impressao, c?.designJson) : null
+  const vista = vistas?.find((v) => v.lado === ladoEscolhido) ?? vistas?.[0]
+  // Arte do editor fora de caneca não tem o que simular; upload avulso continua com a simulação.
+  const temSimulacao = !temDesign || !impressao || vistas !== null
+  const naCaneca = temSimulacao && visao === 'caneca'
 
   const nomeBase = `${codigoPedido(numero)}-${item.id.slice(0, 8)}`
 
@@ -294,14 +303,31 @@ function ArteFinal({
       </div>
 
       {/* Já aparece enquanto o preview carrega, para o palco não pular. */}
-      {arteMiniatura && !previewFalhou && (
-        <div className={styles.visoes} role="group" aria-label="Como ver a arte">
-          <button type="button" className={styles.visao} aria-pressed={visao === 'arte'} onClick={() => setVisao('arte')}>
-            Só a arte
-          </button>
-          <button type="button" className={styles.visao} aria-pressed={visao === 'caneca'} onClick={() => setVisao('caneca')}>
-            Na caneca
-          </button>
+      {arteMiniatura && !previewFalhou && temSimulacao && (
+        <div className={styles.controles}>
+          <div className={styles.visoes} role="group" aria-label="Como ver a arte">
+            <button type="button" className={styles.visao} aria-pressed={!naCaneca} onClick={() => setVisao('arte')}>
+              Só a arte
+            </button>
+            <button type="button" className={styles.visao} aria-pressed={naCaneca} onClick={() => setVisao('caneca')}>
+              Na caneca
+            </button>
+          </div>
+          {naCaneca && vistas && vistas.length > 1 && (
+            <div className={styles.visoes} role="group" aria-label="Lado da caneca">
+              {vistas.map((v) => (
+                <button
+                  key={v.lado}
+                  type="button"
+                  className={styles.visao}
+                  aria-pressed={v === vista}
+                  onClick={() => setLadoEscolhido(v.lado)}
+                >
+                  {ROTULO_LADO[v.lado]}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -312,14 +338,37 @@ function ArteFinal({
           </div>
         ) : !c ? (
           <Icone nome="imagem" tamanho={32} />
-        ) : previewUrl && visao === 'arte' ? (
+        ) : previewUrl && !naCaneca ? (
           <img className={styles.previewImagem} src={previewUrl} alt="Arte final enviada pelo cliente" />
         ) : (
-        <div className={styles.caneca} role={previewUrl ? 'img' : undefined} aria-label={previewUrl ? 'Arte aplicada na caneca' : undefined} aria-hidden={previewUrl ? undefined : true}>
+        <div
+          className={styles.caneca}
+          data-lado={vista?.lado}
+          role={previewUrl ? 'img' : undefined}
+          aria-label={
+            previewUrl
+              ? `Arte aplicada na caneca${vista ? `, ${ROTULO_LADO[vista.lado].toLowerCase()}` : ''}`
+              : undefined
+          }
+          aria-hidden={previewUrl ? undefined : true}
+        >
           <span className={styles.corpo} />
           <span className={styles.alca} />
-          <span className={cn(styles.area, previewUrl && styles.areaArte)}>
-            {previewUrl ? (
+          <span
+            className={cn(styles.area, previewUrl && styles.areaArte, previewUrl && vista && styles.areaRecorte)}
+            style={previewUrl && vista ? ({ '--proporcao': vista.proporcao } as CSSProperties) : undefined}
+          >
+            {previewUrl && vista ? (
+              <img
+                className={styles.arteRecortada}
+                src={previewUrl}
+                alt=""
+                style={{
+                  width: `${100 / vista.fracao}%`,
+                  left: `${(0.5 - vista.centro / vista.fracao) * 100}%`,
+                }}
+              />
+            ) : previewUrl ? (
               <img className={styles.arteNaCaneca} src={previewUrl} alt="" />
             ) : c?.text ? (
               <span className={styles.arteTexto}>{c.text}</span>
@@ -339,8 +388,10 @@ function ArteFinal({
           ? 'Foto do produto original, sem personalização.'
           : !c
           ? 'Item sem personalização. Este produto não tem imagem no catálogo.'
-          : previewUrl && visao === 'arte'
+          : previewUrl && !naCaneca
           ? 'Arte plana, como o cliente montou.'
+          : previewUrl && vista
+          ? `Simulação aproximada: ${ROTULO_LADO[vista.lado].toLowerCase()} da caneca.`
           : previewUrl
             ? 'Simulação na caneca. Na peça real a arte dá a volta.'
             : 'Sem preview da arte. Na caneca a arte dá a volta. Área de impressão marcada em rosa.'}

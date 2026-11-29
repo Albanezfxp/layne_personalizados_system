@@ -148,11 +148,6 @@ export function mmParaPx(mm: number, dpi = DPI_IDEAL): number {
   return Math.round((mm / 25.4) * dpi)
 }
 
-/** Menor lado maior (px) que uma imagem precisa ter para cobrir a área sem sair borrada. */
-export function ladoMinimoPx(impressao: EspecImpressao): number {
-  return mmParaPx(Math.max(impressao.larguraMm, impressao.alturaMm), DPI_MINIMO)
-}
-
 export interface RecomendacaoImagem {
   larguraCm: number
   alturaCm: number
@@ -258,6 +253,29 @@ export function escalaCheia(el: ElementoArte, faixa: Faixa): number {
   const encaixaLargura = larguraLado(faixa, el.lado) / base.w
   const encaixaAltura = faixa.area.h / base.h
   return el.tipo === 'imagem' ? Math.max(encaixaLargura, encaixaAltura) : Math.min(encaixaLargura, encaixaAltura)
+}
+
+/**
+ * Largura (px) que a imagem precisa ter para sair nítida no tamanho em que está:
+ * 150 dpi sobre a medida impressa dela, e não sobre a área inteira.
+ */
+export function larguraMinimaElemento(el: ElementoImagem, faixa: Faixa): number {
+  const mmPorUnidade = faixa.impressao.alturaMm / faixa.area.h
+  return mmParaPx(tamanhoElemento(el, faixa.area.h).w * mmPorUnidade, DPI_MINIMO)
+}
+
+export function imagemBorrada(el: ElementoImagem, faixa: Faixa): boolean {
+  return el.imagem.largura < larguraMinimaElemento(el, faixa)
+}
+
+/** O fundo cobre a área de cada lado impresso: os dois eixos precisam ter pixels suficientes. */
+export function fundoBorrado(imagem: ImagemPrevia, faixa: Faixa, lados: Lado[]): boolean {
+  const { larguraMm, alturaMm, modo } = faixa.impressao
+  return lados.some((lado) => {
+    // Mesma medida da exportação: só frente e verso da caneca ocupam menos que a peça inteira.
+    const larguraDoLadoMm = lado === 'volta' || modo !== 'VOLTA' ? larguraMm : (faixa.area.w / faixa.area.h) * alturaMm
+    return imagem.largura < mmParaPx(larguraDoLadoMm, DPI_MINIMO) || imagem.altura < mmParaPx(alturaMm, DPI_MINIMO)
+  })
 }
 
 /** O elemento tem conteúdo de verdade (texto vazio não conta). */
