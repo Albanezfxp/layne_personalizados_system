@@ -154,6 +154,8 @@ for (const largura of etapa(2) ? [390, 1440] : []) {
     conferir(`${nome}: sacola inicial`, /2 ite/.test(await sacola()), await sacola())
     await page.locator('#produtos').getByRole('button', { name: /^Personalizar/ }).filter({ visible: true }).first().click()
     await page.waitForURL(/\/produto\//)
+    // O Adicionar do modo fácil só aparece no último passo; no livre ele está sempre no painel.
+    await page.locator('label:has(input[value="livre"])').click()
     await page.getByRole('button', { name: /^Adicionar ·/ }).click()
     await page.waitForFunction(() => /Carrinho, 3/.test(document.querySelector('button[aria-label^="Carrinho,"]')?.getAttribute('aria-label') ?? ''))
     await page.getByRole('button', { name: 'Ver sacola' }).click()

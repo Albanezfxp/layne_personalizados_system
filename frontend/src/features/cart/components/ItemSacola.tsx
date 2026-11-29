@@ -40,6 +40,8 @@ export function ItemSacola({ linha, indice, onUnidades, onRemover }: ItemSacolaP
           <span className={styles.preco}>· {formatarPreco(produto.precoCentavos)} un.</span>
         </p>
 
+        {!personalizacao && produto.personalizavel && <p className={styles.liso}>Sem personalização</p>}
+
         {personalizacao && (
           <ul className={styles.detalhes} aria-label="Personalização">
             {personalizacao.resumo && (

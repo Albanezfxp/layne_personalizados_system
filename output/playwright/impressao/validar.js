@@ -92,7 +92,7 @@ async (page) => {
     await page.locator('input[type=file]').first().setInputFiles(foto)
     await page.waitForTimeout(900)
     const antes = new Set(enviados.keys())
-    await page.locator('[data-tour="compra"] button').last().click()
+    await page.locator('[data-tour="compra"]').getByRole('button', { name: /^Adicionar ·/ }).click()
     await page.waitForTimeout(4000)
     const item = await page.evaluate(() => JSON.parse(localStorage.getItem('layne:carrinho:v1')).at(-1))
     const arte = item.personalizacao.arte

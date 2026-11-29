@@ -267,6 +267,11 @@
   .endereco .campoLargo {
     grid-column: auto;
   }
+
+  /* Cidade e bairro ocupam a linha toda do formulário. */
+  .endereco .escolha {
+    grid-column: 1 / -1;
+  }
 }
 
 /* Endereço: abre/fecha com a altura animada (grid 0fr → 1fr). */
@@ -289,6 +294,11 @@
   margin: -6px;
   padding: 6px;
   overflow: hidden;
+}
+
+/* Lista aberta (inclusive enquanto fecha): o painel sai da área sem ser cortado. */
+.revelarAberto .revelarInterno:has([role='listbox']) {
+  overflow: visible;
 }
 
 /* ---------- Opções (rádio em cartão) ---------- */

@@ -7,7 +7,6 @@ import {
   type CSSProperties,
   type KeyboardEvent,
   type PointerEvent,
-  type ReactNode,
 } from 'react'
 import type { CorProduto, TipoArte } from '../../../types/produto'
 import { misturar } from '../../../utils/cor'
@@ -37,6 +36,8 @@ const CENTRO_CANECA = 190
 const RAIO_CANECA = 120
 /** Meia espessura do traço do cabo. */
 const MEIA_ESPESSURA_CABO = 15
+/** Espessura do traço da alça de coração (mais fina que o cabo comum, para o furo aparecer). */
+const ESPESSURA_CORACAO = 24
 
 /** Corpo da caneca do layout V1 (viewBox 400 x 420), tingido com a cor do produto. */
 function CanecaCorpo({ cor, interior = cor, id }: { cor: string; interior?: string; id: string }) {
@@ -93,20 +94,22 @@ function CanecaAlca({
   // Só as coordenadas x encolhem (o traço mantém 30 de espessura): de perfil o cabo vira
   // uma faixa vertical, como seria visto de ponta.
   const x = (original: number) => (CENTRO_CANECA + escalaX * (original - CENTRO_CANECA)).toFixed(2)
+  // Coração deitado: ponta (x = 348 - 14·3 = 306) embutida na lateral do corpo (x 310), curvas para fora até ~x 392.
   const d = coracao
-    ? caminhoCoracao(x, 334, 212, 3.5)
+    ? caminhoCoracao(x, 348, 212, 3, 4.4)
     : `M${x(300)} 130 C ${x(380)} 130 ${x(384)} 290 ${x(300)} 296`
+  const espessura = coracao ? ESPESSURA_CORACAO : 2 * MEIA_ESPESSURA_CABO
 
   // A superfície do corpo, projetada, fica em CENTRO + sin(phi) * raio. De perfil (escala 0) o cabo
   // é uma faixa que cobre o corpo todo, então a margem do traço entra no recorte e some aos poucos.
   const limite = CENTRO_CANECA + escalaX * RAIO_CANECA
-  const margem = MEIA_ESPESSURA_CABO * (1 - Math.abs(escalaX))
+  const margem = (espessura / 2) * (1 - Math.abs(escalaX))
   const recorte = escalaX >= 0 ? { x: limite - margem, largura: 500 } : { x: -100, largura: limite + margem + 100 }
 
   return (
     <>
       <defs>
-        <linearGradient id={`${id}-alca`} gradientUnits="userSpaceOnUse" x1={x(300)} y1="0" x2={x(372)} y2="0">
+        <linearGradient id={`${id}-alca`} gradientUnits="userSpaceOnUse" x1={x(300)} y1="0" x2={x(coracao ? 388 : 372)} y2="0">
           <stop offset="0" stopColor={escura(0.16)} />
           <stop offset="1" stopColor={escura(0.34)} />
         </linearGradient>
@@ -120,8 +123,9 @@ function CanecaAlca({
         d={d}
         fill="none"
         stroke={`url(#${id}-alca)`}
-        strokeWidth={coracao ? 24 : 30}
+        strokeWidth={espessura}
         strokeLinecap="round"
+        strokeLinejoin="round"
         clipPath={soForaDoCorpo ? `url(#${id}-alca-fora)` : undefined}
       />
     </>
@@ -141,8 +145,6 @@ interface Visualizador3DProps {
   onAngulo: (graus: number) => void
   /** A pessoa começou a arrastar (para parar o giro automático). */
   onInteragir?: () => void
-  /** Camada decorativa por cima de tudo, no mesmo espaço do desenho (ex.: café caindo na xícara). */
-  sobreposicao?: ReactNode
   /** Liga a manipulação direta da arte sobre o produto (modo livre). */
   edicao?: EdicaoNoProduto
   className?: string
@@ -163,7 +165,6 @@ export function Visualizador3D({
   angulo,
   onAngulo,
   onInteragir,
-  sobreposicao,
   edicao,
   className,
 }: Visualizador3DProps) {
@@ -438,8 +439,6 @@ export function Visualizador3D({
           return <path key={t.chave} d={d} className={styles.areaImpressao} />
         })}
       </svg>
-
-      {sobreposicao}
     </div>
 
       {edicao && <AlcasProduto {...edicao} faixa={faixa} elementos={elementos} angulo={a} />}

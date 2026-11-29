@@ -2,7 +2,7 @@ import type { TipoArte } from '../../types/produto'
 
 /*
  * Modelos de caneca: cada um tem a própria silhueta no catálogo (alça de coração, glitter...),
- * mas a geometria é a da caneca comum (área de impressão, prévia 3D, editor, café servido).
+ * mas a geometria é a da caneca comum (área de impressão, prévia 3D, editor).
  */
 
 export const MODELOS_CANECA = new Set<TipoArte>([

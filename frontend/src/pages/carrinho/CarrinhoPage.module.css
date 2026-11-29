@@ -523,6 +523,29 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Telas estreitas: total na casa do milhão sem empurrar o botão nem alargar o resumo */
+@media (max-width: 359px) {
+  .resumo {
+    padding: var(--esp-4);
+  }
+
+  .valores .total dd {
+    font-size: var(--texto-title);
+  }
+
+  .barra {
+    gap: var(--esp-2);
+  }
+
+  .barra button {
+    padding-inline: var(--esp-4);
+  }
+
+  .barraTotal strong {
+    font-size: var(--texto-title);
+  }
+}
+
 @media (min-width: 1024px) {
   .barra {
     display: none;

@@ -15,7 +15,7 @@ export function BotaoCarrinho({ quantidade, onClick, className }: BotaoCarrinhoP
       <Icone nome="sacola" tamanho={24} />
       {quantidade > 0 && (
         <span key={quantidade} className={styles.contador} aria-hidden="true">
-          {quantidade}
+          {quantidade > 99 ? '99+' : quantidade}
         </span>
       )}
     </button>

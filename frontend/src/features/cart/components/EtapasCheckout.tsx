@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type InputHTMLAttributes, type ReactNode } from 'react'
-import { Field } from '@/components/ui/Field'
 import { Input } from '@/components/ui/Input'
-import controle from '@/components/ui/Controle.module.css'
+import { Select } from '@/components/ui/Select'
 import { Icone, type NomeIcone } from '../../../components/ui/Icone'
 import { cx } from '../../../utils/texto'
 import { buscarBairro, normalizarNome, type EstadoAreaEntrega } from '../areaEntrega'
@@ -307,7 +306,7 @@ function Campo({ campo, rotulo, erro, dica, largo, carregando, className, ...inp
   )
 }
 
-/* ---------- Lista de escolha (select nativo: abre o seletor do próprio celular) ---------- */
+/* ---------- Lista de escolha (mesmo seletor do filtro do painel) ---------- */
 
 interface EscolhaProps {
   campo: CampoCheckout
@@ -321,26 +320,24 @@ interface EscolhaProps {
 
 function Escolha({ campo, rotulo, erro, valor, opcoes, vazio, onValor }: EscolhaProps) {
   return (
-    <Field rotulo={rotulo} erro={erro} className={styles.campoLargo}>
-      {(c) => (
-        <select
-          {...c}
-          name={campo}
-          data-campo={campo}
-          className={cx(controle.controle, erro && controle.invalido)}
-          value={valor}
-          disabled={opcoes.length === 0}
-          onChange={(e) => onValor(e.target.value)}
-        >
-          <option value="">{vazio}</option>
-          {opcoes.map((o) => (
-            <option key={o} value={o}>
-              {o}
-            </option>
-          ))}
-        </select>
-      )}
-    </Field>
+    <Select
+      variante="suave"
+      rotulo={rotulo}
+      erro={erro}
+      classeCampo={styles.escolha}
+      name={campo}
+      data-campo={campo}
+      placeholder={vazio}
+      value={valor}
+      disabled={opcoes.length === 0}
+      onChange={(e) => onValor(e.target.value)}
+    >
+      {opcoes.map((o) => (
+        <option key={o} value={o}>
+          {o}
+        </option>
+      ))}
+    </Select>
   )
 }
 

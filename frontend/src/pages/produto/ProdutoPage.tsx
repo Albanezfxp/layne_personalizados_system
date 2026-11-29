@@ -1,13 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { Logo } from '../../components/layout/Logo'
 import { AvisoFlutuante } from '../../components/ui/AvisoFlutuante'
-import { CampoUnidades } from '../../components/ui/CampoUnidades'
-import { Icone } from '../../components/ui/Icone'
 import { Preco } from '../../components/ui/Preco'
 import { nomeCompleto } from '../../features/products/catalogo'
 import { areaDe } from '../../features/products/areasImpressao'
-import { CafeServido } from '../../features/products/components/CafeServido'
+import { Compra } from '../../features/products/components/Compra'
 import { FluxoFacil } from '../../features/products/components/FluxoFacil'
 import { PersonalizarProduto } from '../../features/products/components/PersonalizarProduto'
 import { SeletorFluxo, type Fluxo } from '../../features/products/components/SeletorFluxo'
@@ -26,7 +24,6 @@ import { useFluxoFacil } from '../../features/products/useFluxoFacil'
 import { usePersonalizacao } from '../../features/products/usePersonalizacao'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import type { CorProduto, Produto } from '../../types/produto'
-import { formatarPreco } from '../../utils/formatarPreco'
 import { cx } from '../../utils/texto'
 import NaoEncontradoPage from '../NaoEncontradoPage'
 import { PaginaProdutoPronto } from './ProdutoProntoPage'
@@ -34,12 +31,10 @@ import styles from './ProdutoPage.module.css'
 
 /** Graus por segundo no giro automático. */
 const VELOCIDADE_GIRO = 45
-const UNIDADES_MAX = 999
 
-/** Produtos cuja prévia abre com o café sendo servido: a caneca de porcelana e as xícaras. */
-function abreComCafe(produto: Produto) {
-  return produto.id === 'caneca-branca' || produto.categoria === 'xicaras'
-}
+/* Prévia sem arte. Constantes: o Visualizador3D só redesenha a faixa quando as referências mudam. */
+const SEM_ELEMENTOS: ElementoArte[] = []
+const SEM_LADOS: Lado[] = []
 
 function plural(n: number, singular: string, pluralizado: string) {
   return `${n} ${n === 1 ? singular : pluralizado}`
@@ -93,6 +88,10 @@ function PaginaProduto({ produto }: { produto: Produto }) {
       if (ladoVisivel(anguloRef.current) !== 'frente') irPara(0)
     },
   })
+
+  // "Só a caneca" é do modo fácil: no livre a arte vale normalmente (e a troca de modo não a apaga).
+  const permiteSemArte = produto.categoria === 'canecas'
+  const semArte = permiteSemArte && fluxo === 'facil' && facil.semArte
 
   function escolherCor(nova: CorProduto) {
     setCor(nova)
@@ -172,8 +171,6 @@ function PaginaProduto({ produto }: { produto: Produto }) {
 
   const visivel = ladoVisivel(angulo)
   const ladoAtual: Lado = personalizacao.modo === 'volta' ? 'volta' : visivel
-  /** 0 com a frente virada para a pessoa, 1 com o verso. */
-  const progressoVerso = (1 - Math.cos((angulo * Math.PI) / 180)) / 2
 
   /* ---------- Compra ---------- */
   const nome = nomeCompleto(produto)
@@ -219,13 +216,13 @@ function PaginaProduto({ produto }: { produto: Produto }) {
   async function adicionar() {
     if (envioEmCurso.current) return
     envioEmCurso.current = true
-    const detalhe = produto.personalizavel ? resumoArte(personalizacao.impressos, personalizacao.fundo !== null) : undefined
-    let extras: ExtrasPersonalizacao | undefined = produto.personalizavel
-      ? { observacoes: personalizacao.observacoes }
-      : undefined
+    const temArte = personalizacao.impressos.length > 0 || personalizacao.fundo !== null
+    // "Só a caneca", ou nada na arte nem nas observações: o item entra liso na sacola.
+    const liso = semArte || (!temArte && !personalizacao.observacoes.trim())
+    const detalhe = liso ? undefined : resumoArte(personalizacao.impressos, personalizacao.fundo !== null)
+    let extras: ExtrasPersonalizacao | undefined = liso ? undefined : { observacoes: personalizacao.observacoes }
 
     // Com arte no editor: gera o PNG em alta, sobe para o R2 e só então entra na sacola.
-    const temArte = personalizacao.impressos.length > 0 || personalizacao.fundo !== null
     if (extras && faixa && temArte) {
       setEnviandoArte(true)
       try {
@@ -261,9 +258,22 @@ function PaginaProduto({ produto }: { produto: Produto }) {
     envioEmCurso.current = false
   }
 
+  /** Quantidade e Adicionar: cada painel encaixa o bloco no próprio fim. */
+  const blocoCompra = (antes?: ReactNode) => (
+    <Compra
+      unidades={unidades}
+      onUnidades={setUnidades}
+      totalCentavos={total}
+      onAdicionar={() => void adicionar()}
+      enviando={enviandoArte}
+      desabilitado={!semArte && personalizacao.carregando}
+      antes={antes}
+    />
+  )
+
   return (
     <div className={styles.pagina}>
-      <title>{`${nome} personalizada · Layne Personalizados`}</title>
+      <title>{`${nome}${semArte ? '' : ' personalizada'} · Layne Personalizados`}</title>
 
       <header className={styles.cabecalho}>
         <Link to="/catalogo" className={styles.marca} aria-label="Layne Personalizados, catálogo">
@@ -313,9 +323,9 @@ function PaginaProduto({ produto }: { produto: Produto }) {
                 tipo={produto.arte}
                 cor={cor}
                 faixa={faixa}
-                elementos={personalizacao.impressos}
-                ladosImpressos={personalizacao.ladosImpressos}
-                fundo={personalizacao.fundo}
+                elementos={semArte ? SEM_ELEMENTOS : personalizacao.impressos}
+                ladosImpressos={semArte ? SEM_LADOS : personalizacao.ladosImpressos}
+                fundo={semArte ? null : personalizacao.fundo}
                 angulo={angulo}
                 onAngulo={setAngulo}
                 onInteragir={interagir}
@@ -331,8 +341,6 @@ function PaginaProduto({ produto }: { produto: Produto }) {
                       }
                     : undefined
                 }
-                // Toca uma vez ao abrir; a key da página reinicia a animação ao trocar de produto
-                sobreposicao={abreComCafe(produto) ? <CafeServido tipo={produto.arte} /> : undefined}
               />
               </div>
               {faixa.plana ? (
@@ -353,7 +361,9 @@ function PaginaProduto({ produto }: { produto: Produto }) {
                 <span>
                   {fluxo === 'livre' && personalizacao.impressos.length > 0
                     ? 'Arraste a arte para mover e o canto para redimensionar. Fora dela, gira.'
-                    : `Arraste para girar · prévia aproximada, a arte acompanha a curva ${objeto}`}
+                    : semArte
+                      ? `Arraste para girar · prévia aproximada ${objeto}`
+                      : `Arraste para girar · prévia aproximada, a arte acompanha a curva ${objeto}`}
                 </span>
               </p>
               <div className={styles.abas} role="group" aria-label="Lado da prévia" data-tour="abas-lado">
@@ -423,11 +433,13 @@ function PaginaProduto({ produto }: { produto: Produto }) {
             <FluxoFacil
               fluxo={facil}
               personalizacao={personalizacao}
-              seletor={<SeletorFluxo valor={fluxo} onChange={trocarFluxo} />}
+              seletor={<SeletorFluxo valor={fluxo} onChange={trocarFluxo} semPassos={semArte} />}
+              permiteSemArte={permiteSemArte}
               cores={produto.cores}
               cor={cor}
               onCor={escolherCor}
               onAbrirLivre={() => trocarFluxo('livre')}
+              compra={blocoCompra}
             />
           ) : faixa ? (
             <PersonalizarProduto
@@ -438,64 +450,17 @@ function PaginaProduto({ produto }: { produto: Produto }) {
               onMostrarLado={mostrarLado}
               onAbrirTutorial={() => setTutorialAberto(true)}
               seletor={<SeletorFluxo valor={fluxo} onChange={trocarFluxo} />}
+              compra={blocoCompra()}
             />
           ) : (
-            <p className={styles.semPersonalizacao}>Este item é vendido sem personalização.</p>
+            <>
+              <p className={styles.semPersonalizacao}>Este item é vendido sem personalização.</p>
+              {blocoCompra()}
+            </>
           )}
         </aside>
         </div>
       </main>
-
-      <div className={styles.barra}>
-        {/* Mantém a navegação centralizada no desktop (mesma largura da coluna de compra) */}
-        <div className={styles.barraEsquerda} aria-hidden="true" />
-
-        {faixa && !faixa.plana && (
-          <div className={styles.navegacao}>
-            <button type="button" className={styles.seta} onClick={() => irPara(0)} aria-label="Mostrar a frente">
-              <svg width="22" height="14" viewBox="0 0 22 14" fill="none" aria-hidden="true">
-                <path d="M21 7H2m5-5L2 7l5 5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </button>
-            <div className={styles.indicador} aria-hidden="true">
-              <span className={cx(styles.lado, visivel === 'frente' && styles.ladoAtivo)}>Frente</span>
-              <span className={styles.trilho}>
-                <span className={styles.trilhoCheio} style={{ transform: `translateX(${progressoVerso * 30}px)` }} />
-              </span>
-              <span className={cx(styles.lado, visivel === 'verso' && styles.ladoAtivo)}>Verso</span>
-            </div>
-            <button type="button" className={styles.seta} onClick={() => irPara(180)} aria-label="Mostrar o verso">
-              <svg width="22" height="14" viewBox="0 0 22 14" fill="none" aria-hidden="true">
-                <path d="M1 7h19m-5-5l5 5-5 5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </button>
-          </div>
-        )}
-
-        <div className={styles.compra} data-tour="compra">
-          <div className={styles.quantidade} role="group" aria-label="Quantidade">
-            <button
-              type="button"
-              onClick={() => setUnidades((u) => Math.max(1, u - 1))}
-              disabled={unidades <= 1}
-              aria-label="Diminuir quantidade"
-            >
-              <Icone nome="menos" tamanho={18} />
-            </button>
-            <CampoUnidades valor={unidades} max={UNIDADES_MAX} onChange={setUnidades} />
-            <button
-              type="button"
-              onClick={() => setUnidades((u) => Math.min(UNIDADES_MAX, u + 1))}
-              aria-label="Aumentar quantidade"
-            >
-              <Icone nome="mais" tamanho={18} />
-            </button>
-          </div>
-          <button type="button" className={styles.adicionar} onClick={() => void adicionar()} disabled={personalizacao.carregando || enviandoArte}>
-            {enviandoArte ? 'Enviando arte…' : `Adicionar · ${formatarPreco(total)}`}
-          </button>
-        </div>
-      </div>
 
       <TourPersonalizacao aberto={tutorialAberto} onFechar={fecharTour} aoMudarPasso={aoMudarPassoTour} />
       <AvisoFlutuante aviso={carrinho.aviso} />

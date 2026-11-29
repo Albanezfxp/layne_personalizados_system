@@ -52,6 +52,8 @@ interface PersonalizarProdutoProps {
   onAbrirTutorial: () => void
   /** Chave Fácil | Livre, renderizada logo abaixo do título. */
   seletor?: ReactNode
+  /** Quantidade e Adicionar, no fim do painel. */
+  compra: ReactNode
   className?: string
 }
 
@@ -65,6 +67,7 @@ export function PersonalizarProduto({
   onMostrarLado,
   onAbrirTutorial,
   seletor,
+  compra,
   className,
 }: PersonalizarProdutoProps) {
   const id = useId()
@@ -230,6 +233,8 @@ export function PersonalizarProduto({
           + Observações para a Layne
         </button>
       )}
+
+      {compra}
     </section>
   )
 }

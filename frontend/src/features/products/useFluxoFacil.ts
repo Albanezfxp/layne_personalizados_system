@@ -26,10 +26,18 @@ export function useFluxoFacil(p: Personalizacao, faixa: Faixa | null, opcoes: { 
     produtoEscuro: opcoes.produtoEscuro,
   })
   const [erroFoto, setErroFoto] = useState<string | null>(null)
+  /** "Só a caneca": o item vai liso. Não é um estilo, então nome, frase e foto continuam guardados. */
+  const [semArte, setSemArte] = useState(false)
+  const semArteAtual = useRef(semArte)
   /** Lista que o modo fácil aplicou por último: se a da personalização for outra, a arte foi mexida no modo livre. */
   const [aplicada, setAplicada] = useState<ElementoArte[] | null>(null)
   // Cópia síncrona dos dados: a foto chega depois de um await e não pode desfazer o que foi digitado enquanto isso.
   const atuais = useRef(dados)
+
+  function marcarSemArte(valor: boolean) {
+    semArteAtual.current = valor
+    setSemArte(valor)
+  }
 
   function mudar(parcial: Partial<DadosFacil>) {
     const novos = { ...atuais.current, ...parcial }
@@ -38,7 +46,8 @@ export function useFluxoFacil(p: Personalizacao, faixa: Faixa | null, opcoes: { 
     if (faixa) {
       const { elementos, fundo } = montarArte(novos, faixa)
       setAplicada(p.aplicarArte(elementos, fundo))
-      opcoes.aoAplicar?.()
+      // Sem arte na prévia não há por que girar o produto de volta para a frente.
+      if (!semArteAtual.current) opcoes.aoAplicar?.()
     }
   }
 
@@ -70,7 +79,12 @@ export function useFluxoFacil(p: Personalizacao, faixa: Faixa | null, opcoes: { 
     dados,
     estilo,
     algumPreenchido,
-    escolherEstilo: (id: EstiloId) => mudar({ estilo: id }),
+    semArte,
+    escolherSemArte: () => marcarSemArte(true),
+    escolherEstilo: (id: EstiloId) => {
+      marcarSemArte(false)
+      mudar({ estilo: id })
+    },
     definirNome: (nome: string) => mudar({ nome: nome.slice(0, LIMITE_NOME) }),
     definirFrase: (frase: string) => mudar({ frase: frase.slice(0, LIMITE_FRASE) }),
     definirCorLetras: (cor: string) => mudar({ corLetras: cor }),

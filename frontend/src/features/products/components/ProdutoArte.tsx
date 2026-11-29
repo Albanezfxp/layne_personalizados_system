@@ -280,16 +280,21 @@ function Brilho({ x, y, r }: { x: number; y: number; r: number }) {
   )
 }
 
-/** Contorno de coração (alça), centrado em (cx, cy) e com escala s; só x passa pelo mapa (giro da prévia 3D). */
-export function caminhoCoracao(x: (v: number) => number | string, cx: number, cy: number, s: number): string {
-  const X = (v: number) => x(cx + v * s)
-  const Y = (v: number) => Number((cy + v * s).toFixed(2))
+/**
+ * Contorno de coração DEITADO (alça): a ponta fica à esquerda, encostada no corpo, e as duas curvas
+ * voltadas para fora. Centrado em (cx, cy); sx e sy escalam a largura e a altura. A ponta fica em
+ * cx - 14·sx, a reentrância em cx + 6·sx, o ponto mais à direita em cx + ~10,7·sx e a altura vai de
+ * cy - 14·sy a cy + 14·sy. Só x passa pelo mapa (giro da prévia 3D).
+ */
+export function caminhoCoracao(x: (v: number) => number | string, cx: number, cy: number, sx: number, sy = sx): string {
+  // (u, v) são as coordenadas do coração em pé (ponta em v = 14); girando 90°: dx = -v, dy = u.
+  const P = (u: number, v: number) => `${x(cx - v * sx)} ${Number((cy + u * sy).toFixed(2))}`
   return (
-    `M${X(0)} ${Y(-6)}` +
-    `C${X(-3)} ${Y(-13)} ${X(-14)} ${Y(-12)} ${X(-14)} ${Y(-4)}` +
-    `C${X(-14)} ${Y(4)} ${X(-5)} ${Y(9)} ${X(0)} ${Y(14)}` +
-    `C${X(5)} ${Y(9)} ${X(14)} ${Y(4)} ${X(14)} ${Y(-4)}` +
-    `C${X(14)} ${Y(-12)} ${X(3)} ${Y(-13)} ${X(0)} ${Y(-6)}z`
+    `M${P(0, -6)}` +
+    `C${P(-3, -13)} ${P(-14, -12)} ${P(-14, -4)}` +
+    `C${P(-14, 4)} ${P(-5, 9)} ${P(0, 14)}` +
+    `C${P(5, 9)} ${P(14, 4)} ${P(14, -4)}` +
+    `C${P(14, -12)} ${P(3, -13)} ${P(0, -6)}z`
   )
 }
 
@@ -649,12 +654,12 @@ function cabo(x: MapaX, xIn: number, y0: number, entrada: number, r: number, ret
 }
 
 /** Traço principal + filete de luz levemente acima (dá volume ao cabo/canudo). */
-function Tubo({ d, cor, largura, luz }: { d: string; cor: string; largura: number; luz: string }) {
+function Tubo({ d, cor, largura, luz, juncao }: { d: string; cor: string; largura: number; luz: string; juncao?: 'round' }) {
   return (
     <>
-      <path d={d} fill="none" stroke={cor} strokeWidth={largura} strokeLinecap="round" />
-      <path d={d} fill="none" stroke={PRETO} strokeOpacity="0.12" strokeWidth={largura * 0.35} strokeLinecap="round" transform="translate(0.5 1)" />
-      <path d={d} fill="none" stroke={luz} strokeOpacity="0.6" strokeWidth={largura * 0.28} strokeLinecap="round" transform="translate(-0.4 -0.9)" />
+      <path d={d} fill="none" stroke={cor} strokeWidth={largura} strokeLinecap="round" strokeLinejoin={juncao} />
+      <path d={d} fill="none" stroke={PRETO} strokeOpacity="0.12" strokeWidth={largura * 0.35} strokeLinecap="round" strokeLinejoin={juncao} transform="translate(0.5 1)" />
+      <path d={d} fill="none" stroke={luz} strokeOpacity="0.6" strokeWidth={largura * 0.28} strokeLinecap="round" strokeLinejoin={juncao} transform="translate(-0.4 -0.9)" />
     </>
   )
 }
@@ -677,7 +682,8 @@ function desenharParte(tipo: TipoArte, p: Paleta, x: MapaX): ReactNode {
         />
       )
     case 'caneca-coracao':
-      return <Tubo d={caminhoCoracao(x, 117, 90, 1.05)} largura={6.5} {...tubo} />
+      // Coração deitado: ponta embutida na lateral do corpo (x = 106), curvas para fora.
+      return <Tubo d={caminhoCoracao(x, 119.5, 86, 1.1, 1.35)} largura={6.5} juncao="round" {...tubo} />
     case 'caneca-chope':
       return <Tubo d={cabo(x, 101, 50, 9, 12, 34, 9)} largura={8} {...tubo} />
     case 'xicara':

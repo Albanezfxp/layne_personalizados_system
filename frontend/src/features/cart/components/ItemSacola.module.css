@@ -81,6 +81,12 @@
   font-variant-numeric: tabular-nums;
 }
 
+.liso {
+  margin: var(--esp-1) 0 0;
+  color: var(--cor-texto-apoio);
+  font-size: var(--texto-sm);
+}
+
 .detalhes {
   display: flex;
   flex-direction: column;
@@ -164,7 +170,7 @@
   background: transparent;
   text-align: center;
   inline-size: 60px;
-  min-inline-size: 52px;
+  min-inline-size: 60px;
   block-size: 44px;
   padding-inline: var(--esp-2);
   border: 1px solid var(--cor-borda);
@@ -205,6 +211,23 @@
   .remover:hover {
     background-color: var(--cor-acao-suave);
     color: var(--cor-acao-hover);
+  }
+}
+
+/* Telas estreitas com 4 dígitos: o total da linha desce para não empurrar a lixeira */
+@media (max-width: 359px) {
+  .acoes:has(input[size='4']) {
+    flex-wrap: wrap;
+  }
+
+  .acoes:has(input[size='4']) .total {
+    order: 1;
+    flex-basis: 100%;
+    text-align: right;
+  }
+
+  .acoes:has(input[size='4']) .remover {
+    margin-left: auto;
   }
 }
 

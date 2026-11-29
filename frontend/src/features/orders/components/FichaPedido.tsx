@@ -3,7 +3,9 @@ import { Icone } from '@/components/ui/Icone'
 import { CarregandoGota } from '@/components/ui/CarregandoGota'
 import { linkWhatsappCliente } from '@/lib/whatsapp'
 import { focarNoCelular } from '@/lib/foco'
+import { produtoDoItem } from '../../admin/produtoDoItem'
 import { useUrlArte } from '../../admin/useUrlArte'
+import { ImagemProduto } from '../../products/components/ImagemProduto'
 import { dataHora, reais } from '../formatar'
 import { codigoPedido, estaNaFila, ROTULO_METODO, ROTULO_PAGAMENTO, STATUS_PEDIDO } from '../statusPedido'
 import type { ItemPedido, PedidoDetalhe } from '../tipos'
@@ -16,16 +18,23 @@ function ItemDoPedido({ item }: { item: ItemPedido }) {
   // Só o preview: a arte em alta fica na Fila de produção, único lugar com download.
   const { ref: refArte, url, falhou } = useUrlArte(c?.files.find((f) => f.type === 'PREVIEW')?.id)
 
+  // Item liso: a foto do produto no lugar da arte.
+  const original = c ? null : produtoDoItem(item)
+
   return (
     <div className={styles.item}>
       <div ref={refArte} className={styles.arte}>
-        {url ? (
+        {original ? (
+          <div className={styles.produtoOriginal} role="img" aria-label={`${item.productName}, sem personalização`}>
+            <ImagemProduto produto={original.produto} cor={original.cor} classNameArte={styles.produtoDesenho} />
+          </div>
+        ) : url ? (
           <img className={styles.arteImagem} src={url} alt={`Arte de ${item.productName}`} />
         ) : (
           <>
             <Icone nome="imagem" tamanho={28} />
             <span className={styles.arteTexto}>
-              {falhou ? 'Não foi possível carregar a arte' : (c?.text ?? 'Sem arte')}
+              {falhou ? 'Não foi possível carregar a arte' : (c ? (c.text ?? 'Sem arte') : 'Sem personalização')}
             </span>
           </>
         )}

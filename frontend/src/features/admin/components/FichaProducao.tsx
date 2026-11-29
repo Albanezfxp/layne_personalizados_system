@@ -36,7 +36,10 @@ interface FichaProducaoProps {
   onAlterado: () => void
 }
 
-/** Ficha de produção: arte final, dados da personalização e a próxima etapa (variação 3 do design). */
+/**
+ * Ficha de produção: arte final, dados da personalização e a próxima etapa (variação 3 do design).
+ * Item sem personalização mostra só o produto, sem arte nem downloads.
+ */
 export function FichaProducao({ id, prazo, onVoltar, onAntesDeAlterar, onAlterado }: FichaProducaoProps) {
   const { pedido, carregando, atualizando, erro, recarregar } = usePedido(id)
 
@@ -284,9 +287,9 @@ function ArteFinal({
   }
 
   return (
-    <section className={cn(styles.card, styles.arteCard)} aria-label="Arte final">
+    <section className={cn(styles.card, styles.arteCard)} aria-label={c ? 'Arte final' : 'Produto'}>
       <div className={styles.cardTopo}>
-        <h3 className={styles.cardTitulo}>Arte final</h3>
+        <h3 className={styles.cardTitulo}>{c ? 'Arte final' : 'Produto'}</h3>
         <span className={styles.tag}>{c ? (c.mode === 'EDITOR_2D' ? 'Editor 2D' : 'Upload de arte') : 'Sem personalização'}</span>
       </div>
 
@@ -307,6 +310,8 @@ function ArteFinal({
           <div className={styles.produtoOriginal} role="img" aria-label={`${item.productName}, sem personalização`}>
             <ImagemProduto produto={original.produto} cor={original.cor} classNameArte={styles.produtoDesenho} prioridade />
           </div>
+        ) : !c ? (
+          <Icone nome="imagem" tamanho={32} />
         ) : previewUrl && visao === 'arte' ? (
           <img className={styles.previewImagem} src={previewUrl} alt="Arte final enviada pelo cliente" />
         ) : (
@@ -332,6 +337,8 @@ function ArteFinal({
       <p className={styles.legenda}>
         {original
           ? 'Foto do produto original, sem personalização.'
+          : !c
+          ? 'Item sem personalização. Este produto não tem imagem no catálogo.'
           : previewUrl && visao === 'arte'
           ? 'Arte plana, como o cliente montou.'
           : previewUrl
@@ -340,7 +347,7 @@ function ArteFinal({
         {arteHd?.width && arteHd.height ? ` Arte final: ${arteHd.width}×${arteHd.height} px · ${tamanhoArquivo(arteHd.sizeBytes)}.` : ''}
       </p>
 
-      {producaoIniciada ? (
+      {!c ? null : producaoIniciada ? (
         <>
           {impressao && (
             <div className={styles.impressora}>
@@ -434,7 +441,7 @@ function ArteFinal({
           )}
         </>
       ) : (
-        c && <p className={styles.bloqueio}>Os downloads aparecem depois de iniciar a produção.</p>
+        <p className={styles.bloqueio}>Os downloads aparecem depois de iniciar a produção.</p>
       )}
     </section>
   )
@@ -450,7 +457,7 @@ function Personalizacao({ item, pedido, prazo }: { item: ItemPedido; pedido: Ped
   return (
     <section className={styles.card} aria-labelledby={`personalizacao-${item.id}`}>
       <h3 className={styles.cardTitulo} id={`personalizacao-${item.id}`}>
-        Personalização
+        {c ? 'Personalização' : 'Dados do item'}
       </h3>
       <dl className={styles.dados}>
         <dt>Produto</dt>
@@ -463,8 +470,12 @@ function Personalizacao({ item, pedido, prazo }: { item: ItemPedido; pedido: Ped
             <dd>{item.variantName}</dd>
           </>
         )}
-        <dt>Texto</dt>
-        <dd>{c?.text ? `“${c.text}”` : 'Nenhum'}</dd>
+        {c && (
+          <>
+            <dt>Texto</dt>
+            <dd>{c.text ? `“${c.text}”` : 'Nenhum'}</dd>
+          </>
+        )}
         {c?.positioningNotes && (
           <>
             <dt>Posição</dt>
@@ -477,10 +488,12 @@ function Personalizacao({ item, pedido, prazo }: { item: ItemPedido; pedido: Ped
         <dd data-tom={prazo?.tom ?? 'sem'}>{prazo?.rotulo ?? 'Sem prazo'}</dd>
       </dl>
 
-      <div className={styles.observacao}>
-        <span className={styles.observacaoRotulo}>Observação do cliente</span>
-        <span>{c?.notes || 'Nenhuma observação.'}</span>
-      </div>
+      {c && (
+        <div className={styles.observacao}>
+          <span className={styles.observacaoRotulo}>Observação do cliente</span>
+          <span>{c.notes || 'Nenhuma observação.'}</span>
+        </div>
+      )}
       {pedido.notes && (
         <div className={styles.observacao}>
           <span className={styles.observacaoRotulo}>Observação do pedido</span>

@@ -156,6 +156,17 @@
   background: var(--fundo-transparencia);
 }
 
+.produtoOriginal {
+  height: 100%;
+  min-height: 0;
+  aspect-ratio: 1;
+  border-radius: var(--raio-sm);
+}
+
+.produtoDesenho {
+  width: 100%;
+}
+
 .arteTexto {
   font: 800 14px/1.2 var(--fonte-titulo);
   overflow-wrap: anywhere;

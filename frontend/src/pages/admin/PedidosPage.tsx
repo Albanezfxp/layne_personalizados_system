@@ -78,6 +78,7 @@ export default function PedidosPage() {
         busca={{ valor: busca, rotulo: 'Número ou cliente', onMudar: (valor) => atualizar({ busca: valor, pedido: '' }) }}
         acoes={
           <Select
+            variante="suave"
             rotulo="Filtrar por status"
             rotuloOculto
             classeCampo={styles.filtro}

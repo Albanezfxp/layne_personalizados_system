@@ -1,14 +1,12 @@
 /*
- * Produto pronto (sem personalização). Mobile-first: palco quadrado, compra em barra fixa no rodapé;
- * no desktop, palco à esquerda e coluna de compra fixa à direita.
+ * Produto pronto (sem personalização). Mobile-first: palco quadrado e, abaixo, a coluna de compra;
+ * no desktop, palco à esquerda e coluna de compra presa à direita.
  */
 
 .pagina {
   display: flex;
   flex-direction: column;
   min-height: 100svh;
-  /* espaço para a barra de compra fixa no celular */
-  padding-bottom: calc(76px + env(safe-area-inset-bottom));
 }
 
 .principal {
@@ -284,17 +282,10 @@
   color: var(--cor-texto-apoio);
 }
 
-/* Barra fixa no celular; vira bloco comum na coluna do desktop */
 .compra {
-  position: fixed;
-  inset-inline: 0;
-  bottom: 0;
-  z-index: 20;
   display: flex;
   gap: var(--esp-3);
-  padding: var(--esp-3) var(--gutter) calc(var(--esp-3) + env(safe-area-inset-bottom));
-  border-top: 1px solid var(--cor-borda);
-  background-color: var(--cor-fundo);
+  margin-top: var(--esp-6);
 }
 
 .quantidade {
@@ -328,7 +319,7 @@
 }
 
 .quantidade input {
-  width: 3ch;
+  width: 5ch;
   padding: 0;
   border: 0;
   background: transparent;
@@ -342,6 +333,27 @@
 .adicionar {
   flex: 1;
   min-width: 0;
+}
+
+/* Celular: com totais longos, o preço passa para a segunda linha do botão */
+@media (max-width: 419px) {
+  .compra .adicionar {
+    padding-inline: var(--esp-2);
+    white-space: normal;
+    text-wrap: balance;
+    text-align: center;
+  }
+}
+
+@media (max-width: 359px) {
+  .compra {
+    gap: var(--esp-2);
+  }
+
+  .quantidade {
+    gap: 0;
+    padding: 0;
+  }
 }
 
 .garantias {
@@ -524,14 +536,9 @@
     padding-inline: 0;
     overflow: visible;
   }
-
 }
 
 @media (min-width: 1024px) {
-  .pagina {
-    padding-bottom: 0;
-  }
-
   .principal {
     margin-top: var(--esp-6);
   }
@@ -549,11 +556,7 @@
   }
 
   .compra {
-    position: static;
     margin-top: var(--esp-8);
-    padding: 0;
-    border: 0;
-    background: none;
   }
 }
 

@@ -111,9 +111,11 @@ async (page) => {
     await page.waitForTimeout(2200)
     await page.locator('input[value="ENTREGA"]').check()
     await page.waitForTimeout(700)
-    await page.locator('select[data-campo="cidade"]').selectOption('João Pessoa')
-    await page.locator('select[data-campo="bairro"]').selectOption('Manaíra')
-    await page.locator('select[data-campo="bairro"]').scrollIntoViewIfNeeded()
+    await page.locator('[data-campo="cidade"]').click()
+    await page.getByRole('option', { name: 'João Pessoa', exact: true }).click()
+    await page.locator('[data-campo="bairro"]').click()
+    await page.getByRole('option', { name: 'Manaíra', exact: true }).click()
+    await page.locator('[data-campo="bairro"]').scrollIntoViewIfNeeded()
     await page.waitForTimeout(500)
   }
 

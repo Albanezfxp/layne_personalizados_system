@@ -265,7 +265,7 @@ Mobile-first, base 360px. Espaçamento em escala de 4px (4, 8, 12, 16, 24, 32, 4
 
 - **Breakpoints:** 480 (celular grande), 768 (tablet), 1024 (desktop), 1280 (largo). Container máximo 1200px, gutter 16px mobile / 24px desktop.
 - **Catálogo:** 2 colunas no celular, 3 em 768+, 4 em 1280 (referências 01/04). Filtros em acordeão/bottom sheet no mobile e sidebar no desktop (02/03); busca em destaque no topo (01); chips de categoria roláveis na horizontal (02).
-- **Página de produto:** foto/editor em cima, escolhas (cor, tamanho) e campos de personalização embaixo; o botão "Personalizar" e o preço ficam numa barra fixa inferior no mobile.
+- **Página de produto:** foto/editor em cima, escolhas (cor, tamanho) e campos de personalização embaixo; sem barra fixa: quantidade e "Adicionar · total" fecham o painel de opções (no modo Fácil, só no último passo, no lugar do "Continuar", com "Voltar" ao lado). Nos produtos prontos, quantidade e "Adicionar" ficam na coluna de compra. O lado da prévia é trocado pelas abas Frente/Verso/360° abaixo dela.
 - **Editor 2D:** tela cheia no mobile, área de impressão marcada, barra de ferramentas inferior com alvos de 44px; no desktop, preview à esquerda e painel de propriedades à direita.
 - **Checkout:** uma coluna, 3 passos curtos (dados, entrega, pagamento); só pedir nome, WhatsApp e e-mail.
 - **Barra de benefícios** (02, adaptada): prazo de produção, Pix/cartão, envio ou retirada, suporte por WhatsApp.

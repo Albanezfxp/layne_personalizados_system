@@ -33,14 +33,21 @@ interface FluxoFacilProps {
   onCor: (cor: CorProduto) => void
   /** Leva a arte para o modo livre (ajustes de posição, tamanho e camadas). */
   onAbrirLivre: () => void
+  /** Quantidade e Adicionar do último passo; `antes` é o botão que divide a linha com o Adicionar. */
+  compra: (antes: ReactNode) => ReactNode
+  /** Oferece "Só a caneca (sem personalização)" junto dos estilos. */
+  permiteSemArte?: boolean
   className?: string
 }
 
 /** Modo fácil da página do produto (proposta S4): estilo → preencher os espaços → cores. */
-export function FluxoFacil({ fluxo: f, personalizacao: p, seletor, cores, cor, onCor, onAbrirLivre, className }: FluxoFacilProps) {
+export function FluxoFacil({ fluxo: f, personalizacao: p, seletor, cores, cor, onCor, onAbrirLivre, compra, permiteSemArte, className }: FluxoFacilProps) {
   const id = useId()
   const titulo = useRef<HTMLHeadingElement>(null)
   const { passo, dados, estilo } = f
+  const semArte = Boolean(permiteSemArte) && f.semArte
+  // Sem arte não há o que preencher: o primeiro passo já termina na compra.
+  const ultimo = semArte || passo === PASSOS_FACIL.length - 1
 
   function irPara(novo: 0 | 1 | 2) {
     f.irPara(novo)
@@ -48,19 +55,28 @@ export function FluxoFacil({ fluxo: f, personalizacao: p, seletor, cores, cor, o
     requestAnimationFrame(() => titulo.current?.focus())
   }
 
+  const voltar = passo > 0 && (
+    <button type="button" className={styles.voltar} onClick={() => irPara((passo - 1) as 0 | 1)}>
+      Voltar
+    </button>
+  )
+
   return (
     <section className={cx(styles.painel, className)} aria-labelledby={`${id}-titulo`}>
       <div className={styles.topo}>
         <h2 id={`${id}-titulo`} className={styles.titulo}>
           Personalize
         </h2>
-        <span className={styles.contagem}>
-          Passo {passo + 1} de {PASSOS_FACIL.length}
-        </span>
+        {!semArte && (
+          <span className={styles.contagem}>
+            Passo {passo + 1} de {PASSOS_FACIL.length}
+          </span>
+        )}
       </div>
 
       {seletor}
 
+      {!semArte && (
       <ol className={styles.etapas} aria-label="Etapas">
         {PASSOS_FACIL.map((nome, i) => {
           const estado = i < passo ? 'feito' : i === passo ? 'atual' : 'depois'
@@ -92,8 +108,9 @@ export function FluxoFacil({ fluxo: f, personalizacao: p, seletor, cores, cor, o
           )
         })}
       </ol>
+      )}
 
-      {f.arteDoLivre && (
+      {f.arteDoLivre && !semArte && (
         <p role="status" className={styles.aviso}>
           Sua arte foi feita no modo livre. Ao escolher ou preencher algo aqui, ela é trocada pelo estilo.
         </p>
@@ -102,9 +119,19 @@ export function FluxoFacil({ fluxo: f, personalizacao: p, seletor, cores, cor, o
       <div className={styles.passo}>
         {passo === 0 && (
           <>
-            <Cabecalho ref={titulo} titulo="Como você quer a arte?" apoio="Escolha um estilo. Depois é só preencher." />
+            <Cabecalho
+              ref={titulo}
+              titulo={permiteSemArte ? 'Como você quer a caneca?' : 'Como você quer a arte?'}
+              apoio={
+                semArte
+                  ? `Vai sem arte nem texto. ${cores.length > 1 ? 'Escolha a cor acima e a quantidade.' : 'Escolha a quantidade.'}`
+                  : permiteSemArte
+                    ? 'Escolha um estilo para personalizar ou leve só a caneca.'
+                    : 'Escolha um estilo. Depois é só preencher.'
+              }
+            />
             <fieldset className={styles.estilos}>
-              <legend className="sr-only">Estilo da arte</legend>
+              <legend className="sr-only">{permiteSemArte ? 'Estilo da arte ou só a caneca' : 'Estilo da arte'}</legend>
               {ESTILOS.map((e) => (
                 <label key={e.id} className={styles.estilo}>
                   <input
@@ -112,7 +139,7 @@ export function FluxoFacil({ fluxo: f, personalizacao: p, seletor, cores, cor, o
                     name={`${id}-estilo`}
                     className={styles.estiloInput}
                     value={e.id}
-                    checked={dados.estilo === e.id}
+                    checked={!semArte && dados.estilo === e.id}
                     onChange={() => f.escolherEstilo(e.id)}
                   />
                   <span className={cx(styles.estiloMiniatura, 'papel-reticulado')} aria-hidden="true">
@@ -122,6 +149,25 @@ export function FluxoFacil({ fluxo: f, personalizacao: p, seletor, cores, cor, o
                   <span className={styles.estiloApoio}>{e.apoio}</span>
                 </label>
               ))}
+              {permiteSemArte && (
+                <label className={cx(styles.estilo, styles.liso)}>
+                  <input
+                    type="radio"
+                    name={`${id}-estilo`}
+                    className={styles.estiloInput}
+                    value="sem-arte"
+                    checked={semArte}
+                    onChange={f.escolherSemArte}
+                  />
+                  <span className={cx(styles.estiloMiniatura, styles.lisoMiniatura, 'papel-reticulado')} aria-hidden="true">
+                    <span className={styles.canecaLisa} />
+                  </span>
+                  <span className={styles.lisoTexto}>
+                    <span className={styles.estiloNome}>Só a caneca</span>
+                    <span className={styles.estiloApoio}>Sem personalização, mesmo preço</span>
+                  </span>
+                </label>
+              )}
             </fieldset>
           </>
         )}
@@ -191,13 +237,11 @@ export function FluxoFacil({ fluxo: f, personalizacao: p, seletor, cores, cor, o
         )}
       </div>
 
-      <div className={styles.navegacao}>
-        {passo > 0 && (
-          <button type="button" className={styles.voltar} onClick={() => irPara((passo - 1) as 0 | 1)}>
-            Voltar
-          </button>
-        )}
-        {passo < 2 && (
+      {ultimo ? (
+        compra(voltar)
+      ) : (
+        <div className={styles.navegacao}>
+          {voltar}
           <button
             type="button"
             className={styles.continuar}
@@ -207,8 +251,8 @@ export function FluxoFacil({ fluxo: f, personalizacao: p, seletor, cores, cor, o
           >
             Continuar
           </button>
-        )}
-      </div>
+        </div>
+      )}
       {passo === 1 && !f.algumPreenchido && (
         <p id={`${id}-dica`} className={styles.dica}>
           Preencha pelo menos um espaço para continuar.

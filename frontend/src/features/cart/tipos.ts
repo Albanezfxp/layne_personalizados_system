@@ -77,4 +77,4 @@ export const DADOS_CHECKOUT_VAZIOS: DadosCheckout = {
   pagamento: 'PIX',
 }
 
-export const UNIDADES_MAX = 999
+export const UNIDADES_MAX = 9999

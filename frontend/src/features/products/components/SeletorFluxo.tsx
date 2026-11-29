@@ -11,10 +11,12 @@ const OPCOES: Array<{ id: Fluxo; titulo: string; apoio: string }> = [
 interface SeletorFluxoProps {
   valor: Fluxo
   onChange: (fluxo: Fluxo) => void
+  /** "Só a caneca" escolhida: o modo fácil não tem passos a seguir. */
+  semPassos?: boolean
 }
 
 /** Chave no topo do painel: personalizar com estilos prontos (fácil) ou no editor completo (livre). */
-export function SeletorFluxo({ valor, onChange }: SeletorFluxoProps) {
+export function SeletorFluxo({ valor, onChange, semPassos }: SeletorFluxoProps) {
   const nome = useId()
   return (
     <fieldset className={styles.seletor} data-tour="seletor-fluxo">
@@ -37,7 +39,7 @@ export function SeletorFluxo({ valor, onChange }: SeletorFluxoProps) {
             )}
             {opcao.titulo}
           </span>
-          <span className={styles.apoio}>{opcao.apoio}</span>
+          <span className={styles.apoio}>{opcao.id === 'facil' && semPassos ? 'Estilos prontos' : opcao.apoio}</span>
         </label>
       ))}
     </fieldset>

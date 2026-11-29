@@ -9,23 +9,6 @@
   min-width: 180px;
 }
 
-/* Dropdown aberto do filtro sem borda; a sombra já separa o painel do fundo. */
-.filtro [role='listbox'] {
-  border: 0;
-}
-
-/* Aberto, o campo mantém a borda neutra, sem o contorno vermelho. */
-.filtro button[aria-expanded='true'] {
-  border-color: var(--cor-borda-campo);
-  box-shadow: none;
-}
-
-/* Mesmo formato da busca ao lado. */
-.filtro button[aria-haspopup='listbox'] {
-  min-block-size: 44px;
-  border-radius: 22px;
-}
-
 .vazio {
   margin: 0;
   padding: 24px;
