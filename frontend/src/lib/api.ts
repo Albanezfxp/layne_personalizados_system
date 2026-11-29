@@ -3,11 +3,21 @@
 // VITE_API_URL e habilite CORS com credentials no backend.
 const API_URL = import.meta.env.VITE_API_URL || '/api'
 
+/** Endereço completo, para o que não passa por `api` (ex.: a conexão de avisos). */
+export const urlDaApi = (caminho: string) => `${API_URL}${caminho}`
+
 /** Evento disparado quando uma rota protegida responde 401 (sessão expirada). */
 export const EVENTO_SESSAO_EXPIRADA = 'layne:sessao-expirada'
 
 /** Rotas de auth cujo 401 é tratado pelo próprio chamador (não é "sessão expirada"). */
 const ROTAS_AUTH_PUBLICAS = ['/auth/login', '/auth/me']
+
+/** Avança a cada login: um 401 de pedido feito antes dele não derruba a sessão nova. */
+let geracaoSessao = 0
+
+export function marcarNovaSessao(): void {
+  geracaoSessao++
+}
 
 export class ErroApi extends Error {
   readonly status: number
@@ -33,14 +43,29 @@ async function lerMensagem(resposta: Response): Promise<string | undefined> {
   return undefined
 }
 
+/**
+ * Só corpo em texto (o nosso é sempre JSON) ganha `Content-Type: application/json`.
+ * Sem o header, o GET continua "simples" para o CORS (sem pré-consulta OPTIONS), e o
+ * navegador define o tipo certo de FormData, Blob etc. O header do chamador prevalece.
+ */
+function montarCabecalhos(init?: RequestInit): Headers {
+  const cabecalhos = new Headers(init?.headers)
+  if (typeof init?.body === 'string' && !cabecalhos.has('Content-Type')) {
+    cabecalhos.set('Content-Type', 'application/json')
+  }
+  return cabecalhos
+}
+
 export async function api<T>(caminho: string, init?: RequestInit): Promise<T> {
-  const resposta = await fetch(`${API_URL}${caminho}`, {
+  const geracao = geracaoSessao
+  const resposta = await fetch(urlDaApi(caminho), {
     ...init,
     credentials: 'include',
-    headers: { 'Content-Type': 'application/json', ...init?.headers },
+    headers: montarCabecalhos(init),
   })
   if (!resposta.ok) {
-    if (resposta.status === 401 && !ROTAS_AUTH_PUBLICAS.some((r) => caminho.startsWith(r))) {
+    const sessaoAtual = geracao === geracaoSessao
+    if (resposta.status === 401 && sessaoAtual && !ROTAS_AUTH_PUBLICAS.some((r) => caminho.startsWith(r))) {
       window.dispatchEvent(new Event(EVENTO_SESSAO_EXPIRADA))
     }
     const mensagem = await lerMensagem(resposta)

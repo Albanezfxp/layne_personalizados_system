@@ -21,10 +21,6 @@ export function rotuloQuantidade(total: number): string {
   return total === 1 ? '1 produto' : `${total} produtos`
 }
 
-export function rotuloCores(total: number): string {
-  return total === 1 ? '1 cor' : `${total} cores`
-}
-
 /** Cores que existem em algum produto, na ordem em que aparecem. */
 export const CORES_DISPONIVEIS: CorProduto[] = Array.from(
   new Map(PRODUTOS.flatMap((p) => p.cores).map((cor) => [cor.id, cor])).values(),

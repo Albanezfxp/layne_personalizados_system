@@ -8,6 +8,7 @@ import type { PrismaService } from '../../database/prisma.service.js';
 import { modelMock, prismaError } from '../../common/testing/prisma-mock.js';
 import type { EmailDispatcherService } from '../emails/email-dispatcher.service.js';
 import type { StorageService } from '../storage/storage.service.js';
+import type { PainelEventosService } from '../painel-eventos/painel-eventos.service.js';
 import { OrdersService } from './orders.service.js';
 
 function setup() {
@@ -15,14 +16,16 @@ function setup() {
   const prisma = { order, $transaction: vi.fn() };
   const emails = { dispatch: vi.fn().mockResolvedValue(undefined) };
   const storage = {
-    gerarUrlDownload: vi.fn().mockResolvedValue({ url: 'https://r2/arte' }),
+    gerarUrlPreview: vi.fn().mockResolvedValue({ url: 'https://r2/arte' }),
   };
+  const painel = { emitir: vi.fn() };
   const service = new OrdersService(
     prisma as unknown as PrismaService,
     emails as unknown as EmailDispatcherService,
     storage as unknown as StorageService,
+    painel as unknown as PainelEventosService,
   );
-  return { service, prisma, order, emails, storage };
+  return { service, prisma, order, emails, storage, painel };
 }
 
 describe('OrdersService', () => {
@@ -104,7 +107,7 @@ describe('OrdersService', () => {
     });
 
     it('rastreio abre mesmo se o storage falhar', async () => {
-      ctx.storage.gerarUrlDownload.mockRejectedValue(new Error('r2 fora'));
+      ctx.storage.gerarUrlPreview.mockRejectedValue(new Error('r2 fora'));
       ctx.order.findUnique.mockResolvedValue({
         number: 1,
         items: [{ customization: { files: [{ storagePath: 'x' }] } }],
@@ -252,6 +255,7 @@ describe('OrdersService', () => {
       await ctx.service.updateStatus('o1', {
         status: 'EM_PRODUCAO',
         changedBy: 'Layne',
+        origem: 'aba-1',
       } as never);
       expect(tx.order.update).toHaveBeenCalledWith({
         where: { id: 'o1' },
@@ -265,6 +269,27 @@ describe('OrdersService', () => {
           changedBy: 'Layne',
         },
       });
+      expect(ctx.painel.emitir).toHaveBeenCalledExactlyOnceWith(
+        'fila',
+        'aba-1',
+      );
+    });
+
+    it('não avisa o painel se o status continua o mesmo ou a mudança é recusada', async () => {
+      runTx({
+        id: 'o1',
+        status: 'EM_PRODUCAO',
+        paymentStatus: 'PAGO',
+        customer: { email: 'ana@exemplo.com' },
+      });
+      await ctx.service.updateStatus('o1', { status: 'EM_PRODUCAO' } as never);
+
+      runTx({ id: 'o1', status: 'RECEBIDO', paymentStatus: 'PENDENTE' });
+      await expect(
+        ctx.service.updateStatus('o1', { status: 'PRONTO' } as never),
+      ).rejects.toBeInstanceOf(BadRequestException);
+
+      expect(ctx.painel.emitir).not.toHaveBeenCalled();
     });
 
     it('404 se o pedido não existe', async () => {

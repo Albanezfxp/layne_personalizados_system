@@ -6,17 +6,17 @@
   display: grid;
   grid-template-columns: minmax(300px, 400px) minmax(0, 1fr);
   align-items: start;
-  min-height: 100svh;
+  min-height: calc(100svh - var(--altura-barra));
   margin: -28px -32px -48px;
 }
 
 /* Lista */
 .lista {
   position: sticky;
-  top: 0;
+  top: var(--altura-barra);
   display: flex;
   flex-direction: column;
-  height: 100svh;
+  height: calc(100svh - var(--altura-barra));
   min-width: 0;
   overflow-y: auto;
   border-right: 1px solid var(--cor-borda);
@@ -94,12 +94,23 @@
   font-size: var(--texto-sm);
 }
 
+/* Lista e o aviso de atualização por cima dela. */
+.area {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
 .itens {
   display: flex;
   flex-direction: column;
   gap: 4px;
   margin: 0;
   padding: 8px;
+  /* Rola dentro da lista: passou de 9 itens ou não coube na tela. */
+  min-height: 0;
+  overflow-y: auto;
   list-style: none;
 }
 
@@ -126,6 +137,18 @@
 .item:focus-visible {
   outline: 2px solid var(--cor-foco);
   outline-offset: -2px;
+}
+
+/* Pedido recém-chegado: dois pulsos rápidos e volta ao normal */
+.item[data-novo] {
+  animation: flash 0.55s ease-in-out 2;
+}
+
+@keyframes flash {
+  50% {
+    background-color: var(--rosa-tinta-suave);
+    box-shadow: inset 0 0 0 2px var(--rosa-tinta);
+  }
 }
 
 .faixa {

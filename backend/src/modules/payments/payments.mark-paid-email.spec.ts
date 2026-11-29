@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { PrismaService } from '../../database/prisma.service.js';
 import { modelMock } from '../../common/testing/prisma-mock.js';
 import type { EmailDispatcherService } from '../emails/email-dispatcher.service.js';
+import type { PainelEventosService } from '../painel-eventos/painel-eventos.service.js';
 import { PaymentsService } from './payments.service.js';
 
 function setup(paymentStatus: string) {
@@ -10,9 +11,11 @@ function setup(paymentStatus: string) {
   const notification = modelMock();
   const prisma = { payment, order, notification, $transaction: vi.fn() };
   const emails = { dispatch: vi.fn().mockResolvedValue(undefined) };
+  const painel = { emitir: vi.fn() };
   const service = new PaymentsService(
     prisma as unknown as PrismaService,
     emails as unknown as EmailDispatcherService,
+    painel as unknown as PainelEventosService,
   );
   payment.findUnique.mockResolvedValue({ id: 'p1', orderId: 'o1' });
   order.findUnique.mockResolvedValue({
@@ -20,12 +23,12 @@ function setup(paymentStatus: string) {
     paymentStatus,
     customer: { email: 'ana@exemplo.com' },
   });
-  return { service, prisma, notification, emails };
+  return { service, prisma, notification, emails, painel };
 }
 
 describe('PaymentsService.markAsPaid — e-mail de confirmação', () => {
   it('cria PEDIDO_CONFIRMADO na transação e envia após o commit', async () => {
-    const { service, prisma, notification, emails } = setup('PENDENTE');
+    const { service, prisma, notification, emails, painel } = setup('PENDENTE');
     prisma.$transaction.mockResolvedValue([
       { id: 'p1' },
       { id: 'o1' },
@@ -47,10 +50,20 @@ describe('PaymentsService.markAsPaid — e-mail de confirmação', () => {
     });
     expect(prisma.$transaction.mock.calls[0][0]).toHaveLength(3);
     expect(emails.dispatch).toHaveBeenCalledWith('n1');
+    expect(painel.emitir).toHaveBeenCalledExactlyOnceWith('venda');
+  });
+
+  it('não avisa o painel se a transação falhar', async () => {
+    const { service, prisma, painel } = setup('PENDENTE');
+    prisma.$transaction.mockRejectedValue(new Error('boom'));
+
+    await expect(service.markAsPaid('p1')).rejects.toThrow('boom');
+
+    expect(painel.emitir).not.toHaveBeenCalled();
   });
 
   it('não cria nem envia e-mail se o pedido já estava pago', async () => {
-    const { service, prisma, notification, emails } = setup('PAGO');
+    const { service, prisma, notification, emails, painel } = setup('PAGO');
     prisma.$transaction.mockResolvedValue([{ id: 'p1' }, { id: 'o1' }]);
 
     await service.markAsPaid('p1');
@@ -58,6 +71,7 @@ describe('PaymentsService.markAsPaid — e-mail de confirmação', () => {
     expect(notification.upsert).not.toHaveBeenCalled();
     expect(prisma.$transaction.mock.calls[0][0]).toHaveLength(2);
     expect(emails.dispatch).not.toHaveBeenCalled();
+    expect(painel.emitir).not.toHaveBeenCalled();
   });
 });
 

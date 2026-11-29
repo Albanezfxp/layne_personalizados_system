@@ -1,17 +1,6 @@
-import { Navigate, createBrowserRouter } from 'react-router-dom'
-import CarrinhoPage from '../pages/carrinho/CarrinhoPage'
-import CatalogoIndexPage from '../pages/catalogo/CatalogoIndexPage'
-import CatalogoPage from '../pages/catalogo/CatalogoPage'
-import CatalogoV1Page from '../pages/catalogo/v1/CatalogoV1Page'
-import CatalogoV2Page from '../pages/catalogo/v2/CatalogoV2Page'
-import CatalogoV3Page from '../pages/catalogo/v3/CatalogoV3Page'
-import CatalogoV4Page from '../pages/catalogo/v4/CatalogoV4Page'
-import CatalogoV5Page from '../pages/catalogo/v5/CatalogoV5Page'
+import { createBrowserRouter, replace } from 'react-router-dom'
 import { RotaProtegida, RotaSoVisitante } from '../features/auth/RotaProtegida'
 import { TELAS_EM_CONSTRUCAO } from '../features/admin/navegacao'
-import NaoEncontradoPage from '../pages/NaoEncontradoPage'
-import PedidoPage from '../pages/pedido/PedidoPage'
-import ProdutoPage from '../pages/produto/ProdutoPage'
 import LayoutRaiz from './LayoutRaiz'
 import { CarregandoGota } from '../components/ui/CarregandoGota'
 
@@ -69,21 +58,34 @@ export const router = createBrowserRouter([
     ],
   },
   {
+    // Loja do cliente: cada página é baixada sob demanda, para o painel não carregar a loja.
+    // O HydrateFallback fica no layout: na carga direta, o carrinho e o ScrollRestoration
+    // só montam com a página pronta, e a rolagem salva volta para o lugar certo.
     element: <LayoutRaiz />,
+    HydrateFallback: () => <CarregandoGota texto="Carregando" />,
     children: [
-      { path: '/', element: <Navigate to="/catalogo" replace /> },
-      { path: '/catalogo', element: <CatalogoPage /> },
-      { path: '/produto/:id', element: <ProdutoPage /> },
-      { path: '/carrinho', element: <CarrinhoPage /> },
-      { path: '/pedido/:token', element: <PedidoPage /> },
-      // Protótipos de layout (referência interna, fora do índice de busca)
-      { path: '/propostas', element: <CatalogoIndexPage /> },
-      { path: '/catalogo/v1', element: <CatalogoV1Page /> },
-      { path: '/catalogo/v2', element: <CatalogoV2Page /> },
-      { path: '/catalogo/v3', element: <CatalogoV3Page /> },
-      { path: '/catalogo/v4', element: <CatalogoV4Page /> },
-      { path: '/catalogo/v5', element: <CatalogoV5Page /> },
-      { path: '*', element: <NaoEncontradoPage /> },
+      // Redireciona no loader (e não com <Navigate>) para o carregamento aparecer já na raiz.
+      { path: '/', loader: () => replace('/catalogo'), element: null },
+      {
+        path: '/catalogo',
+        lazy: async () => ({ Component: (await import('../pages/catalogo/CatalogoPage')).default }),
+      },
+      {
+        path: '/produto/:id',
+        lazy: async () => ({ Component: (await import('../pages/produto/ProdutoPage')).default }),
+      },
+      {
+        path: '/carrinho',
+        lazy: async () => ({ Component: (await import('../pages/carrinho/CarrinhoPage')).default }),
+      },
+      {
+        path: '/pedido/:token',
+        lazy: async () => ({ Component: (await import('../pages/pedido/PedidoPage')).default }),
+      },
+      {
+        path: '*',
+        lazy: async () => ({ Component: (await import('../pages/NaoEncontradoPage')).default }),
+      },
     ],
   },
 ])

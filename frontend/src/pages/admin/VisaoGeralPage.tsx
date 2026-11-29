@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { CarregandoGota } from '../../components/ui/CarregandoGota'
-import { Link } from 'react-router-dom'
 import { CabecalhoAdmin } from '../../features/admin/components/CabecalhoAdmin'
 import { FilaProducao } from '../../features/admin/components/FilaProducao'
 import { GraficoVendas } from '../../features/admin/components/GraficoVendas'
 import { IconeAdmin } from '../../features/admin/components/IconeAdmin'
+import { ProdutosMaisVendidos } from '../../features/admin/components/ProdutosMaisVendidos'
 import { RoscaStatus } from '../../features/admin/components/RoscaStatus'
 import type { Indicador, Periodo } from '../../features/admin/tipos'
 import { useVisaoGeral } from '../../features/admin/useVisaoGeral'
@@ -51,7 +51,7 @@ export default function VisaoGeralPage() {
       <CabecalhoAdmin
         titulo="Visão geral"
         subtitulo={`${capitalizar(fmtData.format(hoje))} · ${RESUMO_PERIODO[periodo]}`}
-        alertas={dados?.alertas ?? []}
+        alertas={dados?.alertas}
         acoes={
           <div className={styles.seg} role="group" aria-label="Período">
             {periodos.map(([id, rotulo]) => (
@@ -115,26 +115,10 @@ export default function VisaoGeralPage() {
             />
           </section>
 
-          <section className={styles.linha} aria-label="Produção e pendências">
+          <section className={styles.linha} aria-label="Produção e produtos">
             <FilaProducao pedidos={dados.fila} />
 
-            <aside className={styles.atencao} aria-labelledby="precisa-de-atencao">
-              <h2 id="precisa-de-atencao" className={styles.atencaoTitulo} tabIndex={-1}>
-                Precisa de atenção
-              </h2>
-              {dados.alertas.map((a) => (
-                <Link key={a.id} to={a.href} className={styles.alerta}>
-                  <span className={styles.alertaIcone} data-tom={a.tom}>
-                    <IconeAdmin nome={a.icone} tamanho={20} traco={1.9} />
-                  </span>
-                  <span className={styles.alertaTexto}>
-                    <span className={styles.alertaTitulo}>{a.titulo}</span>
-                    <span className={styles.alertaApoio}>{a.apoio}</span>
-                  </span>
-                  <span className={styles.alertaQuantidade}>{a.quantidade}</span>
-                </Link>
-              ))}
-            </aside>
+            <ProdutosMaisVendidos produtos={dados.maisVendidos} />
           </section>
         </div>
       )}

@@ -10,8 +10,11 @@ import {
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import {
+  CACHE_CONTROL_PREVIEW,
   EXPIRACAO_DOWNLOAD_SEGUNDOS,
+  EXPIRACAO_PREVIEW_SEGUNDOS,
   EXPIRACAO_UPLOAD_SEGUNDOS,
+  JANELA_ASSINATURA_PREVIEW_SEGUNDOS,
   PREFIXO_ARTES,
   PREFIXO_RASCUNHO,
   STORAGE_BUCKET,
@@ -40,9 +43,15 @@ export interface UrlDownloadResult {
   expiraEm: Date;
 }
 
+export interface UrlPreviewResult extends UrlDownloadResult {
+  /** Tempo que resta à URL, medido no servidor (não depende do relógio do aparelho). */
+  validaPorSegundos: number;
+}
+
 const PEDIDO_ID_VALIDO = /^[A-Za-z0-9_-]{1,64}$/;
 const CHAVE_VALIDA = /^artes\/[A-Za-z0-9_-]+\/[0-9a-f-]{36}\.[a-z0-9]+$/;
-const CHAVE_RASCUNHO_VALIDA = /^rascunhos\/[0-9a-f-]{36}\.(png|jpg)$/;
+const CHAVE_RASCUNHO_VALIDA =
+  /^rascunhos\/[0-9a-f-]{36}\.(png|jpg|webp)$/;
 
 export interface ObjetoPromovido {
   chave: string;
@@ -101,7 +110,7 @@ export class StorageService {
     const { contentType, tamanho } = input;
     if (!Object.hasOwn(TIPOS_RASCUNHO_PERMITIDOS, contentType)) {
       throw new BadRequestException(
-        'Tipo de arquivo não suportado. Use PNG ou JPEG.',
+        'Tipo de arquivo não suportado. Use PNG, JPEG ou WEBP.',
       );
     }
     if (!Number.isInteger(tamanho) || tamanho <= 0) {
@@ -208,6 +217,37 @@ export class StorageService {
       { expiresIn: EXPIRACAO_DOWNLOAD_SEGUNDOS },
     );
     return { url, expiraEm: this.expiraEm(EXPIRACAO_DOWNLOAD_SEGUNDOS) };
+  }
+
+  /**
+   * URL para exibir um PREVIEW: a mesma durante a janela de assinatura, com cache privado no
+   * navegador. Não usar para a arte em alta nem para os originais (use `gerarUrlDownload`).
+   */
+  async gerarUrlPreview(
+    chave: string,
+    agora = Date.now(),
+  ): Promise<UrlPreviewResult> {
+    this.validarChave(chave);
+    const janela = JANELA_ASSINATURA_PREVIEW_SEGUNDOS * 1000;
+    const assinadaEm = Math.floor(agora / janela) * janela;
+    const venceEm = assinadaEm + EXPIRACAO_PREVIEW_SEGUNDOS * 1000;
+    const url = await getSignedUrl(
+      this.s3,
+      new GetObjectCommand({
+        Bucket: this.bucket,
+        Key: chave,
+        ResponseCacheControl: CACHE_CONTROL_PREVIEW,
+      }),
+      {
+        expiresIn: EXPIRACAO_PREVIEW_SEGUNDOS,
+        signingDate: new Date(assinadaEm),
+      },
+    );
+    return {
+      url,
+      expiraEm: new Date(venceEm),
+      validaPorSegundos: Math.floor((venceEm - agora) / 1000),
+    };
   }
 
   async remover(chave: string): Promise<void> {

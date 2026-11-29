@@ -1,18 +1,18 @@
 import { useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { Select } from '@/components/ui/Select'
 import { CabecalhoAdmin } from '../../features/admin/components/CabecalhoAdmin'
 import { FichaPedido } from '../../features/orders/components/FichaPedido'
-import { FILTRO_SEM_PAGAMENTO, ListaPedidos } from '../../features/orders/components/ListaPedidos'
-import { codigoPedido, estaNaFila } from '../../features/orders/statusPedido'
-import type { PedidoResumo } from '../../features/orders/tipos'
+import { ListaPedidos } from '../../features/orders/components/ListaPedidos'
+import { codigoPedido, STATUS_PEDIDO } from '../../features/orders/statusPedido'
+import type { PedidoResumo, StatusPedido } from '../../features/orders/tipos'
 import { usePedidos } from '../../features/orders/usePedidos'
 import { useFocoDaFicha } from '../../lib/foco'
 import styles from './PedidosPage.module.css'
 
-/** Em andamento (mais antigo primeiro) → sem pagamento → entregues (mais recente primeiro). */
+/** Em andamento (mais antigo primeiro) → entregues (mais recente primeiro). */
 function grupo(p: PedidoResumo) {
-  if (!estaNaFila(p)) return 1
-  return p.status === 'ENTREGUE' ? 2 : 0
+  return p.status === 'ENTREGUE' ? 1 : 0
 }
 
 function ordenar(a: PedidoResumo, b: PedidoResumo) {
@@ -23,13 +23,13 @@ function ordenar(a: PedidoResumo, b: PedidoResumo) {
 }
 
 /**
- * Pedidos: lista à esquerda e ficha de produção à direita (no celular são duas telas).
+ * Pedidos: lista à esquerda e detalhes do pedido à direita (no celular são duas telas).
  * Busca, filtro e pedido aberto ficam na URL (?busca=&status=&pedido=), então dá para
  * compartilhar o link e o botão "voltar" do navegador funciona.
  */
 export default function PedidosPage() {
   const [params, setParams] = useSearchParams()
-  const { pedidos, carregando, erro, primeiraCarga, recarregar } = usePedidos()
+  const { pedidos, carregando, erro, temDados, primeiraCarga, recarregar } = usePedidos()
 
   const busca = params.get('busca') ?? ''
   const filtro = params.get('status') ?? ''
@@ -39,11 +39,7 @@ export default function PedidosPage() {
   const visiveis = useMemo(() => {
     const termo = busca.trim().toLowerCase()
     return pedidos
-      .filter((p) => {
-        if (filtro === FILTRO_SEM_PAGAMENTO) return !estaNaFila(p)
-        if (filtro) return estaNaFila(p) && p.status === filtro
-        return true
-      })
+      .filter((p) => !filtro || p.status === filtro)
       .filter(
         (p) =>
           !termo ||
@@ -75,7 +71,28 @@ export default function PedidosPage() {
   return (
     <>
       <title>Pedidos · Painel Layne</title>
-      <CabecalhoAdmin titulo="Pedidos" subtitulo="Só pedidos pagos entram na fila. Cada mudança de etapa avisa o cliente." />
+      <CabecalhoAdmin
+        titulo="Pedidos"
+        subtitulo="Pedidos com pagamento confirmado: cliente, itens, entrega e pagamento."
+        // Mudar a busca ou o filtro volta para a lista (no celular, a ficha a esconde).
+        busca={{ valor: busca, rotulo: 'Número ou cliente', onMudar: (valor) => atualizar({ busca: valor, pedido: '' }) }}
+        acoes={
+          <Select
+            rotulo="Filtrar por status"
+            rotuloOculto
+            classeCampo={styles.filtro}
+            value={filtro}
+            onChange={(e) => atualizar({ status: e.target.value, pedido: '' })}
+          >
+            <option value="">Todos</option>
+            {(Object.keys(STATUS_PEDIDO) as StatusPedido[]).map((s) => (
+              <option key={s} value={s}>
+                {STATUS_PEDIDO[s].rotulo}
+              </option>
+            ))}
+          </Select>
+        }
+      />
 
       <div className={styles.divisao} data-detalhe={abertoId ? 'aberto' : 'fechado'}>
         <ListaPedidos
@@ -84,15 +101,12 @@ export default function PedidosPage() {
           carregando={carregando}
           primeiraCarga={primeiraCarga}
           erro={erro}
-          busca={busca}
-          filtro={filtro}
+          temDados={temDados}
           hrefPedido={hrefPedido}
-          onBusca={(valor) => atualizar({ busca: valor })}
-          onFiltro={(valor) => atualizar({ status: valor })}
           onRecarregar={recarregar}
         />
         {ativoId ? (
-          <FichaPedido id={ativoId} onVoltar={() => atualizar({ pedido: '' }, false)} onAlterado={recarregar} />
+          <FichaPedido id={ativoId} onVoltar={() => atualizar({ pedido: '' }, false)} />
         ) : (
           !carregando && <p className={styles.vazio}>Nenhum pedido para mostrar.</p>
         )}

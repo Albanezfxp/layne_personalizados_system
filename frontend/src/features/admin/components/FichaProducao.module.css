@@ -13,6 +13,14 @@
   align-self: flex-start;
 }
 
+/* Dados do pedido: o aviso de atualização cobre só eles, e o "Voltar" segue livre. */
+.conteudo {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+}
+
 .aviso {
   display: flex;
   flex-direction: column;
@@ -233,6 +241,18 @@
   background: var(--cor-papel-reticulado);
 }
 
+/* Produto sem personalização: foto real ou o desenho do catálogo, num quadro quadrado. */
+.produtoOriginal {
+  width: 260px;
+  max-width: 100%;
+  aspect-ratio: 1;
+  border-radius: var(--raio-sm, 6px);
+}
+
+.produtoDesenho {
+  width: 100%;
+}
+
 .previewImagem {
   /* O palco tem altura fixa: limite em px (percentual não resolve numa grade de altura automática). */
   width: auto;
@@ -241,7 +261,7 @@
   max-height: 280px;
   border-radius: var(--raio-sm, 6px);
   object-fit: contain;
-  background: #fff;
+  background: var(--fundo-transparencia);
 }
 
 .visoes {
@@ -363,6 +383,16 @@
   margin: 0;
   color: var(--cor-texto-apoio);
   font-size: 13px;
+}
+
+.bloqueio {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px dashed var(--cor-borda);
+  border-radius: var(--raio-md);
+  color: var(--cor-texto-apoio);
+  font-size: 13px;
+  text-align: center;
 }
 
 .downloads {

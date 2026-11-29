@@ -61,11 +61,19 @@ export interface PedidoFila {
   status: StatusEmAberto
   /** Data estimada, ISO (aaaa-mm-dd). Null quando o pedido não tem prazo estimado. */
   prazo: string | null
+  /** Produto e variação do 1º item: sem arte, o painel mostra a foto dele. */
+  primeiroItem?: { productName: string; variantName: string | null } | null
   /** Id do ArtFile PREVIEW (miniatura). Null quando o pedido não tem arte do editor. */
   previewId?: string | null
+  /** URL temporária da miniatura. Nula sem preview, com falha no storage ou na parte `fila-producao` do lote. */
+  previewUrl?: string | null
+  /** Quando `previewUrl` vence (ISO 8601). */
+  previewExpiraEm?: string | null
+  /** Segundos que restam a `previewUrl`, contados pelo servidor. */
+  previewValidaPorSegundos?: number | null
 }
 
-export type IconeAlerta = 'pix' | 'estoque' | 'alerta'
+export type IconeAlerta = 'estoque' | 'alerta'
 
 export interface Alerta {
   id: string
@@ -77,12 +85,33 @@ export interface Alerta {
   tom: Tom
 }
 
+/** Pedido com pagamento aprovado, avisado no sino do painel. */
+export interface VendaRecente {
+  /** Id do pedido, para abrir a ficha. */
+  id: string
+  numero: string
+  cliente: string
+  valorCentavos: number
+  /** Data e hora da aprovação do pagamento (ISO 8601). */
+  pagoEm: string
+}
+
+/** Produto no ranking de vendas do período. */
+export interface ProdutoVendido {
+  nome: string
+  /** Unidades em pedidos pagos. */
+  quantidade: number
+  /** Soma dos itens, sem frete. */
+  valorCentavos: number
+}
+
 export interface VisaoGeral {
   indicadores: Indicador[]
   vendas: SerieVendas
   status: ContagemStatus[]
   fila: PedidoFila[]
   alertas: Alerta[]
+  maisVendidos: ProdutoVendido[]
 }
 
 export interface ContadoresMenu {

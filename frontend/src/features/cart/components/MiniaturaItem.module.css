@@ -5,4 +5,8 @@
   padding: 6%;
   box-sizing: border-box;
   object-fit: contain;
+  background: var(--fundo-transparencia);
+  /* O xadrez respeita o respiro: não encosta na borda do cartão. */
+  background-origin: content-box;
+  background-clip: content-box;
 }

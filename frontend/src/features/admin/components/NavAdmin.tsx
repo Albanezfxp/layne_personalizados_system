@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/useAuth'
 import { MENU_ADMIN } from '../navegacao'
+import { NovidadesFilaContext } from '../NovidadesFilaContext'
 import type { ContadoresMenu } from '../tipos'
 import { IconeAdmin, MarcaLayne } from './IconeAdmin'
 import styles from './NavAdmin.module.css'
@@ -16,6 +17,9 @@ export function NavAdmin({ contadores }: { contadores: ContadoresMenu }) {
   const timer = useRef<number | undefined>(undefined)
   const { logout } = useAuth()
   const navegar = useNavigate()
+  const { novos } = useContext(NovidadesFilaContext)
+  // Estoque mostra o que está pendente; a fila de produção, só o que chegou e ainda não foi visto.
+  const valores: ContadoresMenu = { ...contadores, producao: novos }
 
   async function sair() {
     try {
@@ -77,7 +81,9 @@ export function NavAdmin({ contadores }: { contadores: ContadoresMenu }) {
               {grupo.titulo}
             </div>
             {grupo.itens.map((item) => {
-              const n = item.contador ? contadores[item.contador] : 0
+              const n = item.contador ? valores[item.contador] : 0
+              const chegada = item.contador === 'producao'
+              const apoio = chegada ? (n === 1 ? 'pedido novo' : 'pedidos novos') : 'pendentes'
               return (
                 <NavLink
                   key={item.caminho}
@@ -87,11 +93,22 @@ export function NavAdmin({ contadores }: { contadores: ContadoresMenu }) {
                 >
                   <span className={styles.ic}>
                     <IconeAdmin nome={item.icone} />
-                    {n > 0 && <span className={styles.pt} />}
+                    {n > 0 &&
+                      (chegada ? (
+                        <span key={n} className={styles.chip} aria-hidden="true">
+                          {n > 9 ? '9+' : n}
+                        </span>
+                      ) : (
+                        <span className={styles.pt} />
+                      ))}
                   </span>
                   <span className={`${styles.rot} ${styles.txt}`}>
                     {item.rotulo}
-                    {n > 0 && <span className="sr-only">, {n} pendentes</span>}
+                    {n > 0 && (
+                      <span className="sr-only">
+                        , {n} {apoio}
+                      </span>
+                    )}
                   </span>
                   {n > 0 && (
                     <span className={`${styles.rot} ${styles.badge}`} aria-hidden="true">

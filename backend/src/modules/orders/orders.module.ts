@@ -1,11 +1,12 @@
 import { Module } from '@nestjs/common';
 import { EmailsModule } from '../emails/emails.module.js';
+import { PainelEventosModule } from '../painel-eventos/painel-eventos.module.js';
 import { StorageModule } from '../storage/storage.module.js';
 import { OrdersController } from './orders.controller.js';
 import { OrdersService } from './orders.service.js';
 
 @Module({
-  imports: [EmailsModule, StorageModule],
+  imports: [EmailsModule, StorageModule, PainelEventosModule],
   controllers: [OrdersController],
   providers: [OrdersService],
   exports: [OrdersService],

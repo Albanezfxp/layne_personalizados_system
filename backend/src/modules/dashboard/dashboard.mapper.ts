@@ -195,7 +195,6 @@ interface EntradaIndicadores {
   mesAnterior: string;
   emAberto: number;
   emProducao: number;
-  pixAguardando: number;
 }
 
 const ROTULO_FATURAMENTO: Record<Periodo, string> = {
@@ -229,6 +228,21 @@ function apoioFaturamento(e: EntradaIndicadores): string {
   return `${pct}% ${diff > 0 ? 'acima' : 'abaixo'} de ${ref}`;
 }
 
+function apoioPedidos(e: EntradaIndicadores): string {
+  const { periodo, atual, anterior, mesAnterior } = e;
+  if (atual.pedidos === 0 && anterior.pedidos === 0) {
+    return 'Sem pedidos no período';
+  }
+  const ref = {
+    hoje: 'ontem',
+    '7d': 'nos 7 dias anteriores',
+    mes: `em ${mesAnterior}`,
+  }[periodo];
+  const diff = atual.pedidos - anterior.pedidos;
+  if (diff === 0) return `O mesmo que ${ref}`;
+  return `${Math.abs(diff)} ${diff > 0 ? 'a mais' : 'a menos'} que ${ref}`;
+}
+
 function apoioTicket(e: EntradaIndicadores): string {
   const { periodo, atual, anterior, mesAnterior } = e;
   const ref = {
@@ -245,10 +259,6 @@ function apoioTicket(e: EntradaIndicadores): string {
 }
 
 export function montarIndicadores(e: EntradaIndicadores): Indicador[] {
-  const apoioPedidos =
-    e.pixAguardando === 0
-      ? 'Nenhum Pix aguardando pagamento'
-      : `${e.pixAguardando} Pix aguardando pagamento`;
   return [
     {
       id: 'faturamento',
@@ -264,7 +274,7 @@ export function montarIndicadores(e: EntradaIndicadores): Indicador[] {
       rotulo: 'Pedidos pagos',
       valor: e.atual.pedidos,
       formato: 'numero',
-      apoio: apoioPedidos,
+      apoio: apoioPedidos(e),
       icone: 'pedidos',
       tom: 'azul',
     },

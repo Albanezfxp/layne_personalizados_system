@@ -219,7 +219,7 @@
   inline-size: 48px;
   block-size: 48px;
   border-radius: var(--raio-sm);
-  background-color: var(--cor-superficie);
+  background: var(--fundo-transparencia);
   object-fit: contain;
 }
 

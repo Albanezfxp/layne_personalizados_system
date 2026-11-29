@@ -42,10 +42,7 @@ export function useAviso(duracao = 3500) {
   return { aviso, avisar, fechar }
 }
 
-/**
- * Ponte entre as páginas do catálogo/produto e o carrinho real (CarrinhoContext).
- * Mantém a mesma assinatura usada pelas propostas de layout.
- */
+/** Ponte entre as páginas do catálogo/produto e o carrinho real (CarrinhoContext). */
 export function useCarrinhoDemo() {
   const carrinho = useCarrinho()
   const navigate = useNavigate()
@@ -54,7 +51,7 @@ export function useCarrinhoDemo() {
   /**
    * `detalhe` descreve a personalização no aviso, ex.: "com 2 textos e 1 imagem".
    * `variacao` é a opção escolhida (ex.: "iPhone 15"); sem ela, produtos que exigem variação
-   * abrem a página do produto em vez de irem para a sacola (atalho do card, propostas).
+   * abrem a página do produto em vez de irem para a sacola (atalho do card).
    */
   function adicionarAoCarrinho(
     produto: Produto,
@@ -89,15 +86,9 @@ export function useCarrinhoDemo() {
     })
   }
 
-  function personalizar(produto: Produto, texto?: string, comImagem = false) {
-    const partes = [texto?.trim() ? `“${texto.trim()}”` : '', comImagem ? 'a sua imagem' : ''].filter(Boolean)
-    const detalhe = partes.length > 0 ? ` com ${partes.join(' e ')}` : ''
-    avisar(`Editor 2D em breve: ${nomeCompleto(produto)}${detalhe}.`)
-  }
-
   function abrirCarrinho() {
     navigate('/carrinho')
   }
 
-  return { quantidade: carrinho.quantidade, aviso, avisar, adicionarAoCarrinho, personalizar, abrirCarrinho }
+  return { quantidade: carrinho.quantidade, aviso, avisar, adicionarAoCarrinho, abrirCarrinho }
 }

@@ -14,17 +14,18 @@ export type FormatoArte = 'png' | 'jpeg' | 'pdf'
 
 const DPI = 300
 
-interface UrlDownload {
+export interface UrlArte {
   url: string
+  /** Só vem para o preview: segundos de validade, contados pelo servidor. */
+  validaPorSegundos?: number
 }
 
-export async function obterUrlArte(arteId: string): Promise<string> {
-  const { url } = await api<UrlDownload>(`/art-files/${arteId}/download`)
-  return url
+export function obterUrlArte(arteId: string): Promise<UrlArte> {
+  return api<UrlArte>(`/art-files/${arteId}/download`)
 }
 
 async function baixarBlob(arteId: string): Promise<Blob> {
-  const resposta = await fetch(await obterUrlArte(arteId))
+  const resposta = await fetch((await obterUrlArte(arteId)).url)
   if (!resposta.ok) throw new Error(`Não foi possível baixar a arte (${resposta.status}).`)
   return resposta.blob()
 }

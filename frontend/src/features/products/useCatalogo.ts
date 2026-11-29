@@ -64,25 +64,20 @@ function ordenar(lista: Produto[], ordem: Ordem): Produto[] {
 }
 
 /**
- * Busca, filtros, ordenação e paginação do catálogo, tudo no cliente.
+ * Busca, filtros e ordenação do catálogo, tudo no cliente.
  * A busca ignora acentos e maiúsculas e exige que todas as palavras apareçam
  * (ex.: "caneca rosa", "xicara").
  */
-export function useCatalogo(
-  produtos: Produto[],
-  opcoes: { porPagina?: number; iniciais?: Partial<Filtros> } = {},
-) {
-  const { porPagina } = opcoes
+export function useCatalogo(produtos: Produto[], opcoes: { iniciais?: Partial<Filtros> } = {}) {
   // Filtros iniciais (ex.: lidos da URL) valem só na montagem.
   const [filtros, setFiltros] = useState<Filtros>(() => ({ ...FILTROS_INICIAIS, ...opcoes.iniciais }))
-  const [pagina, setPagina] = useState(1)
 
   const indice = useMemo(
     () => new Map(produtos.map((p) => [p.id, textoPesquisavel(p)])),
     [produtos],
   )
 
-  const { resultado, contagem, totalGeral } = useMemo(() => {
+  const resultado = useMemo(() => {
     const termos = normalizarTexto(filtros.busca).split(/\s+/).filter(Boolean)
     const { min, max } = filtros.faixaPreco
 
@@ -96,38 +91,14 @@ export function useCatalogo(
       return true
     }
 
-    // Contagem por categoria considera os demais filtros, mas não a própria categoria.
-    const semCategoria = produtos.filter(passa)
-    const porCategoria = new Map<CategoriaId, number>()
-    for (const p of semCategoria) porCategoria.set(p.categoria, (porCategoria.get(p.categoria) ?? 0) + 1)
+    const filtrados = produtos.filter((p) => (!filtros.categoria || p.categoria === filtros.categoria) && passa(p))
 
-    const filtrados = filtros.categoria
-      ? semCategoria.filter((p) => p.categoria === filtros.categoria)
-      : semCategoria
-
-    return {
-      resultado: ordenar(filtrados, filtros.ordem),
-      contagem: porCategoria,
-      totalGeral: semCategoria.length,
-    }
+    return ordenar(filtrados, filtros.ordem)
   }, [produtos, indice, filtros])
 
   function atualizar(parcial: Partial<Filtros>) {
     setFiltros((atual) => ({ ...atual, ...parcial }))
-    setPagina(1)
   }
-
-  const totalPaginas = porPagina ? Math.max(1, Math.ceil(resultado.length / porPagina)) : 1
-  const paginaAtual = Math.min(pagina, totalPaginas)
-  const itensPagina = porPagina
-    ? resultado.slice((paginaAtual - 1) * porPagina, paginaAtual * porPagina)
-    : resultado
-
-  const filtrosAtivos =
-    (filtros.categoria ? 1 : 0) +
-    filtros.cores.length +
-    (filtros.faixaPreco.min !== null || filtros.faixaPreco.max !== null ? 1 : 0) +
-    (filtros.apenasPersonalizaveis ? 1 : 0)
 
   return {
     busca: filtros.busca,
@@ -147,24 +118,13 @@ export function useCatalogo(
         ...atual,
         cores: atual.cores.includes(id) ? atual.cores.filter((c) => c !== id) : [...atual.cores, id],
       }))
-      setPagina(1)
     },
     limparFiltros: () => {
       setFiltros((atual) => ({ ...FILTROS_INICIAIS, ordem: atual.ordem }))
-      setPagina(1)
     },
 
     resultado,
     total: resultado.length,
-    /** Total com busca e filtros, sem considerar a categoria (rótulo "Todos"). */
-    totalGeral,
-    contagemCategoria: (id: CategoriaId) => contagem.get(id) ?? 0,
-    filtrosAtivos,
-
-    pagina: paginaAtual,
-    totalPaginas,
-    irParaPagina: (numero: number) => setPagina(Math.min(Math.max(1, numero), totalPaginas)),
-    itensPagina,
   }
 }
 

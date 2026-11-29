@@ -130,7 +130,7 @@ Paleta extraída por pixel da logo: um rosa-vermelho vibrante, dois grafites e q
 - **Rosa-tinta suave** (#FDE9ED): fundo de seleção em controles da loja e tags. Linha selecionada em listas do painel é neutra (cinza card com barra ou contorno grafite).
 
 ### Secondary (acentos de tinta, uso pontual)
-- **Verde-tinta** (#06AC3F): swatch de cor, indicador "pago/pronto" (ícone, não texto). Texto: #047A2D.
+- **Verde-tinta** (#06AC3F): swatch de cor, indicador "pago" (ícone, não texto) e status "Entregue". Texto: #047A2D.
 - **Azul-tinta** (#0092D9): swatch, tag de categoria, link informativo secundário. Texto: #00689A.
 - **Roxo-tinta** (#703A9C): swatch, tag "Personalizável" e status "Em produção". Passa AA como texto sobre branco.
 - **Amarelo-tinta** (#FCD00F): swatch e selo "Novo/Destaque" como fundo com texto grafite. Nunca como texto ou ícone fino sobre branco.
@@ -154,10 +154,12 @@ São quatro, definidos num único módulo (`features/orders/statusPedido.ts`). N
 |---|---|
 | Recebido | azul |
 | Em produção | roxo |
-| Pronto | turquesa |
-| Entregue | cinza |
+| Pronto | laranja (#E8710A; fundo #FDEEE1, texto #9A4600) |
+| Entregue | verde-tinta (#06AC3F; fundo #E1F5E8, texto #047A2D) |
 
-Nenhum status usa o rosa. Todo status aparece com rótulo em texto.
+Cada status tem três tokens em `tokens.css` (base, `-fundo`, `-texto`). Para trocar uma cor, altere só ali: pílulas, fila, ficha e rosca leem esses tokens.
+
+Nenhum status usa o rosa. Todo status aparece com rótulo em texto (laranja e verde ficam próximos para deuteranopes). O laranja é exclusivo do status "Pronto".
 
 ### Contraste verificado (WCAG, razão calculada)
 | Par | Razão | Uso permitido |
@@ -359,7 +361,7 @@ Calorosa, direta e criativa, como uma amiga que entende de personalização. Fra
 
 ## Uso da logo
 
-Arquivo atual: `frontend/src/assets/images/logo-layne.png` (fundo branco; gota e pingos CMYK + "Layne" em rosa-tinta + "Personalizados" grafite + slogan "Imprimindo ideias").
+Arquivo atual: `frontend/src/assets/images/logo-layne.webp` (662 x 362, fundo branco; gota e pingos CMYK + "Layne" em rosa-tinta + "Personalizados" grafite + slogan "Imprimindo ideias").
 
 - **Versão principal (completa):** logo com slogan, sobre branco ou cinza card. Usar na home, rodapé, e-mails transacionais e página de login do painel.
 - **Versão compacta (cabeçalho mobile):** sem slogan, ou só gota + "Layne". Altura mínima de 28px; a versão completa só a partir de 120px de largura para o slogan continuar legível (se o slogan ficar ilegível, use a compacta).
@@ -368,7 +370,7 @@ Arquivo atual: `frontend/src/assets/images/logo-layne.png` (fundo branco; gota e
 - **Área de respiro:** margem mínima ao redor igual à altura do "L" de "Layne" (aprox. 1x a altura da gota inteira / 2); nenhum elemento, texto ou borda dentro dessa área.
 - **Fundos:** branco, cinza card ou rosa suave. Sobre foto ou fundo escuro, usar a versão branca. Nunca sobre o rosa da marca na versão colorida.
 - **Proibido:** esticar ou comprimir, trocar a cor da gota/pingos, reordenar os pingos, adicionar sombra, contorno ou rotação.
-- **Pendências:** a cliente enviará a logo final; pedir SVG vetorial e versões (compacta, ícone, monocromática, fundo transparente). O PNG atual é raster com fundo branco e não serve para favicon nem fundos coloridos. Quando a logo final chegar, remedir as cores e atualizar os primitivos acima.
+- **Pendências:** a cliente enviará a logo final; pedir SVG vetorial e versões (compacta, ícone, monocromática, fundo transparente). O arquivo atual é raster com fundo branco e não serve para favicon nem fundos coloridos; para e-mails transacionais, gerar um PNG (clientes de e-mail têm suporte irregular a WebP). Quando a logo final chegar, remedir as cores e atualizar os primitivos acima.
 
 ## Movimento
 

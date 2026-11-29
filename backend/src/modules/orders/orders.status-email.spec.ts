@@ -35,6 +35,7 @@ function setup(statusAtual = 'RECEBIDO') {
     prisma as unknown as PrismaService,
     emails as unknown as EmailDispatcherService,
     {} as never,
+    { emitir: vi.fn() } as never,
   );
   return { service, tx, emails, order };
 }
@@ -50,6 +51,7 @@ describe('OrdersService.notifyReceived — e-mail de pedido recebido', () => {
       prisma as unknown as PrismaService,
       emails as unknown as EmailDispatcherService,
       {} as never,
+      { emitir: vi.fn() } as never,
     );
     return { service, prisma, emails };
   }

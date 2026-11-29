@@ -3,6 +3,7 @@ import {
   ART_FILE_MIME_TYPES,
   ART_FILE_TYPES,
   createArtFileSchema,
+  createFromRascunhoSchema,
   idParamSchema,
   listArtFilesQuerySchema,
   updateArtFileSchema,
@@ -230,5 +231,28 @@ describe('idParamSchema', () => {
   it('aceita string não vazia e rejeita vazia', () => {
     expect(idParamSchema.safeParse('abc').success).toBe(true);
     expect(idParamSchema.safeParse('').success).toBe(false);
+  });
+});
+
+describe('createFromRascunhoSchema', () => {
+  const chave = (ext: string) =>
+    `rascunhos/0b9f6d3e-5c1a-4a8e-9b7d-2f1c3d4e5f60.${ext}`;
+  const valida = (type: string, ext: string) =>
+    createFromRascunhoSchema.safeParse({
+      customizationId: 'c1',
+      type,
+      chaveRascunho: chave(ext),
+    }).success;
+
+  it('aceita preview em WebP, PNG ou JPEG', () => {
+    for (const ext of ['webp', 'png', 'jpg']) {
+      expect(valida('PREVIEW', ext)).toBe(true);
+    }
+  });
+
+  it('não aceita WebP na arte em alta nem nos originais', () => {
+    expect(valida('FINAL_HD', 'webp')).toBe(false);
+    expect(valida('ORIGINAL', 'webp')).toBe(false);
+    expect(valida('FINAL_HD', 'png')).toBe(true);
   });
 });

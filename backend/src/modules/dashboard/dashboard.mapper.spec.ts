@@ -117,7 +117,6 @@ describe('montarIndicadores', () => {
     mesAnterior: 'outubro',
     emAberto: 28,
     emProducao: 12,
-    pixAguardando: 2,
   };
 
   it('compara o mês com o anterior em porcentagem', () => {
@@ -127,9 +126,24 @@ describe('montarIndicadores', () => {
       anterior: { faturamento: 100000, pedidos: 10, ticket: 10000 },
     });
     expect(fat.apoio).toBe('12% acima de outubro');
-    expect(pedidos.apoio).toBe('2 Pix aguardando pagamento');
+    expect(pedidos.apoio).toBe('O mesmo que em outubro');
     expect(ticket.apoio).toContain('acima do ticket de outubro');
     expect(aberto.apoio).toBe('12 em produção agora');
+  });
+
+  it.each([
+    ['hoje', 5, 2, '3 a mais que ontem'],
+    ['7d', 2, 4, '2 a menos que nos 7 dias anteriores'],
+    ['mes', 1, 0, '1 a mais que em outubro'],
+    ['hoje', 0, 0, 'Sem pedidos no período'],
+  ] as const)('pedidos pagos (%s): %i contra %i', (periodo, agora, antes, texto) => {
+    const [, pedidos] = montarIndicadores({
+      ...base,
+      periodo,
+      atual: { faturamento: 0, pedidos: agora, ticket: 0 },
+      anterior: { faturamento: 0, pedidos: antes, ticket: 0 },
+    });
+    expect(pedidos.apoio).toBe(texto);
   });
 
   it('hoje: diferença em reais e sem divisão por zero', () => {

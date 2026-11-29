@@ -10,7 +10,16 @@ import { carregarFontes, desenharLado } from './projecaoCilindrica'
  * espelhamento: o painel espelha na hora de montar o arquivo para a impressora.
  */
 
-const LARGURA_PREVIEW = 800
+/*
+ * Caixa máxima do PREVIEW (o arquivo exibido no painel e no acompanhamento), medida pelos maiores
+ * usos. Largura: 800 px, a que as artes deitadas já tinham (as fichas mostram até ~680 px CSS).
+ * Altura: 900 px cobre a arte em pé na ficha de produção em celular 3x (280 px CSS = 840) e na
+ * ficha do pedido em tablet 2x (440 px CSS = 880). Antes só a largura era limitada, e uma arte em
+ * pé saía com até 800 x 2400.
+ */
+const LARGURA_MAXIMA_PREVIEW = 800
+const ALTURA_MAXIMA_PREVIEW = 900
+const QUALIDADE_PREVIEW = 0.9
 const LARGURA_MINIATURA = 240
 
 export interface EntradaExportacao {
@@ -32,7 +41,7 @@ export interface ImpressaoArte {
 export interface ArteExportada {
   /** PNG em alta resolução (mestre da impressão). */
   hd: Blob
-  /** JPEG pequeno para a miniatura da fila. */
+  /** Imagem pequena para as telas: WebP; onde não há, JPEG (arte opaca) ou PNG (com transparência). */
   preview: Blob
   /** Data URL pequena para a sacola. */
   miniatura: string
@@ -56,6 +65,18 @@ function paraBlob(canvas: HTMLCanvasElement, tipo: string, qualidade?: number): 
   return new Promise((resolve, reject) =>
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Não foi possível gerar a imagem da arte.'))), tipo, qualidade),
   )
+}
+
+/**
+ * O preview em WebP. Onde o navegador não gera WebP (Safari, o `toBlob` entrega PNG), uma arte
+ * sem transparência sai em JPEG, bem menor para foto; com transparência, fica o PNG.
+ */
+async function gerarPreview(canvas: HTMLCanvasElement, g: CanvasRenderingContext2D): Promise<Blob> {
+  const blob = await paraBlob(canvas, 'image/webp', QUALIDADE_PREVIEW)
+  if (blob.type === 'image/webp') return blob
+  const { data } = g.getImageData(0, 0, canvas.width, canvas.height)
+  for (let i = 3; i < data.length; i += 4) if (data[i] < 255) return blob
+  return paraBlob(canvas, 'image/jpeg', QUALIDADE_PREVIEW)
 }
 
 export async function exportarArteHD({ faixa, lados, elementos, fundo }: EntradaExportacao): Promise<ArteExportada> {
@@ -98,16 +119,15 @@ export async function exportarArteHD({ faixa, lados, elementos, fundo }: Entrada
 
   const hd = await paraBlob(saida, 'image/png')
 
-  const escala = Math.min(1, LARGURA_PREVIEW / largura)
+  const escala = Math.min(1, LARGURA_MAXIMA_PREVIEW / largura, ALTURA_MAXIMA_PREVIEW / altura)
   const miniatura = document.createElement('canvas')
   miniatura.width = Math.max(1, Math.round(largura * escala))
   miniatura.height = Math.max(1, Math.round(altura * escala))
   const gm = miniatura.getContext('2d')
   if (!gm) throw new Error('Canvas 2D indisponível')
-  gm.fillStyle = '#ffffff'
-  gm.fillRect(0, 0, miniatura.width, miniatura.height)
+  gm.imageSmoothingQuality = 'high'
   gm.drawImage(saida, 0, 0, miniatura.width, miniatura.height)
-  const preview = await paraBlob(miniatura, 'image/jpeg', 0.85)
+  const preview = await gerarPreview(miniatura, gm)
 
   // Versão pequena em data URL: fica no carrinho para a sacola mostrar a arte do cliente.
   const pequena = document.createElement('canvas')
@@ -120,7 +140,8 @@ export async function exportarArteHD({ faixa, lados, elementos, fundo }: Entrada
   return {
     hd,
     preview,
-    miniatura: pequena.toDataURL('image/jpeg', 0.8),
+    // WebP mantém a transparência e pesa pouco; onde o navegador não gera WebP, sai PNG.
+    miniatura: pequena.toDataURL('image/webp', 0.8),
     largura,
     altura,
     reduzida,

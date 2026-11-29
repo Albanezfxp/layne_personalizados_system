@@ -1,6 +1,6 @@
 /*
  * Tokens da Layne Personalizados (fonte da verdade: DESIGN.md na raiz).
- * Primitivos medidos na logo (src/assets/images/logo-layne.png).
+ * Primitivos medidos na logo (src/assets/images/logo-layne.webp).
  * O código da interface consome apenas os tokens semânticos.
  */
 :root {
@@ -78,6 +78,8 @@
    * marcas de corte em traço fino só na peça marcada (ponteiro ou foco); filetes separam blocos.
    */
   --cor-papel-reticulado: var(--cinza-papel-reticulado);
+  /* Xadrez de transparência: fica atrás das prévias da arte (PNG sem fundo). */
+  --fundo-transparencia: repeating-conic-gradient(#d6d6d6 0 25%, #fff 0 50%) 0 0 / 12px 12px;
   --cor-reticula: rgb(61 61 61 / 0.15);
   --cor-marca-corte: rgb(61 61 61 / 0.55);
   --cor-marca-corte-ativa: var(--rosa-tinta);
@@ -153,9 +155,9 @@
   --cinza-segmento: #ececef;
   --cinza-eixo: #d4d4d4;
   --cinza-texto-mudo: #6e6e6e;
-  --turquesa-status: #00968a;
-  --turquesa-status-suave: #dff3f1;
-  --turquesa-status-texto: #00695f;
+  --laranja-status: #e8710a;
+  --laranja-status-suave: #fdeee1;
+  --laranja-status-texto: #9a4600;
 
   /* Painel administrativo: semânticos */
   --cor-fundo-painel: var(--cinza-painel);
@@ -170,8 +172,11 @@
   --cor-atencao-texto: var(--amarelo-tinta-texto);
 
   /*
-   * Status do pedido (OrderStatus). Paleta validada para daltonismo:
-   * Nenhum status usa o rosa (marca, ação e foco). Sempre acompanhado de rótulo visível.
+   * Status do pedido (OrderStatus): único lugar onde as cores de cada status são definidas.
+   * Cada status tem três tokens: base (barras, pontos e rosca), -fundo e -texto (pílulas).
+   * Paleta validada para daltonismo; laranja e verde ficam próximos para deuteranopes,
+   * por isso o status vem sempre acompanhado de rótulo visível. Nenhum status usa o rosa
+   * (marca, ação e foco).
    */
   --cor-status-recebido: var(--azul-tinta);
   --cor-status-recebido-fundo: var(--azul-tinta-suave);
@@ -179,12 +184,12 @@
   --cor-status-producao: var(--roxo-tinta);
   --cor-status-producao-fundo: var(--roxo-tinta-suave);
   --cor-status-producao-texto: var(--roxo-tinta);
-  --cor-status-pronto: var(--turquesa-status);
-  --cor-status-pronto-fundo: var(--turquesa-status-suave);
-  --cor-status-pronto-texto: var(--turquesa-status-texto);
-  --cor-status-entregue: var(--cinza-eixo);
-  --cor-status-entregue-fundo: var(--cinza-card);
-  --cor-status-entregue-texto: var(--grafite);
+  --cor-status-pronto: var(--laranja-status);
+  --cor-status-pronto-fundo: var(--laranja-status-suave);
+  --cor-status-pronto-texto: var(--laranja-status-texto);
+  --cor-status-entregue: var(--verde-tinta);
+  --cor-status-entregue-fundo: var(--verde-tinta-suave);
+  --cor-status-entregue-texto: var(--verde-tinta-texto);
 }
 
 @media (min-width: 1024px) {

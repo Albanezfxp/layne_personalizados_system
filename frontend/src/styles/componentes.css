@@ -66,3 +66,49 @@
   font-size: var(--texto-sm);
   white-space: nowrap;
 }
+
+/*
+ * Rolagem dentro de um container (listas do painel): trilho invisível e polegar em pílula,
+ * cinza em repouso, mais escuro com o cursor na área e rosa da marca ao pegar.
+ */
+@supports selector(::-webkit-scrollbar) {
+  .rolagem {
+    /* Sem isto o navegador ignora os ::-webkit-scrollbar (o <html> define scrollbar-color). */
+    scrollbar-color: auto;
+  }
+
+  .rolagem::-webkit-scrollbar {
+    width: 12px;
+  }
+
+  .rolagem::-webkit-scrollbar-track {
+    margin-block: 6px;
+    background: transparent;
+  }
+
+  .rolagem::-webkit-scrollbar-thumb {
+    min-height: 44px;
+    border: 3px solid transparent;
+    border-radius: var(--raio-pill);
+    background-color: var(--cinza-eixo);
+    background-clip: padding-box;
+  }
+
+  .rolagem:hover::-webkit-scrollbar-thumb,
+  .rolagem:focus-within::-webkit-scrollbar-thumb {
+    background-color: var(--cor-borda-campo);
+  }
+
+  .rolagem::-webkit-scrollbar-thumb:hover,
+  .rolagem::-webkit-scrollbar-thumb:active {
+    border-width: 2px;
+    background-color: var(--cor-marca);
+  }
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .rolagem {
+    scrollbar-width: thin;
+    scrollbar-color: var(--cinza-eixo) transparent;
+  }
+}

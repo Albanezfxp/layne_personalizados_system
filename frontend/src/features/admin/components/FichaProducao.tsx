@@ -6,18 +6,21 @@ import { focarNoCelular } from '@/lib/foco'
 import { linkWhatsappCliente } from '@/lib/whatsapp'
 import { cn } from '@/lib/utils'
 import { tamanhoArquivo } from '../../orders/formatar'
+import { ImagemProduto } from '../../products/components/ImagemProduto'
 import {
   codigoPedido,
+  estaNaFila,
   ORDEM_STATUS,
   proximoStatus,
   ROTULO_METODO,
   rotuloAcao,
   STATUS_PEDIDO,
 } from '../../orders/statusPedido'
-import type { ItemPedido, PedidoDetalhe, StatusPedido } from '../../orders/tipos'
+import type { ItemPedido, PedidoDetalhe } from '../../orders/tipos'
 import { mudarStatus, usePedido } from '../../orders/usePedidos'
 import { baixarArte, baixarFolhaImpressao, baixarOriginal, type FormatoArte } from '../baixarArte'
 import { escolherFolha, lerImpressao } from '../folhaImpressao'
+import { produtoDoItem } from '../produtoDoItem'
 import { useUrlArte } from '../useUrlArte'
 import type { SituacaoPrazo } from '../prazo'
 import styles from './FichaProducao.module.css'
@@ -27,13 +30,15 @@ interface FichaProducaoProps {
   /** Prazo calculado pela fila (o detalhe do pedido não traz). */
   prazo: SituacaoPrazo | null
   onVoltar: () => void
+  /** Chamado ao pedir a mudança de status, antes da resposta. */
+  onAntesDeAlterar: (id: string) => void
   /** Chamado depois de mudar o status, para a fila se atualizar. */
-  onAlterado: (id: string, status: StatusPedido) => void
+  onAlterado: () => void
 }
 
 /** Ficha de produção: arte final, dados da personalização e a próxima etapa (variação 3 do design). */
-export function FichaProducao({ id, prazo, onVoltar, onAlterado }: FichaProducaoProps) {
-  const { pedido, carregando, erro, recarregar } = usePedido(id)
+export function FichaProducao({ id, prazo, onVoltar, onAntesDeAlterar, onAlterado }: FichaProducaoProps) {
+  const { pedido, carregando, atualizando, erro, recarregar } = usePedido(id)
 
   return (
     <article className={styles.ficha}>
@@ -48,22 +53,30 @@ export function FichaProducao({ id, prazo, onVoltar, onAlterado }: FichaProducao
       {carregando && <CarregandoGota texto="Carregando pedido" local="bloco" />}
       {erro && (
         <div className={styles.aviso} role="alert">
-          <p>Não foi possível abrir este pedido.</p>
+          <p>
+            {pedido
+              ? 'Não foi possível atualizar este pedido. Os dados abaixo podem estar desatualizados.'
+              : 'Não foi possível abrir este pedido.'}
+          </p>
           <Button variante="contorno" tamanho="compacto" onClick={recarregar}>
             Tentar de novo
           </Button>
         </div>
       )}
       {pedido && (
-        <Conteudo
-          key={pedido.id}
-          pedido={pedido}
-          prazo={prazo}
-          onAlterado={(status) => {
-            recarregar()
-            onAlterado(pedido.id, status)
-          }}
-        />
+        <div className={styles.conteudo}>
+          {atualizando && <CarregandoGota texto="Atualizando o pedido" local="sobre" />}
+          <Conteudo
+            key={pedido.id}
+            pedido={pedido}
+            prazo={prazo}
+            onAntesDeAlterar={() => onAntesDeAlterar(pedido.id)}
+            onAlterado={() => {
+              recarregar()
+              onAlterado()
+            }}
+          />
+        </div>
       )}
     </article>
   )
@@ -72,11 +85,13 @@ export function FichaProducao({ id, prazo, onVoltar, onAlterado }: FichaProducao
 function Conteudo({
   pedido,
   prazo,
+  onAntesDeAlterar,
   onAlterado,
 }: {
   pedido: PedidoDetalhe
   prazo: SituacaoPrazo | null
-  onAlterado: (status: StatusPedido) => void
+  onAntesDeAlterar: () => void
+  onAlterado: () => void
 }) {
   const [itemAtivo, setItemAtivo] = useState(0)
   const [enviando, setEnviando] = useState(false)
@@ -88,14 +103,17 @@ function Conteudo({
   const acao = rotuloAcao(pedido)
   const pago = pedido.payments.find((p) => p.status === 'PAGO') ?? pedido.payments[0]
   const item = pedido.items[Math.min(itemAtivo, pedido.items.length - 1)]
+  // Arquivos de produção só depois de "Iniciar produção" (e nunca sem pagamento).
+  const producaoIniciada = estaNaFila(pedido) && pedido.status !== 'RECEBIDO'
 
   async function avancar() {
     if (!proximo) return
     setEnviando(true)
     setFalha(null)
+    onAntesDeAlterar()
     try {
       await mudarStatus(pedido.id, proximo)
-      onAlterado(proximo)
+      onAlterado()
     } catch {
       setFalha('Não foi possível mudar o status. Tente de novo.')
     } finally {
@@ -159,7 +177,7 @@ function Conteudo({
 
       {item ? (
         <div className={styles.colunas}>
-          <ArteFinal item={item} numero={pedido.number} />
+          <ArteFinal item={item} numero={pedido.number} producaoIniciada={producaoIniciada} />
 
           <div className={styles.lateral}>
             <Personalizacao item={item} pedido={pedido} prazo={prazo} />
@@ -195,7 +213,15 @@ function Conteudo({
 const ROTULO_TECNICA = { SUBLIMACAO: 'Sublimação', DTF: 'DTF', LASER: 'Laser' } as const
 const cm = (mm: number) => String(mm / 10).replace('.', ',')
 
-function ArteFinal({ item, numero }: { item: ItemPedido; numero: number }) {
+function ArteFinal({
+  item,
+  numero,
+  producaoIniciada,
+}: {
+  item: ItemPedido
+  numero: number
+  producaoIniciada: boolean
+}) {
   const c = item.customization
   const arteHd = c?.files.find((f) => f.type === 'FINAL_HD')
   const arteMiniatura = c?.files.find((f) => f.type === 'PREVIEW')
@@ -209,7 +235,9 @@ function ArteFinal({ item, numero }: { item: ItemPedido; numero: number }) {
   const [laser, setLaser] = useState(false)
   const [erroDownload, setErroDownload] = useState<string | null>(null)
   const [visao, setVisao] = useState<'arte' | 'caneca'>('arte')
-  const previewUrl = useUrlArte(arteMiniatura?.id).url
+  const { ref: refPalco, url: previewUrl, falhou: previewFalhou } = useUrlArte(arteMiniatura?.id)
+  // Sem arte nem texto não há o que simular: mostra o produto como ele é vendido.
+  const original = !c || (c.files.length === 0 && !c.text) ? produtoDoItem(item) : null
 
   const nomeBase = `${codigoPedido(numero)}-${item.id.slice(0, 8)}`
 
@@ -262,7 +290,8 @@ function ArteFinal({ item, numero }: { item: ItemPedido; numero: number }) {
         <span className={styles.tag}>{c ? (c.mode === 'EDITOR_2D' ? 'Editor 2D' : 'Upload de arte') : 'Sem personalização'}</span>
       </div>
 
-      {previewUrl && (
+      {/* Já aparece enquanto o preview carrega, para o palco não pular. */}
+      {arteMiniatura && !previewFalhou && (
         <div className={styles.visoes} role="group" aria-label="Como ver a arte">
           <button type="button" className={styles.visao} aria-pressed={visao === 'arte'} onClick={() => setVisao('arte')}>
             Só a arte
@@ -273,8 +302,12 @@ function ArteFinal({ item, numero }: { item: ItemPedido; numero: number }) {
         </div>
       )}
 
-      <div className={styles.palco}>
-        {previewUrl && visao === 'arte' ? (
+      <div ref={refPalco} className={styles.palco}>
+        {original ? (
+          <div className={styles.produtoOriginal} role="img" aria-label={`${item.productName}, sem personalização`}>
+            <ImagemProduto produto={original.produto} cor={original.cor} classNameArte={styles.produtoDesenho} prioridade />
+          </div>
+        ) : previewUrl && visao === 'arte' ? (
           <img className={styles.previewImagem} src={previewUrl} alt="Arte final enviada pelo cliente" />
         ) : (
         <div className={styles.caneca} role={previewUrl ? 'img' : undefined} aria-label={previewUrl ? 'Arte aplicada na caneca' : undefined} aria-hidden={previewUrl ? undefined : true}>
@@ -297,7 +330,9 @@ function ArteFinal({ item, numero }: { item: ItemPedido; numero: number }) {
       </div>
 
       <p className={styles.legenda}>
-        {previewUrl && visao === 'arte'
+        {original
+          ? 'Foto do produto original, sem personalização.'
+          : previewUrl && visao === 'arte'
           ? 'Arte plana, como o cliente montou.'
           : previewUrl
             ? 'Simulação na caneca. Na peça real a arte dá a volta.'
@@ -305,95 +340,101 @@ function ArteFinal({ item, numero }: { item: ItemPedido; numero: number }) {
         {arteHd?.width && arteHd.height ? ` Arte final: ${arteHd.width}×${arteHd.height} px · ${tamanhoArquivo(arteHd.sizeBytes)}.` : ''}
       </p>
 
-      {impressao && (
-        <div className={styles.impressora}>
-          <p className={styles.impressoraMedida}>
-            <strong>
-              {cm(impressao.larguraMm)} × {cm(impressao.alturaMm)} cm
-            </strong>{' '}
-            · {ROTULO_TECNICA[impressao.tecnica]} · {copias} {copias === 1 ? 'impressão' : 'impressões'}
-            {impressao.espelhar && !laser ? ' · espelhado' : ''}
-          </p>
-          {folha ? (
-            <p className={styles.legenda}>
-              Folha {folha.papel} {folha.paisagem ? 'deitada' : 'em pé'}, {folha.paginas}{' '}
-              {folha.paginas === 1 ? 'página' : 'páginas'}. Imprima em tamanho real (100%).
-            </p>
-          ) : (
-            <p className={styles.erroDownload}>
-              Essa medida não cabe em A3. Baixe a arte avulsa e imprima em bobina ou dividida.
-            </p>
+      {producaoIniciada ? (
+        <>
+          {impressao && (
+            <div className={styles.impressora}>
+              <p className={styles.impressoraMedida}>
+                <strong>
+                  {cm(impressao.larguraMm)} × {cm(impressao.alturaMm)} cm
+                </strong>{' '}
+                · {ROTULO_TECNICA[impressao.tecnica]} · {copias} {copias === 1 ? 'impressão' : 'impressões'}
+                {impressao.espelhar && !laser ? ' · espelhado' : ''}
+              </p>
+              {folha ? (
+                <p className={styles.legenda}>
+                  Folha {folha.papel} {folha.paisagem ? 'deitada' : 'em pé'}, {folha.paginas}{' '}
+                  {folha.paginas === 1 ? 'página' : 'páginas'}. Imprima em tamanho real (100%).
+                </p>
+              ) : (
+                <p className={styles.erroDownload}>
+                  Essa medida não cabe em A3. Baixe a arte avulsa e imprima em bobina ou dividida.
+                </p>
+              )}
+              <label className={styles.opcaoImpressao}>
+                <input type="checkbox" checked={laser} onChange={(e) => setLaser(e.target.checked)} />
+                Gravação a laser (preto puro, sem espelhar)
+              </label>
+              <Button
+                variante="secundario"
+                tamanho="compacto"
+                className={styles.botaoImpressora}
+                disabled={!arteHd || !folha || baixando !== null}
+                onClick={baixarParaImpressora}
+              >
+                <Icone nome="baixar" tamanho={18} />
+                {baixando === 'impressora' ? 'Montando a folha…' : 'Arquivo para impressora (PDF)'}
+              </Button>
+            </div>
           )}
-          <label className={styles.opcaoImpressao}>
-            <input type="checkbox" checked={laser} onChange={(e) => setLaser(e.target.checked)} />
-            Gravação a laser (preto puro, sem espelhar)
-          </label>
-          <Button
-            variante="secundario"
-            tamanho="compacto"
-            className={styles.botaoImpressora}
-            disabled={!arteHd || !folha || baixando !== null}
-            onClick={baixarParaImpressora}
-          >
-            <Icone nome="baixar" tamanho={18} />
-            {baixando === 'impressora' ? 'Montando a folha…' : 'Arquivo para impressora (PDF)'}
-          </Button>
-        </div>
-      )}
 
-      <label className={styles.opcaoImpressao}>
-        <input type="checkbox" checked={espelharAvulsa} onChange={(e) => setEspelharAvulsa(e.target.checked)} />
-        Espelhar a arte avulsa
-      </label>
-      <div className={styles.downloads}>
-        {(['png', 'jpeg', 'pdf'] as const).map((formato) => (
-          <Button
-            key={formato}
-            variante={formato === 'png' ? 'secundario' : 'contorno'}
-            tamanho="compacto"
-            className={formato === 'png' ? styles.downloadPrincipal : styles.downloadSecundario}
-            disabled={!arteHd || baixando !== null}
-            title={arteHd ? undefined : 'A arte final ainda não foi gerada'}
-            onClick={() => baixar(formato)}
-          >
-            <Icone nome="baixar" tamanho={18} />
-            {baixando === formato ? 'Baixando…' : formato === 'png' ? 'Arte em alta (PNG)' : formato.toUpperCase()}
-          </Button>
-        ))}
-        {originais.map((original, i) => {
-          const formato = original.mimeType === 'image/jpeg' ? 'jpg' : 'png'
-          const rotulo = originais.length > 1 ? `Imagem do cliente ${i + 1}` : 'Imagem do cliente'
-          return (
+          <label className={styles.opcaoImpressao}>
+            <input type="checkbox" checked={espelharAvulsa} onChange={(e) => setEspelharAvulsa(e.target.checked)} />
+            Espelhar a arte avulsa
+          </label>
+          <div className={styles.downloads}>
+            {(['png', 'jpeg', 'pdf'] as const).map((formato) => (
+              <Button
+                key={formato}
+                variante={formato === 'png' ? 'secundario' : 'contorno'}
+                tamanho="compacto"
+                className={formato === 'png' ? styles.downloadPrincipal : styles.downloadSecundario}
+                disabled={!arteHd || baixando !== null}
+                title={arteHd ? undefined : 'A arte final ainda não foi gerada'}
+                onClick={() => baixar(formato)}
+              >
+                <Icone nome="baixar" tamanho={18} />
+                {baixando === formato ? 'Baixando…' : formato === 'png' ? 'Arte em alta (PNG)' : formato.toUpperCase()}
+              </Button>
+            ))}
+            {originais.map((original, i) => {
+              const formato = original.mimeType === 'image/jpeg' ? 'jpg' : 'png'
+              const rotulo = originais.length > 1 ? `Imagem do cliente ${i + 1}` : 'Imagem do cliente'
+              return (
+                <Button
+                  key={original.id}
+                  variante="contorno"
+                  tamanho="compacto"
+                  className={styles.downloadSecundario}
+                  disabled={baixando !== null}
+                  onClick={() =>
+                    void executar(original.id, () => baixarOriginal(original.id, `${nomeBase}-cliente-${i + 1}.${formato}`))
+                  }
+                >
+                  <Icone nome="imagem" tamanho={18} />
+                  {baixando === original.id ? 'Baixando…' : rotulo}
+                </Button>
+              )
+            })}
             <Button
-              key={original.id}
               variante="contorno"
               tamanho="compacto"
               className={styles.downloadSecundario}
-              disabled={baixando !== null}
-              onClick={() =>
-                void executar(original.id, () => baixarOriginal(original.id, `${nomeBase}-cliente-${i + 1}.${formato}`))
-              }
+              disabled={!temDesign}
+              title={temDesign ? undefined : 'Só pedidos feitos no editor 2D têm o design'}
+              onClick={baixarDesign}
             >
-              <Icone nome="imagem" tamanho={18} />
-              {baixando === original.id ? 'Baixando…' : rotulo}
+              Design (JSON)
             </Button>
-          )
-        })}
-        <Button
-          variante="contorno"
-          tamanho="compacto"
-          className={styles.downloadSecundario}
-          disabled={!temDesign}
-          title={temDesign ? undefined : 'Só pedidos feitos no editor 2D têm o design'}
-          onClick={baixarDesign}
-        >
-          Design (JSON)
-        </Button>
-      </div>
-      {erroDownload && (
-        <p className={styles.erroDownload} role="alert">
-          {erroDownload}
-        </p>
+          </div>
+          {erroDownload && (
+            <p className={styles.erroDownload} role="alert">
+              {erroDownload}
+            </p>
+          )}
+        </>
+      ) : (
+        c && <p className={styles.bloqueio}>Os downloads aparecem depois de iniciar a produção.</p>
       )}
     </section>
   )

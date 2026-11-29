@@ -180,11 +180,20 @@ async (page) => {
     return `ao abrir=${aoAbrir} | ao voltar=${await foco()}`
   })
   await fluxo('download da arte', async () => {
-    await page.goto(base + '/admin/pedidos?pedido=p1')
+    // Os downloads ficam na ficha da fila e só aparecem depois de iniciada a produção.
+    await page.goto(base + '/admin/producao?pedido=p1')
     await page.waitForTimeout(1500)
-    const espera = page.waitForEvent('download', { timeout: 8000 })
-    await page.getByRole('button', { name: /baixar arte hd/i }).click()
-    return `arquivo ${(await espera).suggestedFilename()} | miniatura=${await page.getByRole('img', { name: /arte de/i }).count()}`
+    const botao = page.getByRole('button', { name: 'Arte em alta (PNG)' })
+    const antes = await botao.count()
+    pedido.status = fila[0].status = 'EM_PRODUCAO'
+    try {
+      await page.reload()
+      await botao.waitFor({ timeout: 8000 })
+      const [download] = await Promise.all([page.waitForEvent('download', { timeout: 8000 }), botao.click()])
+      return `antes de produzir: ${antes} botão | arquivo ${download.suggestedFilename()} | prévia=${await page.getByRole('img', { name: /arte final/i }).count()}`
+    } finally {
+      pedido.status = fila[0].status = 'RECEBIDO'
+    }
   })
   await fluxo('sair pelo menu', async () => {
     await page.setViewportSize({ width: 1440, height: 900 })

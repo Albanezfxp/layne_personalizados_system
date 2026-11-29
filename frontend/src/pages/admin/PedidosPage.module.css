@@ -5,6 +5,27 @@
   align-items: start;
 }
 
+.filtro {
+  min-width: 180px;
+}
+
+/* Dropdown aberto do filtro sem borda; a sombra já separa o painel do fundo. */
+.filtro [role='listbox'] {
+  border: 0;
+}
+
+/* Aberto, o campo mantém a borda neutra, sem o contorno vermelho. */
+.filtro button[aria-expanded='true'] {
+  border-color: var(--cor-borda-campo);
+  box-shadow: none;
+}
+
+/* Mesmo formato da busca ao lado. */
+.filtro button[aria-haspopup='listbox'] {
+  min-block-size: 44px;
+  border-radius: 22px;
+}
+
 .vazio {
   margin: 0;
   padding: 24px;
@@ -15,6 +36,12 @@
 }
 
 /* Celular: uma tela por vez. Sem pedido na URL mostra a lista; com pedido, a ficha. */
+@media (max-width: 700px) {
+  .filtro {
+    flex: 1 1 100%;
+  }
+}
+
 @media (max-width: 820px) {
   .divisao {
     grid-template-columns: minmax(0, 1fr);

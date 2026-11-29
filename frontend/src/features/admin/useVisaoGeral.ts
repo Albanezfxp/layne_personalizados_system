@@ -1,61 +1,29 @@
-import { useCallback, useEffect, useState } from 'react'
-import { useLocation } from 'react-router-dom'
-import { api } from '../../lib/api'
+import { useEffect, useState } from 'react'
+import { CHAVES } from './cacheDados'
+import { aoAtualizarPainel } from './eventosPainel'
+import { buscarNoPainel } from './loteDashboard'
 import type { ContadoresMenu, Periodo, VisaoGeral } from './tipos'
-
-interface Resposta {
-  /** Período a que `dados`/`erro` se referem. */
-  periodo?: Periodo
-  dados: VisaoGeral | null
-  erro: boolean
-}
+import { useDadosEmCache } from './useDadosEmCache'
 
 export interface EstadoVisaoGeral {
-  /** Última resposta boa. Fica na tela enquanto o novo período carrega. */
+  /** Do período escolhido (guardado ou novo); sem eles, os últimos que estavam na tela. */
   dados: VisaoGeral | null
+  /** Há uma busca em andamento, com ou sem dados na tela. */
   carregando: boolean
   erro: boolean
   recarregar: () => void
 }
 
-/** Dados da Visão geral: `GET /dashboard/visao-geral?periodo=`. */
+/** Dados da Visão geral (parte `visao-geral` do lote do painel). */
 export function useVisaoGeral(periodo: Periodo): EstadoVisaoGeral {
-  const [resposta, setResposta] = useState<Resposta>({
-    dados: null,
-    erro: false,
-  })
-  const [tentativa, setTentativa] = useState(0)
+  const { dados, buscando, erro, recarregar } = useDadosEmCache(CHAVES.visaoGeral(periodo), () =>
+    buscarNoPainel('visao-geral', periodo),
+  )
+  // Período ainda sem dados: os anteriores ficam na tela enquanto ele carrega.
+  const [ultimos, setUltimos] = useState<VisaoGeral | null>(null)
+  if (dados && dados !== ultimos) setUltimos(dados)
 
-  useEffect(() => {
-    let ativo = true
-    api<VisaoGeral>(`/dashboard/visao-geral?periodo=${periodo}`)
-      .then((dados) => ativo && setResposta({ periodo, dados, erro: false }))
-      .catch(
-        () =>
-          ativo &&
-          setResposta((anterior) => ({
-            periodo,
-            dados: anterior.dados,
-            erro: true,
-          })),
-      )
-    return () => {
-      ativo = false
-    }
-  }, [periodo, tentativa])
-
-  const atualizado = resposta.periodo === periodo
-  const recarregar = useCallback(() => {
-    setResposta((anterior) => ({ ...anterior, periodo: undefined }))
-    setTentativa((n) => n + 1)
-  }, [])
-
-  return {
-    dados: resposta.dados,
-    carregando: !atualizado,
-    erro: atualizado && resposta.erro,
-    recarregar,
-  }
+  return { dados: dados ?? ultimos, carregando: buscando, erro, recarregar }
 }
 
 const CONTADORES_ZERADOS: ContadoresMenu = {
@@ -64,23 +32,29 @@ const CONTADORES_ZERADOS: ContadoresMenu = {
 }
 
 /**
- * Números das bolinhas do menu lateral: `GET /dashboard/contadores-menu`.
- * Busca de novo a cada troca de tela, para refletir o que acabou de mudar.
+ * Números das bolinhas do menu lateral (parte `contadores-menu` do lote do painel).
+ * Busca ao abrir o painel e quando chega um aviso do servidor (eventosPainel.ts).
  * Se a API falhar, o menu só fica sem bolinhas.
  */
 export function useContadoresMenu(): ContadoresMenu {
-  const { pathname } = useLocation()
   const [contadores, setContadores] = useState<ContadoresMenu>(CONTADORES_ZERADOS)
 
   useEffect(() => {
     let ativo = true
-    api<ContadoresMenu>('/dashboard/contadores-menu')
-      .then((dados) => ativo && setContadores(dados))
-      .catch(() => undefined)
+    let ultima = 0
+    const buscar = () => {
+      const esta = ++ultima
+      buscarNoPainel('contadores-menu')
+        .then((dados) => ativo && esta === ultima && setContadores(dados))
+        .catch(() => undefined)
+    }
+    buscar()
+    const parar = aoAtualizarPainel(buscar)
     return () => {
       ativo = false
+      parar()
     }
-  }, [pathname])
+  }, [])
 
   return contadores
 }

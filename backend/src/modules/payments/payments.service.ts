@@ -7,6 +7,7 @@ import {
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../database/prisma.service.js';
 import { EmailDispatcherService } from '../emails/email-dispatcher.service.js';
+import { PainelEventosService } from '../painel-eventos/painel-eventos.service.js';
 import {
   buildPaginated,
   toSkipTake,
@@ -22,6 +23,7 @@ export class PaymentsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly emails: EmailDispatcherService,
+    private readonly painel: PainelEventosService,
   ) {}
 
   async findAll(query: ListPaymentsQuery) {
@@ -144,6 +146,8 @@ export class PaymentsService {
         }),
       ]);
       void this.emails.dispatch(notificacao.id);
+      // Depois do commit: o painel já encontra a venda quando buscar.
+      this.painel.emitir('venda');
       return updated;
     } catch (e) {
       this.handleError(e);

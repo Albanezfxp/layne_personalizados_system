@@ -3,14 +3,18 @@ import { Navigate, useLocation } from 'react-router-dom'
 import { CarregandoGota } from '../../components/ui/CarregandoGota'
 import { useAuth } from './useAuth'
 
+/**
+ * Exige sessão. Com `sessaoProvavel`, monta o painel antes da resposta do `/auth/me`, para os
+ * dados serem pedidos em paralelo; sem sessão válida o backend responde 401 e cai no login.
+ */
 export function RotaProtegida({ children }: { children: ReactNode }) {
-  const { usuario, carregando } = useAuth()
+  const { usuario, carregando, sessaoProvavel } = useAuth()
   const local = useLocation()
 
-  if (carregando) {
+  if (carregando && !sessaoProvavel) {
     return <CarregandoGota texto="Carregando" />
   }
-  if (!usuario) {
+  if (!carregando && !usuario) {
     return <Navigate to="/admin/login" replace state={{ de: local.pathname + local.search + local.hash }} />
   }
   return <>{children}</>

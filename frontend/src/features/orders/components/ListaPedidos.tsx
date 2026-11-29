@@ -1,16 +1,13 @@
-import { useId } from 'react'
+import { useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/Button'
 import { CarregandoGota } from '@/components/ui/CarregandoGota'
-import { Select } from '@/components/ui/Select'
+import { useLimiteDeItens } from '@/lib/useLimiteDeItens'
 import { haQuanto } from '../formatar'
-import { codigoPedido, estaNaFila, ROTULO_PAGAMENTO, STATUS_PEDIDO } from '../statusPedido'
-import type { PedidoResumo, StatusPedido } from '../tipos'
+import { codigoPedido } from '../statusPedido'
+import type { PedidoResumo } from '../tipos'
 import { PillStatus } from './PillStatus'
 import styles from './ListaPedidos.module.css'
-
-/** Valor do filtro que mostra só pedidos sem pagamento confirmado. */
-export const FILTRO_SEM_PAGAMENTO = 'SEM_PAGAMENTO'
 
 interface ListaPedidosProps {
   pedidos: PedidoResumo[]
@@ -18,12 +15,10 @@ interface ListaPedidosProps {
   carregando: boolean
   primeiraCarga: boolean
   erro: boolean
-  busca: string
-  filtro: string
+  /** Há uma resposta anterior: um erro agora é de atualização. */
+  temDados: boolean
   /** Monta o link de um pedido (mantém busca e filtro na URL). */
   hrefPedido: (id: string) => string
-  onBusca: (valor: string) => void
-  onFiltro: (valor: string) => void
   onRecarregar: () => void
 }
 
@@ -33,52 +28,22 @@ export function ListaPedidos({
   carregando,
   primeiraCarga,
   erro,
-  busca,
-  filtro,
+  temDados,
   hrefPedido,
-  onBusca,
-  onFiltro,
   onRecarregar,
 }: ListaPedidosProps) {
-  const idBusca = useId()
-  const idFiltro = useId()
+  const listaRef = useRef<HTMLUListElement>(null)
+  useLimiteDeItens(listaRef)
 
   return (
     <section className={styles.lista} aria-label="Lista de pedidos">
-      <div className={styles.ferramentas}>
-        <label htmlFor={idBusca} className="sr-only">
-          Buscar por número ou cliente
-        </label>
-        <input
-          id={idBusca}
-          className={styles.campo}
-          type="search"
-          placeholder="Número ou cliente"
-          value={busca}
-          onChange={(e) => onBusca(e.target.value)}
-          autoComplete="off"
-        />
-        <Select
-          id={idFiltro}
-          rotulo="Filtrar por status"
-          rotuloOculto
-          classeCampo={styles.filtro}
-          value={filtro}
-          onChange={(e) => onFiltro(e.target.value)}
-        >
-          <option value="">Todos</option>
-          {(Object.keys(STATUS_PEDIDO) as StatusPedido[]).map((s) => (
-            <option key={s} value={s}>
-              {STATUS_PEDIDO[s].rotulo}
-            </option>
-          ))}
-          <option value={FILTRO_SEM_PAGAMENTO}>Sem pagamento</option>
-        </Select>
-      </div>
-
       {erro && (
         <div className={styles.aviso} role="alert">
-          <p>Não foi possível carregar os pedidos.</p>
+          <p>
+            {temDados
+              ? 'Não foi possível atualizar os pedidos. A lista abaixo pode estar desatualizada.'
+              : 'Não foi possível carregar os pedidos.'}
+          </p>
           <Button variante="contorno" tamanho="compacto" onClick={onRecarregar}>
             Tentar de novo
           </Button>
@@ -92,11 +57,11 @@ export function ListaPedidos({
       <div className={styles.area}>
         {carregando && (
           <CarregandoGota
-            texto="Carregando pedidos"
+            texto={temDados ? 'Atualizando os pedidos' : 'Carregando pedidos'}
             local={primeiraCarga ? undefined : pedidos.length ? 'sobre' : 'bloco'}
           />
         )}
-        <ul className={styles.itens}>
+        <ul ref={listaRef} className={`${styles.itens} rolagem`}>
           {pedidos.map((p) => (
             <li key={p.id}>
               <Link
@@ -108,11 +73,7 @@ export function ListaPedidos({
                 <span className={styles.quando}>{haQuanto(p.createdAt)}</span>
                 <span className={styles.cliente}>{p.customer.name}</span>
                 <span className={styles.situacao}>
-                  {estaNaFila(p) ? (
-                    <PillStatus status={p.status} />
-                  ) : (
-                    <span className={styles.semPagamento}>{ROTULO_PAGAMENTO[p.paymentStatus]}</span>
-                  )}
+                  <PillStatus status={p.status} />
                 </span>
               </Link>
             </li>

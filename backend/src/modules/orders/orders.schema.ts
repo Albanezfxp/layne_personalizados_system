@@ -85,6 +85,8 @@ export type UpdateOrderDto = z.infer<typeof updateOrderSchema>;
 export const updateOrderStatusSchema = z.object({
   status: orderStatusEnum,
   changedBy: z.string().trim().min(1).max(120).optional(),
+  /** Aba do painel que pediu a mudança: volta no aviso para ela ignorar. Não é gravado. */
+  origem: z.string().min(1).max(64).optional(),
 });
 export type UpdateOrderStatusDto = z.infer<typeof updateOrderStatusSchema>;
 

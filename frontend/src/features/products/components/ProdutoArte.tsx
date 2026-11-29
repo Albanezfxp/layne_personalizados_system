@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react'
+import { memo, useId, type ReactElement, type ReactNode } from 'react'
 import type { CorProduto, EspecImpressao, TipoArte } from '../../../types/produto'
 import { contraste, misturar } from '../../../utils/cor'
 import { cx } from '../../../utils/texto'
@@ -114,16 +114,71 @@ function criarTintas(id: string): Tintas {
 const HORIZONTAL = { x1: 0, y1: 0, x2: 1, y2: 0 } as const
 const VERTICAL = { x1: 0, y1: 0, x2: 0, y2: 1 } as const
 
+/*
+ * As paradas dos gradientes não dependem da instância (só o id do gradiente depende), então são
+ * criadas uma vez e reaproveitadas: as do cilindro, uma vez por cor; as demais, constantes.
+ */
+const paradasPorCor = new Map<string, ReactElement>()
+
+function paradasCilindro(cor: string): ReactElement {
+  let paradas = paradasPorCor.get(cor)
+  if (!paradas) {
+    paradas = (
+      <>
+        <stop offset="0" stopColor={misturar(cor, PRETO, 0.16)} />
+        <stop offset="0.12" stopColor={misturar(cor, PRETO, 0.04)} />
+        <stop offset="0.3" stopColor={misturar(cor, BRANCO, 0.09)} />
+        <stop offset="0.55" stopColor={cor} />
+        <stop offset="0.86" stopColor={misturar(cor, PRETO, 0.07)} />
+        <stop offset="1" stopColor={misturar(cor, PRETO, 0.18)} />
+      </>
+    )
+    paradasPorCor.set(cor, paradas)
+  }
+  return paradas
+}
+
+const PARADAS_METAL = (
+  <>
+    <stop offset="0" stopColor={ACO_ESCURO} />
+    <stop offset="0.25" stopColor="#F1F3F5" />
+    <stop offset="0.5" stopColor={ACO} />
+    <stop offset="0.72" stopColor="#E4E7EA" />
+    <stop offset="1" stopColor={ACO_ESCURO} />
+  </>
+)
+
+const PARADAS_BRILHO = (
+  <>
+    <stop offset="0" stopColor={BRANCO} stopOpacity="0" />
+    <stop offset="0.14" stopColor={BRANCO} stopOpacity="0.3" />
+    <stop offset="0.7" stopColor={BRANCO} stopOpacity="0.18" />
+    <stop offset="1" stopColor={BRANCO} stopOpacity="0" />
+  </>
+)
+
+const PARADAS_CHAO = (
+  <>
+    <stop offset="0" stopColor="currentColor" stopOpacity="0.24" />
+    <stop offset="0.6" stopColor="currentColor" stopOpacity="0.1" />
+    <stop offset="1" stopColor="currentColor" stopOpacity="0" />
+  </>
+)
+
+const PARADAS_SOMBREADO = (
+  <>
+    <stop offset="0" stopColor={PRETO} stopOpacity="0.16" />
+    <stop offset="0.22" stopColor={PRETO} stopOpacity="0" />
+    <stop offset="0.75" stopColor={PRETO} stopOpacity="0" />
+    <stop offset="1" stopColor={PRETO} stopOpacity="0.2" />
+  </>
+)
+
 /** Luz vindo da esquerda: borda escura, reflexo a ~30%, sombra própria à direita. */
 function Cilindro({ id, cor }: { id: string; cor: string }) {
   return (
     <linearGradient id={id} {...HORIZONTAL}>
-      <stop offset="0" stopColor={misturar(cor, PRETO, 0.16)} />
-      <stop offset="0.12" stopColor={misturar(cor, PRETO, 0.04)} />
-      <stop offset="0.3" stopColor={misturar(cor, BRANCO, 0.09)} />
-      <stop offset="0.55" stopColor={cor} />
-      <stop offset="0.86" stopColor={misturar(cor, PRETO, 0.07)} />
-      <stop offset="1" stopColor={misturar(cor, PRETO, 0.18)} />
+      {paradasCilindro(cor)}
     </linearGradient>
   )
 }
@@ -137,33 +192,19 @@ function Gradientes({ id, p }: { id: string; p: Paleta }) {
       <Cilindro id={`${id}-grafite`} cor={GRAFITE} />
       <Cilindro id={`${id}-laco`} cor={ROSA_LOGO} />
       <linearGradient id={`${id}-metal`} {...HORIZONTAL}>
-        <stop offset="0" stopColor={ACO_ESCURO} />
-        <stop offset="0.25" stopColor="#F1F3F5" />
-        <stop offset="0.5" stopColor={ACO} />
-        <stop offset="0.72" stopColor="#E4E7EA" />
-        <stop offset="1" stopColor={ACO_ESCURO} />
+        {PARADAS_METAL}
       </linearGradient>
       <linearGradient id={`${id}-interior`} {...VERTICAL}>
         <stop offset="0" stopColor={misturar(p.detalhe, PRETO, 0.2)} />
         <stop offset="1" stopColor={misturar(p.detalhe, PRETO, 0.5)} />
       </linearGradient>
       <linearGradient id={`${id}-brilho`} {...VERTICAL}>
-        <stop offset="0" stopColor={BRANCO} stopOpacity="0" />
-        <stop offset="0.14" stopColor={BRANCO} stopOpacity="0.3" />
-        <stop offset="0.7" stopColor={BRANCO} stopOpacity="0.18" />
-        <stop offset="1" stopColor={BRANCO} stopOpacity="0" />
+        {PARADAS_BRILHO}
       </linearGradient>
-      <radialGradient id={`${id}-chao`}>
-        <stop offset="0" stopColor="currentColor" stopOpacity="0.24" />
-        <stop offset="0.6" stopColor="currentColor" stopOpacity="0.1" />
-        <stop offset="1" stopColor="currentColor" stopOpacity="0" />
-      </radialGradient>
+      <radialGradient id={`${id}-chao`}>{PARADAS_CHAO}</radialGradient>
       {/* Escurece as laterais da estampa para ela "acompanhar" a curvatura do produto. */}
       <linearGradient id={`${id}-sombreado`} {...HORIZONTAL}>
-        <stop offset="0" stopColor={PRETO} stopOpacity="0.16" />
-        <stop offset="0.22" stopColor={PRETO} stopOpacity="0" />
-        <stop offset="0.75" stopColor={PRETO} stopOpacity="0" />
-        <stop offset="1" stopColor={PRETO} stopOpacity="0.2" />
+        {PARADAS_SOMBREADO}
       </linearGradient>
     </defs>
   )
@@ -223,6 +264,11 @@ const GLITTER: Array<[number, number, number, string, number]> = (() => {
   ])
 })()
 
+/** Os 150 pontos são iguais em toda caneca: os elementos são criados uma vez só. */
+const PONTOS_GLITTER = GLITTER.map(([x, y, r, tom, opacidade], i) => (
+  <circle key={i} cx={x} cy={y} r={r} fill={tom} opacity={opacidade} />
+))
+
 /** Brilho de quatro pontas por cima do glitter. */
 function Brilho({ x, y, r }: { x: number; y: number; r: number }) {
   const k = r * 0.22
@@ -275,9 +321,7 @@ function desenhar(tipo: TipoArte, p: Paleta, t: Tintas, area: Area | null): Reac
             <path d={CORPO_CANECA} />
           </clipPath>
           <g clipPath={`url(#${t.recorteCaneca})`}>
-            {GLITTER.map(([x, y, r, tom, opacidade], i) => (
-              <circle key={i} cx={x} cy={y} r={r} fill={tom} opacity={opacidade} />
-            ))}
+            {PONTOS_GLITTER}
             <Brilho x={50} y={72} r={3.2} />
             <Brilho x={93} y={88} r={2.6} />
             <Brilho x={62} y={114} r={2.2} />
@@ -802,7 +846,12 @@ interface ProdutoArteProps {
   impressao?: EspecImpressao
 }
 
-export function ProdutoArte({
+/*
+ * Memorizada: o desenho só depende das props. Passe `cor`, `ajustes` e `impressao` como objetos
+ * estáveis (do catálogo ou do estado) e nunca os altere no lugar: um objeto novo a cada
+ * renderização anula a memorização, e um alterado no lugar não redesenha.
+ */
+export const ProdutoArte = memo(function ProdutoArte({
   tipo,
   cor,
   className,
@@ -848,4 +897,4 @@ export function ProdutoArte({
       )}
     </svg>
   )
-}
+})

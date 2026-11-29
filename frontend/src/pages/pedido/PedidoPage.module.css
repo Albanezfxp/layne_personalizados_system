@@ -71,7 +71,7 @@
   block-size: 64px;
   object-fit: contain;
   border-radius: var(--raio-md);
-  background: var(--cor-superficie);
+  background: var(--fundo-transparencia);
 }
 
 .itemNome {

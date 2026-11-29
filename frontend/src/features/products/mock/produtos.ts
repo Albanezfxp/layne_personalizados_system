@@ -148,7 +148,8 @@ const PERSONALIZAVEIS: Produto[] = [
   azulejo(300, 400, 15000),
 ]
 
-const TODOS_PRODUTOS: Produto[] = [
+/** Inclui o que está oculto na loja (o painel ainda precisa mostrar pedidos desses itens). */
+export const TODOS_PRODUTOS: Produto[] = [
   ...PERSONALIZAVEIS,
   {
     id: 'caixa-presente',

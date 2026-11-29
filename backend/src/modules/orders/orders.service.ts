@@ -12,6 +12,7 @@ import {
 } from '../../common/pagination/pagination.js';
 import { EmailDispatcherService } from '../emails/email-dispatcher.service.js';
 import { STATUS_COM_EMAIL } from '../emails/mails/status-alterado.mail.js';
+import { PainelEventosService } from '../painel-eventos/painel-eventos.service.js';
 import { buscarBairro } from '../shipping-zones/area-entrega.js';
 import { StorageService } from '../storage/storage.service.js';
 import {
@@ -31,6 +32,7 @@ export class OrdersService {
     private readonly prisma: PrismaService,
     private readonly emails: EmailDispatcherService,
     private readonly storage: StorageService,
+    private readonly painel: PainelEventosService,
   ) {}
 
   async findAll(query: ListOrdersQuery) {
@@ -117,7 +119,7 @@ export class OrdersService {
   private async urlPreview(chave: string | undefined): Promise<string | null> {
     if (!chave) return null;
     try {
-      return (await this.storage.gerarUrlDownload(chave)).url;
+      return (await this.storage.gerarUrlPreview(chave)).url;
     } catch {
       return null;
     }
@@ -207,6 +209,7 @@ export class OrdersService {
 
   async updateStatus(id: string, dto: UpdateOrderStatusDto) {
     let notificationId: string | undefined;
+    let mudou = false;
     try {
       const order = await this.prisma.$transaction(async (tx) => {
         const atual = await tx.order.findUnique({
@@ -224,6 +227,7 @@ export class OrdersService {
           );
         }
 
+        mudou = dto.status !== atual.status;
         const order = await tx.order.update({
           where: { id },
           data: { status: dto.status },
@@ -237,10 +241,7 @@ export class OrdersService {
           },
         });
         // A notificação nasce na mesma transação da mudança: se o envio falhar, o cron reenvia.
-        if (
-          dto.status !== atual.status &&
-          STATUS_COM_EMAIL.includes(dto.status)
-        ) {
+        if (mudou && STATUS_COM_EMAIL.includes(dto.status)) {
           const notificacao = await tx.notification.create({
             data: {
               orderId: id,
@@ -256,6 +257,8 @@ export class OrdersService {
       });
       // Depois do commit; não bloqueia a resposta nem a derruba se o envio falhar.
       if (notificationId) void this.emails.dispatch(notificationId);
+      // Os outros aparelhos com o painel aberto atualizam a fila.
+      if (mudou) this.painel.emitir('fila', dto.origem);
       return order;
     } catch (e) {
       this.tratarErroPrisma(e);

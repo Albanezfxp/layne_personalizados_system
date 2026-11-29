@@ -138,6 +138,49 @@ describe('StorageService', () => {
     });
   });
 
+  describe('gerarUrlPreview', () => {
+    const chave = 'artes/ped_123/0b9f6d3e-5c1a-4a8e-9b7d-2f1c3d4e5f60.webp';
+    const inicio = Date.parse('2026-11-28T12:00:00.000Z');
+
+    it('assina com a data do início da janela, 15 min e cache privado', async () => {
+      const res = await ctx.service.gerarUrlPreview(chave, inicio + 61_500);
+      const { cmd, opts } = ultimaAssinatura();
+      expect(opts).toEqual({
+        expiresIn: 900,
+        signingDate: new Date(inicio),
+      });
+      expect(cmd.input).toEqual({
+        Bucket: 'bucket-teste',
+        Key: chave,
+        ResponseCacheControl: 'private, max-age=900, immutable',
+      });
+      expect(res.expiraEm).toEqual(new Date(inicio + 900_000));
+      expect(res.validaPorSegundos).toBe(838);
+    });
+
+    it('sempre resta mais de 5 min', async () => {
+      const res = await ctx.service.gerarUrlPreview(chave, inicio + 599_999);
+      expect(res.validaPorSegundos).toBe(300);
+      expect(res.expiraEm.getTime() - (inicio + 599_999)).toBeGreaterThan(
+        300_000,
+      );
+    });
+
+    it('o download não ganha cache nem data arredondada', async () => {
+      await ctx.service.gerarUrlDownload(chave);
+      const { cmd, opts } = ultimaAssinatura();
+      expect(opts).toEqual({ expiresIn: 300 });
+      expect(cmd.input).not.toHaveProperty('ResponseCacheControl');
+    });
+
+    it('rejeita chave fora do padrão', async () => {
+      await expect(
+        ctx.service.gerarUrlPreview('rascunhos/x.png'),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(getSignedUrl).not.toHaveBeenCalled();
+    });
+  });
+
   describe('gerarUrlRascunho', () => {
     it('gera chave rascunhos/{uuid}.png e assina PUT', async () => {
       const res = await ctx.service.gerarUrlRascunho({
@@ -170,6 +213,19 @@ describe('StorageService', () => {
 
   describe('promoverRascunho', () => {
     const rasc = 'rascunhos/0b9f6d3e-5c1a-4a8e-9b7d-2f1c3d4e5f60.png';
+
+    it('aceita preview em WebP, do upload à promoção', async () => {
+      const { chave } = await ctx.service.gerarUrlRascunho({
+        contentType: 'image/webp',
+        tamanho: 10,
+      });
+      expect(chave).toMatch(new RegExp(`^rascunhos/${UUID}\\.webp$`));
+      ctx.s3.send
+        .mockResolvedValueOnce({ ContentType: 'image/webp', ContentLength: 10 })
+        .mockResolvedValue({});
+      const res = await ctx.service.promoverRascunho(chave, 'ped_1');
+      expect(res.chave).toMatch(new RegExp(`^artes/ped_1/${UUID}\\.webp$`));
+    });
 
     it('copia para artes/{pedidoId}/, apaga o rascunho e devolve tipo/tamanho reais', async () => {
       ctx.s3.send

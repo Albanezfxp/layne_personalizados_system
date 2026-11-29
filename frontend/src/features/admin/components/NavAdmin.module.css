@@ -23,14 +23,19 @@
   padding: 18px 12px;
   overflow: hidden auto;
   scrollbar-width: none;
-  border-right: 1px solid var(--cor-linha);
-  background: var(--papel);
+  /* A linha lateral começa abaixo da barra da conta: recolhido, menu e barra parecem uma peça só. */
+  border-right: 1px solid transparent;
+  background:
+    linear-gradient(to bottom, transparent var(--altura-barra), var(--cor-linha) 0) right / 1px 100% no-repeat
+      border-box,
+    var(--papel);
   transition:
     width 0.26s var(--ease-padrao),
     box-shadow 0.26s var(--ease-padrao);
 }
 
 .nav[data-aberto='true'] {
+  border-right-color: var(--cor-linha);
   width: 264px;
   box-shadow: 16px 0 48px rgb(38 38 38 / 0.14);
 }
@@ -165,6 +170,38 @@
   opacity: 0;
 }
 
+/* Chip de pedido novo na fila: número sobre o ícone, entra com um salto */
+.chip {
+  position: absolute;
+  top: -8px;
+  right: -10px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border: 2px solid var(--papel);
+  border-radius: var(--raio-pill);
+  background: var(--cor-acao);
+  color: var(--papel);
+  font: 700 10px/14px var(--fonte-corpo);
+  text-align: center;
+  animation: chegar 0.36s var(--ease-padrao);
+  transition: opacity 0.14s;
+}
+
+.nav[data-aberto='true'] .chip {
+  opacity: 0;
+}
+
+@keyframes chegar {
+  from {
+    transform: scale(0.3);
+  }
+
+  60% {
+    transform: scale(1.25);
+  }
+}
+
 .espaco {
   flex: 1;
   min-height: 12px;
@@ -188,7 +225,7 @@
     padding: 10px 12px;
     overflow: auto hidden;
     border-right: 0;
-    border-bottom: 1px solid var(--cor-linha);
+    background: var(--papel);
     box-shadow: none;
   }
 
@@ -211,7 +248,8 @@
     clip: rect(0 0 0 0);
   }
 
-  .nav[data-aberto='true'] .pt {
+  .nav[data-aberto='true'] .pt,
+  .nav[data-aberto='true'] .chip {
     opacity: 1;
   }
 

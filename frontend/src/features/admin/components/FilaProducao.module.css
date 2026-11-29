@@ -54,6 +54,29 @@
   table-layout: fixed;
 }
 
+.rolagem {
+  overflow-y: auto;
+}
+
+.rolagem[tabindex] {
+  padding-right: 6px;
+}
+
+.rolagem:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+/* O cabeçalho fica visível enquanto as linhas rolam (sombra no lugar da borda, que não acompanha). */
+.tabela thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  border-bottom: 0;
+  background: var(--papel);
+  box-shadow: inset 0 -1px var(--cor-linha);
+}
+
 .colEtapas {
   width: 184px;
 }
@@ -265,7 +288,22 @@
   width: 48px;
   height: 36px;
   border-radius: 6px;
-  background: #fff;
+  background: var(--cor-papel-reticulado);
   border: 1px solid rgb(0 0 0 / 0.1);
   object-fit: contain;
+}
+
+img.miniatura {
+  background: var(--fundo-transparencia);
+}
+
+.miniaturaProduto {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+/* A ilustração é quadrada: a largura define a altura dentro da miniatura. */
+.miniaturaDesenho {
+  width: 34px;
 }

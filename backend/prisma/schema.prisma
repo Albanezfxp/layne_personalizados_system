@@ -447,6 +447,7 @@ model Payment {
   updatedAt DateTime @updatedAt
 
   @@index([orderId])
+  @@index([status, paidAt])
 }
 
 model Notification {

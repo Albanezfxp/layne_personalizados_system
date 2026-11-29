@@ -68,6 +68,44 @@ Decisão atualizada: o editor 2D **faz parte da v1**. O valor dessa parte ainda 
 - Como é VPS, **sem painel pronto**: configuração de servidor, domínio, SSL, segurança e rotina de backup fazem parte da entrega.
 - Pós 1º ano: renovação KVM 1 ≈ R$ 67,99/mês (~R$ 816/ano); domínio ≈ R$ 201,99/ano; backups diários opcionais R$ 16,99/mês (~R$ 204/ano).
 
+## Checklist da VPS (OBRIGATÓRIO ao configurar ou publicar)
+
+Ao configurar o servidor ou publicar o site, **percorra esta lista e avise o Gabriel do que ficar pendente**.
+
+### Avisos em tempo real do painel (SSE)
+
+O painel não consulta a API de tempos em tempos: mantém aberta a conexão `GET /api/dashboard/eventos` (`backend/src/modules/painel-eventos/`, `frontend/src/features/admin/eventosPainel.ts`), que avisa quando há venda ou mudança de status. Para funcionar na VPS:
+
+- [ ] **HTTPS + HTTP/2** no proxy (obrigatório). Em HTTP/1.1 o navegador abre só ~6 conexões por domínio e cada aba do painel prende uma; com várias abas, o painel trava.
+- [ ] **Um único processo do backend** (sem PM2 em modo cluster, sem réplicas): o canal de avisos fica na memória. Se um dia houver mais processos, trocar por um canal compartilhado (ex.: `LISTEN/NOTIFY` do PostgreSQL).
+- [ ] **Proxy sem segurar a resposta:** o NestJS já envia `X-Accel-Buffering: no`; não comprimir `text/event-stream` e manter o tempo limite de leitura em 60s ou mais (há um ping a cada 25s).
+- [ ] **Testar:** no DevTools → Network, coluna Protocol mostra `h2`; `eventos` fica pendente (não encerra a cada poucos segundos); uma venda ou mudança de status aparece na hora em outro aparelho.
+
+Base para o Nginx (faltam certificado e demais ajustes):
+
+```nginx
+server {
+    listen 443 ssl;
+    http2 on;                       # Nginx 1.25.1+; antes disso: listen 443 ssl http2;
+
+    location /api/ {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_read_timeout 60s;
+    }
+}
+```
+
+### Outras pendências para publicar
+
+- [ ] **Segurança:** `POST /payments` e `PATCH /payments/:id/mark-paid` estão sem login (o site simula o pagamento). Antes de publicar, a confirmação deve vir só do webhook do gateway, validado no backend.
+- [ ] **Banco:** aplicar a migration do índice de `Payment` (backup, `prisma migrate status`, `prisma migrate deploy`), somente quando o Gabriel pedir.
+- [ ] **Ordem:** publicar o backend antes do frontend.
+- [ ] **R2:** abrir um preview de arte no painel e conferir `200` com `Cache-Control`; se o R2 recusar, remover `ResponseCacheControl` em `storage.service.ts`.
+- [ ] **Frontend:** compressão gzip/Brotli, cache longo para `/assets/` (nomes com hash) e rotas caindo no `index.html`.
+- [ ] **Ambiente:** conferir `CORS_ORIGIN` e `VITE_API_URL`; o cookie de login é `SameSite=Lax`, então site e API precisam estar no mesmo domínio principal.
+
 ## Valores e condições (contexto comercial)
 
 - Projeto: **R$ 1.500**, com 1 ano de hospedagem.

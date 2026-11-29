@@ -1,6 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service.js';
 import { numeroPedido } from '../emails/mails/formatacao.js';
+import { StorageService } from '../storage/storage.service.js';
 import {
   contagemPorStatus,
   montarIndicadores,
@@ -10,29 +11,34 @@ import {
   type PagamentoPago,
 } from './dashboard.mapper.js';
 import {
-  HORA_MS,
   dataIso,
   inicioDoMes,
   intervaloDoPeriodo,
   mesLongo,
   somarDias,
 } from './dashboard.periodo.js';
-import type { Periodo } from './dashboard.schema.js';
+import type { ParteLote, Periodo } from './dashboard.schema.js';
 import type {
   Alerta,
   ContadoresMenu,
+  LoteDashboard,
   PedidoFila,
+  ProdutoVendido,
   StatusEmAberto,
   StatusPedido,
+  VendaRecente,
   VisaoGeral,
 } from './dashboard.types.js';
 
 /** Variação ativa com estoque nesse valor (ou menos) entra no alerta de estoque baixo. */
 export const ESTOQUE_BAIXO_LIMITE = 5;
-/** Quantos pedidos aparecem na fila resumida da Visão geral. */
-const FILA_RESUMO = 6;
+/** Quantos produtos entram no ranking da Visão geral. */
+const LIMITE_MAIS_VENDIDOS = 5;
 /** Só mostra o alerta da planilha se a importação com erro for recente. */
 const DIAS_ALERTA_PLANILHA = 30;
+/** Janela e quantidade máxima das vendas avisadas no sino. */
+const DIAS_VENDAS_RECENTES = 7;
+const LIMITE_VENDAS_RECENTES = 20;
 
 const fmtDiaMes = new Intl.DateTimeFormat('pt-BR', {
   day: '2-digit',
@@ -40,9 +46,13 @@ const fmtDiaMes = new Intl.DateTimeFormat('pt-BR', {
   timeZone: 'America/Sao_Paulo',
 });
 
-function plural(n: number, singular: string, pluralTexto: string): string {
-  return n === 1 ? singular : pluralTexto;
+/** Linha da fila como sai do banco. A chave do R2 só serve para assinar: nunca vai na resposta. */
+interface ItemFila {
+  pedido: PedidoFila;
+  chavePreview: string | null;
 }
+
+const semMiniaturas = (itens: ItemFila[]) => itens.map((i) => i.pedido);
 
 /**
  * Endpoints exclusivos do painel. Só leitura: este módulo nunca escreve no banco.
@@ -50,9 +60,49 @@ function plural(n: number, singular: string, pluralTexto: string): string {
  */
 @Injectable()
 export class DashboardService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly logger = new Logger(DashboardService.name);
 
-  async visaoGeral(periodo: Periodo, agora = new Date()): Promise<VisaoGeral> {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly storage: StorageService,
+  ) {}
+
+  /**
+   * Calcula só as partes pedidas. A fila de produção, usada pela Visão geral e
+   * pela tela Fila de produção, é consultada uma única vez.
+   *
+   * As miniaturas só são assinadas na parte `visao-geral`, a única que as mostra.
+   * A parte `fila-producao` vem com `previewUrl` nulo: o painel a pede a cada 30s
+   * para avisar pedidos novos, e a tela Fila de produção não tem miniaturas.
+   */
+  async lote(
+    incluir: ParteLote[],
+    periodo: Periodo,
+    agora = new Date(),
+  ): Promise<LoteDashboard> {
+    const pedidas = new Set(incluir);
+    let consultaFila: Promise<ItemFila[]> | undefined;
+    const fila = () => (consultaFila ??= this.filaAberta());
+
+    const [visaoGeral, vendasRecentes, filaProducao, contadoresMenu] =
+      await Promise.all([
+        pedidas.has('visao-geral')
+          ? this.visaoGeral(periodo, agora, fila())
+          : undefined,
+        pedidas.has('vendas-recentes') ? this.vendasRecentes(agora) : undefined,
+        pedidas.has('fila-producao') ? fila().then(semMiniaturas) : undefined,
+        pedidas.has('contadores-menu') ? this.contadoresMenu() : undefined,
+      ]);
+
+    // As partes não pedidas ficam undefined e somem do JSON.
+    return { visaoGeral, vendasRecentes, filaProducao, contadoresMenu };
+  }
+
+  async visaoGeral(
+    periodo: Periodo,
+    agora = new Date(),
+    filaJaConsultada?: Promise<ItemFila[]>,
+  ): Promise<VisaoGeral> {
     const intervalo = intervaloDoPeriodo(periodo, agora);
     const inicioMes = inicioDoMes(agora);
 
@@ -62,7 +112,6 @@ export class DashboardService {
       emAbertoPorStatus,
       entreguesNoMes,
       fila,
-      pix,
       estoque,
       importacao,
     ] = await Promise.all([
@@ -82,8 +131,9 @@ export class DashboardService {
           },
         },
       }),
-      this.filaAberta(FILA_RESUMO),
-      this.pixAguardando(agora),
+      (filaJaConsultada ?? this.filaAberta()).then((itens) =>
+        this.comMiniaturas(itens),
+      ),
       this.estoqueBaixo(),
       this.importacaoComErro(agora),
     ]);
@@ -106,15 +156,19 @@ export class DashboardService {
       mesAnterior: mesLongo(intervalo.anteriorInicio),
       emAberto,
       emProducao: contagens.EM_PRODUCAO ?? 0,
-      pixAguardando: pix.quantidade,
     });
+
+    const maisVendidos = await this.maisVendidos(
+      pagamentosAtual.map((p) => p.orderId),
+    );
 
     return {
       indicadores,
       vendas: serieVendas(periodo, pagamentosAtual, intervalo, agora),
       status,
       fila,
-      alertas: this.alertas(pix, estoque, importacao),
+      alertas: this.alertas(estoque, importacao),
+      maisVendidos,
     };
   }
 
@@ -129,8 +183,42 @@ export class DashboardService {
   }
 
   /** Fila de produção completa: todos os pedidos pagos em aberto, do mais antigo para o mais novo. */
-  filaProducao(): Promise<PedidoFila[]> {
-    return this.filaAberta();
+  async filaProducao(): Promise<PedidoFila[]> {
+    return this.comMiniaturas(await this.filaAberta());
+  }
+
+  /** Sino do painel: pedidos pagos nos últimos dias, do mais novo para o mais antigo. */
+  async vendasRecentes(agora = new Date()): Promise<VendaRecente[]> {
+    const pagamentos = await this.prisma.payment.findMany({
+      where: {
+        status: 'PAGO',
+        paidAt: { gte: somarDias(agora, -DIAS_VENDAS_RECENTES) },
+      },
+      orderBy: { paidAt: 'desc' },
+      distinct: ['orderId'],
+      take: LIMITE_VENDAS_RECENTES,
+      select: {
+        orderId: true,
+        amount: true,
+        paidAt: true,
+        order: {
+          select: { number: true, customer: { select: { name: true } } },
+        },
+      },
+    });
+    return pagamentos.flatMap((p) =>
+      p.paidAt
+        ? [
+            {
+              id: p.orderId,
+              numero: `#${numeroPedido(p.order.number)}`,
+              cliente: p.order.customer.name,
+              valorCentavos: paraCentavos(p.amount),
+              pagoEm: p.paidAt.toISOString(),
+            },
+          ]
+        : [],
+    );
   }
 
   // ───────────────────────────── Consultas ─────────────────────────────
@@ -156,17 +244,36 @@ export class DashboardService {
     );
   }
 
+  /** Produtos com mais unidades nos pedidos informados; o empate sai pelo valor vendido. */
+  private async maisVendidos(pedidos: string[]): Promise<ProdutoVendido[]> {
+    if (pedidos.length === 0) return [];
+    const linhas = await this.prisma.orderItem.groupBy({
+      by: ['productName'],
+      where: { orderId: { in: [...new Set(pedidos)] } },
+      _sum: { quantity: true, totalPrice: true },
+    });
+    return linhas
+      .map((l) => ({
+        nome: l.productName,
+        quantidade: l._sum.quantity ?? 0,
+        valorCentavos: paraCentavos(l._sum.totalPrice ?? 0),
+      }))
+      .sort(
+        (a, b) =>
+          b.quantidade - a.quantidade || b.valorCentavos - a.valorCentavos,
+      )
+      .slice(0, LIMITE_MAIS_VENDIDOS);
+  }
+
   /**
    * Pedidos pagos em aberto, do mais antigo para o mais novo.
    * O banco não guarda um "prazo prometido": para ENTREGA com zona de frete que
    * informa `estimatedDays`, estimamos criação + dias. Nos demais fica null.
-   * Sem `take`, devolve a fila inteira.
    */
-  private async filaAberta(take?: number): Promise<PedidoFila[]> {
+  private async filaAberta(): Promise<ItemFila[]> {
     const pedidos = await this.prisma.order.findMany({
       where: { paymentStatus: 'PAGO', status: { not: 'ENTREGUE' } },
       orderBy: { createdAt: 'asc' },
-      ...(take !== undefined && { take }),
       select: {
         id: true,
         number: true,
@@ -178,12 +285,13 @@ export class DashboardService {
         items: {
           select: {
             productName: true,
+            variantName: true,
             quantity: true,
             customization: {
               select: {
                 files: {
                   where: { type: 'PREVIEW' },
-                  select: { id: true },
+                  select: { id: true, storagePath: true },
                   take: 1,
                 },
               },
@@ -196,43 +304,64 @@ export class DashboardService {
       const dias = p.shippingZone?.estimatedDays;
       const primeiro = p.items[0]?.productName ?? 'Pedido sem itens';
       const extras = p.items.length - 1;
-      return {
+      const preview = p.items.find((i) => i.customization?.files[0])
+        ?.customization?.files[0];
+      const pedido: PedidoFila = {
         id: p.id,
         numero: `#${numeroPedido(p.number)}`,
         cliente: p.customer.name,
         produto: extras > 0 ? `${primeiro} + ${extras}` : primeiro,
         quantidade: p.items.reduce((soma, i) => soma + i.quantity, 0),
+        primeiroItem: p.items[0]
+          ? {
+              productName: p.items[0].productName,
+              variantName: p.items[0].variantName ?? null,
+            }
+          : null,
         entrega: p.deliveryType,
         status: p.status as StatusEmAberto,
         prazo:
           p.deliveryType === 'ENTREGA' && dias != null
             ? dataIso(somarDias(p.createdAt, dias))
             : null,
-        previewId:
-          p.items.find((i) => i.customization?.files[0])?.customization
-            ?.files[0]?.id ?? null,
+        previewId: preview?.id ?? null,
+        previewUrl: null,
+        previewExpiraEm: null,
+        previewValidaPorSegundos: null,
       };
+      return { pedido, chavePreview: preview?.storagePath ?? null };
     });
   }
 
-  private async pixAguardando(agora: Date) {
-    const pendentes = await this.prisma.payment.findMany({
-      where: {
-        method: 'PIX',
-        status: 'PENDENTE',
-        pixExpiresAt: { gt: agora },
-      },
-      select: { pixExpiresAt: true },
-    });
-    const expiracoes = pendentes.flatMap((p) =>
-      p.pixExpiresAt ? [p.pixExpiresAt.getTime()] : [],
+  /**
+   * Põe na fila a URL temporária de cada miniatura. Assinar é cálculo local
+   * (não consulta o banco nem o R2). Se o storage falhar, os campos ficam
+   * nulos e o painel pede a URL por `GET /art-files/:id/download`.
+   */
+  private async comMiniaturas(itens: ItemFila[]): Promise<PedidoFila[]> {
+    let falhas = 0;
+    const fila = await Promise.all(
+      itens.map(async ({ pedido, chavePreview }) => {
+        if (!chavePreview) return pedido;
+        try {
+          const { url, expiraEm, validaPorSegundos } =
+            await this.storage.gerarUrlPreview(chavePreview);
+          return {
+            ...pedido,
+            previewUrl: url,
+            previewExpiraEm: expiraEm.toISOString(),
+            previewValidaPorSegundos: validaPorSegundos,
+          };
+        } catch {
+          falhas++;
+          return pedido;
+        }
+      }),
     );
-    const proxima = expiracoes.length ? Math.min(...expiracoes) : null;
-    const minutos =
-      proxima === null
-        ? null
-        : Math.max(1, Math.ceil((proxima - agora.getTime()) / (HORA_MS / 60)));
-    return { quantidade: pendentes.length, minutosParaExpirar: minutos };
+    if (falhas > 0) {
+      this.logger.warn(`Miniaturas da fila sem URL assinada: ${falhas}.`);
+    }
+    return fila;
   }
 
   private filtroEstoqueBaixo() {
@@ -271,26 +400,10 @@ export class DashboardService {
   // ───────────────────────────── Alertas ─────────────────────────────
 
   private alertas(
-    pix: Awaited<ReturnType<DashboardService['pixAguardando']>>,
     estoque: Awaited<ReturnType<DashboardService['estoqueBaixo']>>,
     importacao: Awaited<ReturnType<DashboardService['importacaoComErro']>>,
   ): Alerta[] {
     const alertas: Alerta[] = [];
-
-    if (pix.quantidade > 0) {
-      alertas.push({
-        id: 'pix',
-        titulo: 'Pix aguardando pagamento',
-        apoio:
-          pix.minutosParaExpirar === null
-            ? ''
-            : `${plural(pix.quantidade, 'Expira', 'O primeiro expira')} em ${pix.minutosParaExpirar} min`,
-        quantidade: pix.quantidade,
-        href: '/admin/pagamentos',
-        icone: 'pix',
-        tom: 'azul',
-      });
-    }
 
     if (estoque.quantidade > 0) {
       const [a, b] = estoque.nomes;
