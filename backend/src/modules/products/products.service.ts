@@ -28,6 +28,11 @@ const detailInclude = {
 /** Janela das vendas mostradas na lista de produtos do painel. */
 export const DIAS_VENDAS_PAINEL = 30;
 
+/** Nome comparável: sem diferença de maiúsculas e espaços repetidos. */
+function normalizarNome(nome: string): string {
+  return nome.trim().replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR');
+}
+
 /** Linha da lista de produtos do painel. */
 export interface ProdutoPainel {
   id: string;
@@ -93,19 +98,37 @@ export class ProductsService {
           variants: { select: { id: true, stock: true, active: true } },
         },
       }),
+      // Itens pagos na janela. Nem todo item guarda a variante (variantId vazio):
+      // esses são casados pelo nome do produto gravado no pedido.
       this.prisma.orderItem.groupBy({
-        by: ['variantId'],
+        by: ['variantId', 'productName'],
         where: {
-          variantId: { not: null },
           order: { paymentStatus: 'PAGO', createdAt: { gte: desde } },
         },
         _sum: { quantity: true },
       }),
     ]);
 
-    const vendidosPorVariante = new Map(
-      vendas.map((v) => [v.variantId, v._sum.quantity ?? 0]),
+    const produtoDaVariante = new Map(
+      produtos.flatMap((p) => p.variants.map((v) => [v.id, p.id] as const)),
     );
+    // O nome no pedido pode vir com a capacidade ("Caneca de porcelana 325 ml").
+    const produtoDoNome = new Map<string, string>();
+    for (const p of produtos) {
+      produtoDoNome.set(normalizarNome(p.name), p.id);
+      if (p.capacity) {
+        produtoDoNome.set(normalizarNome(`${p.name} ${p.capacity}`), p.id);
+      }
+    }
+
+    const vendidos = new Map<string, number>();
+    for (const v of vendas) {
+      const id =
+        (v.variantId && produtoDaVariante.get(v.variantId)) ??
+        produtoDoNome.get(normalizarNome(v.productName));
+      if (id)
+        vendidos.set(id, (vendidos.get(id) ?? 0) + (v._sum.quantity ?? 0));
+    }
 
     return produtos.map((p) => ({
       id: p.id,
@@ -119,10 +142,7 @@ export class ProductsService {
       estoque: p.variants
         .filter((v) => v.active)
         .reduce((t, v) => t + v.stock, 0),
-      vendidos: p.variants.reduce(
-        (t, v) => t + (vendidosPorVariante.get(v.id) ?? 0),
-        0,
-      ),
+      vendidos: vendidos.get(p.id) ?? 0,
     }));
   }
 

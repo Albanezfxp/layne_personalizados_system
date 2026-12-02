@@ -421,44 +421,51 @@ describe('ProductsService', () => {
 });
 
 describe('ProductsService.painel', () => {
-  it('soma o estoque das variantes ativas e as vendas pagas dos últimos 30 dias', async () => {
+  function montar() {
     const product = modelMock();
     const orderItem = { groupBy: vi.fn() };
     const service = new ProductsService({
       product,
       orderItem,
     } as unknown as PrismaService);
-    product.findMany.mockResolvedValue([
-      {
-        id: 'p1',
-        name: 'Caneca',
-        slug: 'caneca',
-        externalCode: 'CAN-BRA',
-        artKey: 'caneca',
-        capacity: '325 ml',
-        basePrice: new Prisma.Decimal('35.9'),
-        active: true,
-        variants: [
-          { id: 'v1', stock: 10, active: true },
-          { id: 'v2', stock: 5, active: false },
-          { id: 'v3', stock: 2, active: true },
-        ],
-      },
-    ]);
+    return { service, product, orderItem };
+  }
+
+  const caneca = {
+    id: 'p1',
+    name: 'Caneca de porcelana',
+    slug: 'caneca',
+    externalCode: 'CAN-325',
+    artKey: 'caneca',
+    capacity: '325 ml',
+    basePrice: new Prisma.Decimal('35.9'),
+    active: true,
+    variants: [
+      { id: 'v1', stock: 10, active: true },
+      { id: 'v2', stock: 5, active: false },
+      { id: 'v3', stock: 2, active: true },
+    ],
+  };
+
+  it('soma o estoque das variantes ativas e as vendas pagas dos últimos 30 dias', async () => {
+    const { service, product, orderItem } = montar();
+    product.findMany.mockResolvedValue([caneca]);
     orderItem.groupBy.mockResolvedValue([
-      { variantId: 'v1', _sum: { quantity: 4 } },
-      { variantId: 'v2', _sum: { quantity: 1 } },
-      { variantId: 'outra', _sum: { quantity: 9 } },
+      {
+        variantId: 'v1',
+        productName: 'Caneca de porcelana',
+        _sum: { quantity: 4 },
+      },
+      { variantId: 'v2', productName: 'Nome antigo', _sum: { quantity: 1 } },
     ]);
 
-    const agora = new Date('2026-12-01T12:00:00Z');
-    const res = await service.painel(agora);
+    const res = await service.painel(new Date('2026-12-01T12:00:00Z'));
 
     expect(res).toEqual([
       {
         id: 'p1',
-        nome: 'Caneca',
-        sku: 'CAN-BRA',
+        nome: 'Caneca de porcelana',
+        sku: 'CAN-325',
         slug: 'caneca',
         artKey: 'caneca',
         capacidade: '325 ml',
@@ -470,8 +477,8 @@ describe('ProductsService.painel', () => {
     ]);
     expect(orderItem.groupBy).toHaveBeenCalledWith(
       expect.objectContaining({
+        by: ['variantId', 'productName'],
         where: {
-          variantId: { not: null },
           order: {
             paymentStatus: 'PAGO',
             createdAt: { gte: new Date('2026-11-01T12:00:00Z') },
@@ -479,5 +486,31 @@ describe('ProductsService.painel', () => {
         },
       }),
     );
+  });
+
+  it('casa pelo nome (com ou sem capacidade) os itens sem variante', async () => {
+    const { service, product, orderItem } = montar();
+    product.findMany.mockResolvedValue([caneca]);
+    orderItem.groupBy.mockResolvedValue([
+      {
+        variantId: null,
+        productName: 'Caneca de porcelana',
+        _sum: { quantity: 2 },
+      },
+      {
+        variantId: null,
+        productName: 'caneca de  porcelana 325 ml',
+        _sum: { quantity: 3 },
+      },
+      {
+        variantId: null,
+        productName: 'Produto que não existe',
+        _sum: { quantity: 9 },
+      },
+    ]);
+
+    const [linha] = await service.painel(new Date('2026-12-01T12:00:00Z'));
+
+    expect(linha.vendidos).toBe(5);
   });
 });

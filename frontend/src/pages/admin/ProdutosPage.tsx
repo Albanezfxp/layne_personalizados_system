@@ -178,11 +178,11 @@ export default function ProdutosPage() {
 
   const resumo = useMemo(() => {
     const campeao = maxVendidos ? produtos.find((p) => p.vendidos === maxVendidos) : undefined
-    const media = produtos.length && maxVendidos ? produtos.reduce((t, p) => t + p.vendidos / maxVendidos, 0) / produtos.length : 0
     return {
       naLoja: produtos.filter((p) => p.ativo).length,
       campeao,
-      media,
+      /** Produtos com ao menos 1 unidade vendida na janela. */
+      comVenda: produtos.filter((p) => p.vendidos > 0).length,
       vendidos: produtos.reduce((t, p) => t + p.vendidos, 0),
       semEstoque: produtos.filter((p) => p.estoque === 0).length,
     }
@@ -199,8 +199,6 @@ export default function ProdutosPage() {
   const paginas = Math.max(1, Math.ceil(filtrados.length / POR_PAGINA))
   const pagina = Math.min(Math.max(1, Number(params.get('pagina')) || 1), paginas)
   const visiveis = filtrados.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA)
-
-  const rotuloGeral = !maxVendidos ? 'Sem vendas' : resumo.media > 0.5 ? 'Bom' : resumo.media > 0.25 ? 'Regular' : 'Fraco'
 
   return (
     <>
@@ -319,10 +317,12 @@ export default function ProdutosPage() {
                   </dd>
                 </div>
                 <div className={styles.numero}>
-                  <dt>Desempenho geral</dt>
+                  <dt>Com venda em 30 dias</dt>
                   <dd className={styles.numeroLinha}>
-                    <Medidor nota={resumo.media} largura={48} />
-                    <strong>{rotuloGeral}</strong>
+                    <Medidor nota={produtos.length ? resumo.comVenda / produtos.length : 0} largura={48} />
+                    <span>
+                      <strong>{resumo.comVenda}</strong> de {produtos.length}
+                    </span>
                   </dd>
                 </div>
                 <div className={styles.numero}>
