@@ -37,6 +37,13 @@ export class ProductsController {
     return this.productsService.findAll(query);
   }
 
+  /** Lista do painel com estoque e vendas (antes de ':id', que a capturaria). */
+  @UseGuards(AuthGuard)
+  @Get('painel')
+  painel() {
+    return this.productsService.painel();
+  }
+
   // Deve vir ANTES de ':id' para não ser capturada por ele.
   @Get('slug/:slug')
   findBySlug(@Param('slug', { schema: slugParamSchema }) slug: string) {

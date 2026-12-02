@@ -419,3 +419,65 @@ describe('ProductsService', () => {
     });
   });
 });
+
+describe('ProductsService.painel', () => {
+  it('soma o estoque das variantes ativas e as vendas pagas dos últimos 30 dias', async () => {
+    const product = modelMock();
+    const orderItem = { groupBy: vi.fn() };
+    const service = new ProductsService({
+      product,
+      orderItem,
+    } as unknown as PrismaService);
+    product.findMany.mockResolvedValue([
+      {
+        id: 'p1',
+        name: 'Caneca',
+        slug: 'caneca',
+        externalCode: 'CAN-BRA',
+        artKey: 'caneca',
+        capacity: '325 ml',
+        basePrice: new Prisma.Decimal('35.9'),
+        active: true,
+        variants: [
+          { id: 'v1', stock: 10, active: true },
+          { id: 'v2', stock: 5, active: false },
+          { id: 'v3', stock: 2, active: true },
+        ],
+      },
+    ]);
+    orderItem.groupBy.mockResolvedValue([
+      { variantId: 'v1', _sum: { quantity: 4 } },
+      { variantId: 'v2', _sum: { quantity: 1 } },
+      { variantId: 'outra', _sum: { quantity: 9 } },
+    ]);
+
+    const agora = new Date('2026-12-01T12:00:00Z');
+    const res = await service.painel(agora);
+
+    expect(res).toEqual([
+      {
+        id: 'p1',
+        nome: 'Caneca',
+        sku: 'CAN-BRA',
+        slug: 'caneca',
+        artKey: 'caneca',
+        capacidade: '325 ml',
+        precoCentavos: 3590,
+        ativo: true,
+        estoque: 12,
+        vendidos: 5,
+      },
+    ]);
+    expect(orderItem.groupBy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          variantId: { not: null },
+          order: {
+            paymentStatus: 'PAGO',
+            createdAt: { gte: new Date('2026-11-01T12:00:00Z') },
+          },
+        },
+      }),
+    );
+  });
+});

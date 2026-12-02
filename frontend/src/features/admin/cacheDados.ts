@@ -11,6 +11,7 @@ export const CHAVES = {
   visaoGeral: (periodo: Periodo) => `visao-geral:${periodo}`,
   fila: 'fila-producao',
   pedidos: 'pedidos',
+  produtos: 'produtos-painel',
   pedido: (id: string) => `pedido:${id}`,
   /** Chave de uma ficha (`pedido:<id>`). */
   ehPedido: (chave: string) => chave.startsWith('pedido:'),

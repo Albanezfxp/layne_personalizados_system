@@ -48,6 +48,10 @@ export const router = createBrowserRouter([
         path: 'producao',
         lazy: async () => ({ Component: (await import('../pages/admin/FilaProducaoPage')).default }),
       },
+      {
+        path: 'produtos',
+        lazy: async () => ({ Component: (await import('../pages/admin/ProdutosPage')).default }),
+      },
       ...TELAS_EM_CONSTRUCAO.map((tela) => ({
         path: tela.caminho.replace('/admin/', ''),
         lazy: async () => {
