@@ -5,6 +5,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { modelMock } from '../../common/testing/prisma-mock.js';
 import type { PrismaService } from '../../database/prisma.service.js';
 import type { NotificationsService } from '../notifications/notifications.service.js';
+import type { SettingsService } from '../settings/settings.service.js';
+import { settingsMock } from '../settings/settings.test-helpers.js';
 import { EmailDispatcherService } from './email-dispatcher.service.js';
 import { EmailsConfig } from './emails.config.js';
 
@@ -42,6 +44,7 @@ async function setup() {
     notifications as unknown as NotificationsService,
     mailer,
     new EmailsConfig('https://loja.exemplo.com', '+55 (11) 99999-0000'),
+    settingsMock() as unknown as SettingsService,
   );
   return { service, mailbox, notification, notifications };
 }

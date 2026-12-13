@@ -7,6 +7,7 @@ export type CategoriaId =
   | 'embalagens'
   | 'carregadores'
   | 'capinhas'
+  | 'azulejos'
 
 /** Acento usado na tag da categoria (Regra do Pingo: uso pontual). */
 export type AcentoCategoria = 'azul' | 'verde' | 'roxo' | 'amarelo' | 'neutro'
@@ -20,6 +21,11 @@ export interface Categoria {
 /** Silhueta usada no placeholder SVG enquanto não há fotos reais dos produtos. */
 export type TipoArte =
   | 'caneca'
+  | 'caneca-interior-cor'
+  | 'caneca-coracao'
+  | 'caneca-glitter'
+  | 'caneca-magica'
+  | 'caneca-casal'
   | 'caneca-chope'
   | 'xicara'
   | 'xicara-cha'
@@ -33,6 +39,7 @@ export type TipoArte =
   | 'carregador'
   | 'carregador-inducao'
   | 'capinha'
+  | 'azulejo'
 
 export interface CorProduto {
   id: string
@@ -57,7 +64,25 @@ export interface FotoProduto {
   cor?: string
 }
 
+/** Como a arte vai para a impressora (espelha o DesignTemplate do banco). */
+export interface EspecImpressao {
+  /** Largura em mm. Na volta total é a faixa inteira; em frente e verso, a de cada lado. */
+  larguraMm: number
+  alturaMm: number
+  modo: 'VOLTA' | 'FRENTE' | 'FRENTE_VERSO' | 'PECA_INTEIRA'
+  tecnica: 'SUBLIMACAO' | 'DTF' | 'LASER'
+  espelhar: boolean
+}
+
 export type Destaque = 'mais-vendido' | 'novo'
+
+/** Variante do banco: cor (slug) × opção. O id vai no pedido para baixar o estoque. */
+export interface VarianteProduto {
+  id: string
+  corId: string | null
+  opcao: string | null
+  estoque: number
+}
 
 export interface Produto {
   id: string
@@ -71,9 +96,15 @@ export interface Produto {
   cores: CorProduto[]
   arte: TipoArte
   personalizavel: boolean
+  /** Sob demanda: sem limite de quantidade (a Layne produz sob encomenda); o estoque das variantes é ignorado. */
+  sobDemanda?: boolean
   areaImpressao?: string
+  /** Obrigatório nos personalizáveis. */
+  impressao?: EspecImpressao
   destaque?: Destaque
   variacao?: VariacaoProduto
   /** Fotos reais, na ordem da galeria (a primeira é a capa do card). */
   fotos?: FotoProduto[]
+  /** Variantes do banco; ausente enquanto o produto só existe no catálogo fixo. */
+  variantes?: VarianteProduto[]
 }

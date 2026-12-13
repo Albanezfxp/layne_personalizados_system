@@ -1,15 +1,69 @@
+# Sistema completo: copie .env.example para .env, preencha e rode `docker compose up --build`.
+# Para desenvolver com npm, suba só o banco: `docker compose up -d db`.
+
+x-database-url: &database-url postgresql://layne:layne_dev@db:5432/layne
+
 services:
   db:
     image: postgres:16
-    container_name: layne_db
     restart: unless-stopped
     environment:
       POSTGRES_USER: layne
       POSTGRES_PASSWORD: layne_dev
       POSTGRES_DB: layne
     ports:
-      - "5433:5432"
+      - "127.0.0.1:${DB_PORT:-5433}:5432"
     volumes:
       - layne_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U layne -d layne -h 127.0.0.1"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  # Roda uma vez e encerra: migrations + seeds em banco vazio.
+  init:
+    build:
+      context: ./backend
+      target: build
+    command: ["node", "prisma/docker-init.mjs"]
+    environment:
+      DATABASE_URL: *database-url
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Um único processo (os avisos em tempo real do painel ficam na memória).
+  backend:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: *database-url
+      PORT: "3000"
+      CORS_ORIGIN: ${PUBLIC_URL:-http://localhost:${WEB_PORT:-8080}}
+      FRONTEND_URL: ${PUBLIC_URL:-http://localhost:${WEB_PORT:-8080}}
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  web:
+    build:
+      context: ./frontend
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
 volumes:
   layne_pgdata:

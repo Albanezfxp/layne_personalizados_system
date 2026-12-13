@@ -4,7 +4,7 @@
  * Os campos Decimal do Prisma chegam como string no JSON.
  */
 
-export type StatusPedido = 'RECEBIDO' | 'AGUARDANDO_APROVACAO' | 'EM_PRODUCAO' | 'PRONTO' | 'ENTREGUE'
+export type StatusPedido = 'RECEBIDO' | 'EM_PRODUCAO' | 'PRONTO' | 'ENTREGUE'
 export type StatusPagamento = 'PENDENTE' | 'PAGO' | 'FALHOU' | 'EXPIRADO' | 'REEMBOLSADO'
 export type MetodoPagamento = 'PIX' | 'CREDITO' | 'DEBITO' | 'Á_VISTA'
 export type TipoEntrega = 'RETIRADA' | 'ENTREGA'
@@ -37,7 +37,6 @@ export interface Personalizacao {
   text: string | null
   notes: string | null
   positioningNotes: string | null
-  wantsArtApproval: boolean
   /** Estado do canvas do editor 2D. Só no modo EDITOR_2D. */
   designJson?: unknown
   files: ArquivoArte[]
@@ -67,6 +66,11 @@ export interface PedidoDetalhe extends Omit<PedidoResumo, 'customer'> {
   shippingFee: string
   notes: string | null
   /** Endereço de envio (snapshot). Nulo quando é RETIRADA. */
+  addressZip?: string | null
+  addressStreet?: string | null
+  addressNumber?: string | null
+  addressComplement?: string | null
+  addressNeighborhood?: string | null
   addressCity?: string | null
   addressState?: string | null
   customer: { id: string; name: string; email: string; whatsapp: string }

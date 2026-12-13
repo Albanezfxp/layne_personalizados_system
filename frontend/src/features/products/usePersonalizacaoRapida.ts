@@ -23,7 +23,8 @@ export const TINTAS: CorProduto[] = [
   { id: 'grafite', nome: 'Grafite', hex: '#3D3D3D' },
 ]
 
-export const TIPOS_IMAGEM = new Set(['image/png', 'image/jpeg', 'image/webp'])
+/** A Layne pede a arte em PNG ou JPG. */
+export const TIPOS_IMAGEM = new Set(['image/png', 'image/jpeg'])
 export const ACEITA_IMAGEM = [...TIPOS_IMAGEM].join(',')
 export const TAMANHO_MAX_MB = 10
 /** Abaixo disso (no lado maior) a arte tende a sair borrada na área de impressão das canecas. */
@@ -35,7 +36,8 @@ export interface ImagemPrevia {
   nome: string
   largura: number
   altura: number
-  baixaResolucao: boolean
+  /** Só a personalização rápida preenche; no editor o aviso depende do tamanho impresso. */
+  baixaResolucao?: boolean
 }
 
 export async function lerDimensoes(url: string): Promise<{ largura: number; altura: number }> {
@@ -74,7 +76,7 @@ export function usePersonalizacaoRapida() {
   async function escolherImagem(arquivo: File) {
     setErroImagem(null)
     if (!TIPOS_IMAGEM.has(arquivo.type)) {
-      setErroImagem('Envie uma imagem em PNG, JPG ou WebP.')
+      setErroImagem('Envie uma imagem em PNG ou JPG.')
       return
     }
     if (arquivo.size > TAMANHO_MAX_MB * 1024 * 1024) {

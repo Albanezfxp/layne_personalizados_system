@@ -82,7 +82,7 @@
 
 .rotulo {
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--cinza-texto);
   letter-spacing: 0.06em;
 }
@@ -113,8 +113,6 @@
   display: block;
   font-family: var(--mono);
   font-size: 12px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   margin-bottom: 6px;
   color: var(--grafite-suave);
 }
@@ -185,7 +183,6 @@
   color: var(--grafite-profundo);
 }
 .olho:focus-visible,
-.esqueci:focus-visible,
 .voltar:focus-visible,
 .entrar:focus-visible {
   outline: 2px solid var(--rosa-tinta-forte);
@@ -217,17 +214,12 @@
   margin: 0;
 }
 
-.esqueci,
 .voltar {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
   color: var(--rosa-tinta-profunda);
 }
-.esqueci {
-  font-size: 13px;
-}
-.esqueci:hover,
 .voltar:hover {
   color: #8f0e2e;
 }
@@ -279,7 +271,7 @@
   transform: translate(2px, 2px);
   box-shadow: 2px 2px 0 var(--rosa-tinta);
 }
-.entrar:disabled {
+.entrar[aria-disabled='true'] {
   cursor: progress;
   opacity: 0.75;
 }

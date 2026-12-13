@@ -86,13 +86,17 @@ export class ArtFilesService {
     }
   }
 
-  /** URL temporária para a Layne baixar a arte gravada (PNG/JPEG). */
+  /**
+   * URL temporária de um arquivo gravado. O preview (só exibição) recebe a URL estável e com
+   * cache; a arte em alta e os originais, uma URL nova e curta a cada pedido.
+   */
   async urlDownload(id: string) {
     const arte = await this.findOne(id);
-    const { url, expiraEm } = await this.storage.gerarUrlDownload(
-      arte.storagePath,
-    );
-    return { url, expiraEm, mimeType: arte.mimeType };
+    const assinada =
+      arte.type === 'PREVIEW'
+        ? await this.storage.gerarUrlPreview(arte.storagePath)
+        : await this.storage.gerarUrlDownload(arte.storagePath);
+    return { ...assinada, mimeType: arte.mimeType };
   }
 
   async update(id: string, data: UpdateArtFileDto) {

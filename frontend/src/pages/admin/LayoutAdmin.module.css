@@ -1,4 +1,5 @@
 .raiz {
+  --altura-barra: 68px;
   display: flex;
   flex-wrap: wrap;
   min-height: 100svh;
@@ -7,18 +8,40 @@
   font-family: var(--fonte-corpo);
 }
 
-.conteudo {
+.coluna {
   display: flex;
   flex: 999 1 560px;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.conteudo {
+  /* As tabelas viram cartões pela largura que sobra ao lado do menu, não pela da janela. */
+  container: painel / inline-size;
+  display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 24px;
   min-width: 0;
   padding: 28px 32px 48px;
 }
 
+/* Foco levado a um elemento não pode parar escondido atrás da barra presa. */
+.conteudo :where(a, button, input, select, textarea, [tabindex]) {
+  scroll-margin-top: var(--altura-barra);
+}
+
 @media (max-width: 700px) {
-  .conteudo {
+  /* Menu e conteúdo em duas linhas: sem isto a sobra de altura é dividida e abre um vão sob o menu. */
+  .raiz {
+    align-content: flex-start;
+  }
+
+  .coluna {
     flex-basis: 100%;
+  }
+
+  .conteudo {
     gap: 16px;
     padding: 20px var(--gutter) 40px;
   }

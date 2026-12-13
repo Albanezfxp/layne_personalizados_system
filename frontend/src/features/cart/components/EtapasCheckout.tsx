@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type CSSProperties, type InputHTMLAttributes, type ReactNode } from 'react'
 import { Input } from '@/components/ui/Input'
+import { Select } from '@/components/ui/Select'
 import { Icone, type NomeIcone } from '../../../components/ui/Icone'
 import { cx } from '../../../utils/texto'
+import { buscarBairro, normalizarNome, type EstadoAreaEntrega } from '../areaEntrega'
 import type { DadosCheckout, FormaPagamento, TipoEntrega } from '../tipos'
 import { buscarCep, mascararCep, mascararWhatsapp, soDigitos, type CampoCheckout, type ErrosCheckout } from '../validacao'
 import styles from './EtapasCheckout.module.css'
@@ -19,8 +21,14 @@ interface EtapasCheckoutProps {
   erros: ErrosCheckout
   onCampo: <C extends CampoCheckout>(campo: C, valor: DadosCheckout[C]) => void
   onSair: (campo: CampoCheckout) => void
-  /** Texto do frete na opção de entrega (ex.: "A calcular"). */
+  /** Texto do frete na opção de entrega (ex.: "R$ 6,00"). */
   textoFrete: string
+  /** Bairros atendidos e seus fretes. */
+  areaEntrega: EstadoAreaEntrega
+  /** A loja aceita retirada? Desligada nas Configurações, a opção some. */
+  permiteRetirada?: boolean
+  /** A loja faz entrega? Desligada nas Configurações, a opção some. */
+  permiteEntrega?: boolean
   /** Botão de finalizar (vive no fim do fio de tinta). */
   rodape: ReactNode
 }
@@ -31,7 +39,17 @@ const ETAPAS = [
   { id: 'pagamento', titulo: 'Pagamento', tinta: 'roxo' },
 ] as const
 
-export function EtapasCheckout({ dados, erros, onCampo, onSair, textoFrete, rodape }: EtapasCheckoutProps) {
+export function EtapasCheckout({
+  dados,
+  erros,
+  onCampo,
+  onSair,
+  textoFrete,
+  areaEntrega,
+  permiteRetirada = true,
+  permiteEntrega = true,
+  rodape,
+}: EtapasCheckoutProps) {
   const entrega = dados.entrega === 'ENTREGA'
 
   // CEP completo: preenche rua, bairro, cidade e UF com o que o ViaCEP encontrar.
@@ -50,9 +68,10 @@ export function EtapasCheckout({ dados, erros, onCampo, onSair, textoFrete, roda
       if (controle.signal.aborted) return
       setCepConsultado(cepDigitos)
       if (!endereco) return
-      for (const campo of ['rua', 'bairro', 'cidade', 'uf'] as const) {
-        if (endereco[campo]) onCampoRef.current(campo, endereco[campo])
-      }
+      if (endereco.rua) onCampoRef.current('rua', endereco.rua)
+      // Cidade e bairro valem como o CEP informar; a lista abaixo mostra se atendemos.
+      onCampoRef.current('cidade', endereco.cidade)
+      onCampoRef.current('bairro', endereco.bairro)
     })
     return () => controle.abort()
   }, [cepDigitos, entrega])
@@ -60,7 +79,12 @@ export function EtapasCheckout({ dados, erros, onCampo, onSair, textoFrete, roda
   const dadosCompletos = Boolean(dados.nome && dados.whatsapp && dados.email && !erros.nome && !erros.whatsapp && !erros.email)
   const enderecoCompleto =
     !entrega ||
-    (['cep', 'rua', 'numero', 'bairro', 'cidade', 'uf'] as const).every((c) => dados[c].trim() && !erros[c])
+    (['cep', 'rua', 'numero', 'bairro', 'cidade'] as const).every((c) => dados[c].trim() && !erros[c])
+  const cidades = [...new Set(areaEntrega.areas.map((a) => a.cidade))]
+  const cidade = cidades.find((c) => normalizarNome(c) === normalizarNome(dados.cidade)) ?? ''
+  const bairros = areaEntrega.areas.filter((a) => a.cidade === cidade).map((a) => a.bairro)
+  const bairro = buscarBairro(areaEntrega.areas, dados.cidade, dados.bairro)?.bairro ?? ''
+  const foraDaArea = areaEntrega.areas.length > 0 && Boolean(dados.cidade) && !cidade
   // Uma etapa só ganha o ✓ quando as anteriores também estão completas (o fio “preenche” em ordem).
   const concluidas = [dadosCompletos, dadosCompletos && enderecoCompleto, false]
 
@@ -137,6 +161,7 @@ export function EtapasCheckout({ dados, erros, onCampo, onSair, textoFrete, roda
               <>
                 <fieldset className={styles.opcoes}>
                   <legend className="sr-only">Como você quer receber</legend>
+                  {permiteRetirada && (
                   <Opcao<TipoEntrega>
                     nome="entrega"
                     valor="RETIRADA"
@@ -147,6 +172,8 @@ export function EtapasCheckout({ dados, erros, onCampo, onSair, textoFrete, roda
                     descricao="Avisamos quando estiver pronto."
                     lateral="Grátis"
                   />
+                  )}
+                  {permiteEntrega && (
                   <Opcao<TipoEntrega>
                     nome="entrega"
                     valor="ENTREGA"
@@ -157,6 +184,7 @@ export function EtapasCheckout({ dados, erros, onCampo, onSair, textoFrete, roda
                     descricao="A Layne entrega no seu endereço."
                     lateral={textoFrete}
                   />
+                  )}
                 </fieldset>
 
                 <div className={cx(styles.revelar, entrega && styles.revelarAberto)} inert={!entrega}>
@@ -200,35 +228,35 @@ export function EtapasCheckout({ dados, erros, onCampo, onSair, textoFrete, roda
                         onChange={(e) => onCampo('complemento', e.target.value)}
                         autoComplete="address-line2"
                       />
-                      <Campo
+                      <Escolha
+                        campo="cidade"
+                        rotulo="Cidade"
+                        erro={foraDaArea ? 'Entregamos só em Cabedelo e João Pessoa.' : erros.cidade}
+                        valor={cidade}
+                        opcoes={cidades}
+                        vazio={areaEntrega.carregando ? 'Carregando…' : 'Escolha a cidade'}
+                        onValor={(v) => {
+                          onCampo('cidade', v)
+                          onCampo('bairro', '')
+                        }}
+                      />
+                      <Escolha
                         campo="bairro"
                         rotulo="Bairro"
                         erro={erros.bairro}
-                        value={dados.bairro}
-                        onChange={(e) => onCampo('bairro', e.target.value)}
-                        onBlur={() => onSair('bairro')}
+                        valor={bairro}
+                        opcoes={bairros}
+                        vazio={cidade ? 'Escolha o bairro' : 'Escolha a cidade primeiro'}
+                        onValor={(v) => onCampo('bairro', v)}
                       />
-                      <div className={styles.cidadeUf}>
-                        <Campo
-                          campo="cidade"
-                          rotulo="Cidade"
-                          erro={erros.cidade}
-                          value={dados.cidade}
-                          onChange={(e) => onCampo('cidade', e.target.value)}
-                          onBlur={() => onSair('cidade')}
-                          autoComplete="address-level2"
-                        />
-                        <Campo
-                          campo="uf"
-                          rotulo="UF"
-                          erro={erros.uf}
-                          value={dados.uf}
-                          onChange={(e) => onCampo('uf', e.target.value.toUpperCase().slice(0, 2))}
-                          onBlur={() => onSair('uf')}
-                          autoComplete="address-level1"
-                          maxLength={2}
-                        />
-                      </div>
+                      {areaEntrega.erro && (
+                        <p className={styles.avisoArea} role="alert">
+                          Não foi possível carregar os bairros.{' '}
+                          <button type="button" onClick={areaEntrega.recarregar}>
+                            Tentar de novo
+                          </button>
+                        </p>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -293,6 +321,41 @@ function Campo({ campo, rotulo, erro, dica, largo, carregando, className, ...inp
       lateral={carregando && <span className={styles.girando} aria-label="Buscando endereço" role="status" />}
       {...input}
     />
+  )
+}
+
+/* ---------- Lista de escolha (mesmo seletor do filtro do painel) ---------- */
+
+interface EscolhaProps {
+  campo: CampoCheckout
+  rotulo: string
+  erro?: string
+  valor: string
+  opcoes: string[]
+  vazio: string
+  onValor: (valor: string) => void
+}
+
+function Escolha({ campo, rotulo, erro, valor, opcoes, vazio, onValor }: EscolhaProps) {
+  return (
+    <Select
+      variante="suave"
+      rotulo={rotulo}
+      erro={erro}
+      classeCampo={styles.escolha}
+      name={campo}
+      data-campo={campo}
+      placeholder={vazio}
+      value={valor}
+      disabled={opcoes.length === 0}
+      onChange={(e) => onValor(e.target.value)}
+    >
+      {opcoes.map((o) => (
+        <option key={o} value={o}>
+          {o}
+        </option>
+      ))}
+    </Select>
   )
 }
 

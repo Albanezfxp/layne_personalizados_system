@@ -5,7 +5,7 @@ import { Icone } from '../../../components/ui/Icone'
 import { Preco } from '../../../components/ui/Preco'
 import { formatarPreco } from '../../../utils/formatarPreco'
 import { nomeCompleto } from '../../products/catalogo'
-import { ImagemProduto } from '../../products/components/ImagemProduto'
+import { MiniaturaItem } from './MiniaturaItem'
 import { estiloCor } from '../../products/estiloCor'
 import type { LinhaCarrinho } from '../useCarrinho'
 import { UNIDADES_MAX } from '../tipos'
@@ -20,13 +20,15 @@ interface ItemSacolaProps {
 }
 
 export function ItemSacola({ linha, indice, onUnidades, onRemover }: ItemSacolaProps) {
-  const { produto, cor, personalizacao, unidades } = linha
+  const { produto, cor, personalizacao, unidades, estoque } = linha
   const nome = nomeCompleto(produto)
+  const maximo = Math.min(UNIDADES_MAX, estoque ?? UNIDADES_MAX)
+  const faltaEstoque = estoque !== null && unidades > estoque
 
   return (
     <li className={styles.item} style={{ '--i': indice } as CSSProperties}>
       <Link to={`/produto/${produto.id}?cor=${cor.id}`} className={styles.foto} tabIndex={-1} aria-hidden="true">
-        <ImagemProduto produto={produto} cor={cor} classNameArte={styles.arte} />
+        <MiniaturaItem linha={linha} classNameArte={styles.arte} />
       </Link>
 
       <div className={styles.info}>
@@ -39,6 +41,21 @@ export function ItemSacola({ linha, indice, onUnidades, onRemover }: ItemSacolaP
           {linha.variacao && ` · ${linha.variacao}`}
           <span className={styles.preco}>· {formatarPreco(produto.precoCentavos)} un.</span>
         </p>
+
+        {!personalizacao && produto.personalizavel && <p className={styles.liso}>Sem personalização</p>}
+
+        {faltaEstoque && (
+          <p className={styles.semEstoque} role="alert">
+            {estoque === 0
+              ? 'Esta cor esgotou. Remova o item ou escolha outra cor.'
+              : `Só temos ${estoque} ${estoque === 1 ? 'unidade' : 'unidades'} desta cor. Diminua a quantidade.`}
+          </p>
+        )}
+        {!faltaEstoque && estoque !== null && estoque > 0 && estoque <= 5 && (
+          <p className={styles.poucas}>
+            Últimas {estoque} {estoque === 1 ? 'unidade' : 'unidades'}
+          </p>
+        )}
 
         {personalizacao && (
           <ul className={styles.detalhes} aria-label="Personalização">
@@ -68,11 +85,11 @@ export function ItemSacola({ linha, indice, onUnidades, onRemover }: ItemSacolaP
           >
             <Icone nome="menos" tamanho={18} />
           </button>
-          <CampoUnidades valor={unidades} max={UNIDADES_MAX} onChange={onUnidades} rotulo={`Quantidade de ${nome}`} />
+          <CampoUnidades valor={unidades} max={Math.max(1, maximo)} onChange={onUnidades} rotulo={`Quantidade de ${nome}`} />
           <button
             type="button"
             onClick={() => onUnidades(unidades + 1)}
-            disabled={unidades >= UNIDADES_MAX}
+            disabled={unidades >= maximo}
             aria-label="Aumentar quantidade"
           >
             <Icone nome="mais" tamanho={18} />
@@ -81,7 +98,7 @@ export function ItemSacola({ linha, indice, onUnidades, onRemover }: ItemSacolaP
         <p className={styles.total}>
           <Preco centavos={linha.totalCentavos} />
         </p>
-        <button type="button" className={styles.remover} onClick={onRemover} aria-label={`Remover ${nome} da sacola`}>
+        <button type="button" className={styles.remover} data-remover onClick={onRemover} aria-label={`Remover ${nome} da sacola`}>
           <Icone nome="lixeira" tamanho={18} />
         </button>
       </div>

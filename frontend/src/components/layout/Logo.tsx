@@ -1,7 +1,7 @@
-import logoLayne from '../../assets/images/logo-layne.png'
+import logoLayne from '../../assets/images/logo-layne.webp'
 
 /*
- * O PNG (662 x 362) tem muito respiro branco. O recorte é feito pelo viewBox do SVG,
+ * A imagem (662 x 362) tem muito respiro branco. O recorte é feito pelo viewBox do SVG,
  * sem esticar nem recolorir a logo:
  * - compacta: pingos + gota + "Layne" (cabeçalhos, onde o slogan ficaria ilegível)
  * - completa: com "Personalizados" e o slogan "Imprimindo ideias"

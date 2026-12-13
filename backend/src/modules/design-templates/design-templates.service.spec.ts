@@ -28,6 +28,13 @@ const dto = {
   printWidthMm: 200,
   printHeightMm: 200,
   minDpi: 150,
+  idealDpi: 300,
+  viewBoxWidth: 160,
+  viewBoxHeight: 160,
+  technique: 'SUBLIMACAO' as const,
+  mirror: true,
+  areaMode: 'FRENTE' as const,
+  bleedMm: 0,
 };
 
 describe('DesignTemplatesService', () => {

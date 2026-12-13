@@ -1,5 +1,5 @@
 import { DonutChart } from '../../../components/ui/DonutChart'
-import { STATUS_PEDIDO } from '../statusPedido'
+import { STATUS_PEDIDO } from '../../orders/statusPedido'
 import type { ContagemStatus } from '../tipos'
 import styles from './RoscaStatus.module.css'
 

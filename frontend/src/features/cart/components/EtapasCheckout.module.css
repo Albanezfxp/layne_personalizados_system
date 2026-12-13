@@ -10,10 +10,14 @@
 .etapas {
   --marcador: 32px;
   --vao: var(--esp-8);
-  /* A sacola leva ~450ms para recolher; a gota começa a cair no meio disso. */
-  --base: 640ms;
-  --queda: 420ms;
-  --passo: 300ms;
+  /*
+   * A sacola termina de recolher em 480ms (.sacola em CarrinhoPage.module.css) e só então a
+   * gota cai (base - queda = 500ms). Antes disso as etapas ainda estão subindo e a gota
+   * apareceria solta sobre o conteúdo. Mudou o recolher? Ajuste --base junto.
+   */
+  --base: 840ms;
+  --queda: 340ms;
+  --passo: 260ms;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -41,10 +45,11 @@
   opacity: 0.55;
 }
 
+/* A queda cabe no vão de 32px acima das etapas: a gota não passa por cima da faixa nem do título. */
 @keyframes cair {
   0% {
     opacity: 0;
-    transform: translateY(-96px) scale(0.7, 1.15);
+    transform: translateY(-28px) scale(0.7, 1.15);
   }
   25% {
     opacity: 1;
@@ -262,6 +267,11 @@
   .endereco .campoLargo {
     grid-column: auto;
   }
+
+  /* Cidade e bairro ocupam a linha toda do formulário. */
+  .endereco .escolha {
+    grid-column: 1 / -1;
+  }
 }
 
 /* Endereço: abre/fecha com a altura animada (grid 0fr → 1fr). */
@@ -284,6 +294,11 @@
   margin: -6px;
   padding: 6px;
   overflow: hidden;
+}
+
+/* Lista aberta (inclusive enquanto fecha): o painel sai da área sem ser cortado. */
+.revelarAberto .revelarInterno:has([role='listbox']) {
+  overflow: visible;
 }
 
 /* ---------- Opções (rádio em cartão) ---------- */
@@ -429,4 +444,21 @@
   .conteudo {
     animation: none;
   }
+}
+
+.avisoArea {
+  grid-column: 1 / -1;
+  color: var(--cor-erro);
+  font-size: var(--texto-sm);
+}
+
+.avisoArea button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
 }

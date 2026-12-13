@@ -1,5 +1,5 @@
 /*
- * Catálogo principal: hero da Vitrine (com carrossel contínuo), cards do Filtros
+ * Catálogo principal: hero em HeroPingo, cards do Filtros
  * (cores trocáveis) e cabeçalho do Ateliê. A personalização fica na página do produto.
  */
 
@@ -11,112 +11,6 @@
 
 .principal {
   flex: 1;
-}
-
-/* Hero */
-.hero {
-  max-width: var(--largura-max);
-  margin: var(--esp-4) auto 0;
-  padding-inline: var(--gutter);
-}
-
-.heroPainel {
-  display: grid;
-  /* minmax(0, …): o trilho do carrossel é max-content e não pode alargar a coluna */
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--esp-8);
-  padding: var(--esp-8) var(--esp-6) var(--esp-6);
-  border-radius: var(--raio-lg);
-  background-color: var(--cor-superficie);
-  overflow: hidden;
-}
-
-.heroTexto {
-  min-width: 0;
-}
-
-.heroTitulo {
-  font-size: clamp(3.25rem, 1rem + 11vw, 6rem);
-  line-height: 0.92;
-  letter-spacing: -0.035em;
-}
-
-.heroLead {
-  max-width: 42ch;
-  margin-top: var(--esp-4);
-  color: var(--cor-texto-apoio);
-}
-
-.busca {
-  display: flex;
-  align-items: center;
-  gap: var(--esp-2);
-  max-width: 32rem;
-  margin-top: var(--esp-6);
-}
-
-.buscaCampo {
-  position: relative;
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.buscaIcone {
-  position: absolute;
-  top: 50%;
-  left: var(--esp-3);
-  transform: translateY(-50%);
-  color: var(--cor-texto-apoio);
-  pointer-events: none;
-}
-
-.buscaInput {
-  width: 100%;
-  min-height: 44px;
-  padding: 0 var(--esp-3) 0 calc(var(--esp-3) + 28px);
-  border: 1px solid var(--cor-borda-campo);
-  border-radius: var(--raio-md);
-  background-color: var(--cor-fundo);
-  color: var(--cor-texto);
-  font: inherit;
-}
-
-.buscaInput::placeholder {
-  color: var(--cor-texto-apoio);
-}
-
-.buscaInput:focus-visible {
-  border-color: var(--cor-foco);
-  outline: 2px solid var(--cor-foco);
-  outline-offset: 1px;
-}
-
-.garantias {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--esp-2) var(--esp-6);
-  margin: var(--esp-6) 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.garantia {
-  display: flex;
-  align-items: center;
-  gap: var(--esp-2);
-  color: var(--cor-slogan);
-  font-size: var(--texto-sm);
-  font-weight: 600;
-}
-
-.garantiaIcone {
-  flex: none;
-  color: var(--cor-marca);
-}
-
-/* No celular a faixa de fotos sangra até as bordas do painel */
-.heroCarrossel {
-  margin-inline: calc(var(--esp-6) * -1);
 }
 
 /* Produtos */
@@ -148,35 +42,6 @@
   margin-top: 2px;
   color: var(--cor-texto-apoio);
   font-size: var(--texto-sm);
-}
-
-.barraAcoes {
-  display: flex;
-  align-items: center;
-  gap: var(--esp-2);
-}
-
-.filtrarQtd {
-  display: grid;
-  place-items: center;
-  min-inline-size: 22px;
-  block-size: 22px;
-  padding: 0 6px;
-  border-radius: var(--raio-pill);
-  background-color: var(--cor-acao);
-  color: var(--cor-sobre-acao);
-  font-size: 0.75rem;
-  letter-spacing: 0;
-}
-
-/* No celular o rótulo "Ordenar por" fica só para leitores de tela */
-.ordem :global(.ordem-rotulo) {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
 }
 
 .chips {
@@ -273,6 +138,29 @@
   }
 }
 
+/* Ver mais: a próxima fileira aparece cortada e esmaecida atrás do botão. */
+.mais {
+  position: relative;
+}
+
+.espiada {
+  max-height: 200px;
+  overflow: clip;
+  opacity: 0.55;
+  -webkit-mask-image: linear-gradient(#000 20%, transparent);
+  mask-image: linear-gradient(#000 20%, transparent);
+  pointer-events: none;
+}
+
+.verMais {
+  position: absolute;
+  inset-block-end: var(--esp-4);
+  inset-inline: 0;
+  width: fit-content;
+  min-width: 200px;
+  margin-inline: auto;
+}
+
 /* Como funciona: cada passo sob um filete, com o numeral grande e fino (a ordem importa) */
 .comoFunciona {
   width: min(var(--largura-max), 100% - 2 * var(--gutter));
@@ -326,13 +214,6 @@
     overflow: visible;
   }
 
-  .ordem :global(.ordem-rotulo) {
-    position: static;
-    width: auto;
-    height: auto;
-    clip: auto;
-  }
-
   .passos {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--esp-6);
@@ -346,25 +227,7 @@
   }
 }
 
-/* Desktop: hero em duas colunas */
 @media (min-width: 1024px) {
-  .heroPainel {
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-    /* Linha presa à altura do painel: senão o trilho do carrossel (fotos em dobro) estica o grid */
-    grid-template-rows: minmax(0, 1fr);
-    gap: var(--esp-12);
-    height: 480px;
-    padding: 0 var(--esp-8) 0 var(--esp-12);
-  }
-
-  .heroTexto {
-    align-self: center;
-  }
-
-  .heroCarrossel {
-    margin-inline: 0;
-  }
-
   .resultados {
     margin-top: var(--esp-12);
     scroll-margin-top: 96px;
@@ -379,4 +242,10 @@
 
 .duvidasLista {
   margin-top: var(--esp-6);
+}
+
+@media (max-width: 639px) {
+  .resultados {
+    margin-top: var(--esp-6);
+  }
 }

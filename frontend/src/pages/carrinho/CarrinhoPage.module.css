@@ -53,7 +53,7 @@
 }
 
 .passo span {
-  color: var(--cor-marca);
+  color: var(--cor-acao);
 }
 
 .titulo {
@@ -112,9 +112,10 @@
 .sacola {
   display: grid;
   grid-template-rows: 1fr;
+  /* Termina em 480ms; a gota do checkout espera por isso (--base em EtapasCheckout.module.css). */
   transition:
-    grid-template-rows 480ms var(--ease-padrao) 120ms,
-    opacity 280ms var(--ease-padrao) 200ms;
+    grid-template-rows 420ms var(--ease-padrao) 60ms,
+    opacity 280ms var(--ease-padrao) 120ms;
 }
 
 .sacolaInterna {
@@ -350,7 +351,7 @@
   background-color: var(--cor-escura);
   color: var(--cor-sobre-escura);
   font-family: var(--fonte-titulo);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 
@@ -450,7 +451,7 @@
 
 .garantias svg {
   flex: none;
-  color: var(--cor-marca);
+  color: var(--cor-acao);
 }
 
 @media (max-width: 1023.98px) {
@@ -522,6 +523,29 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Telas estreitas: total na casa do milhão sem empurrar o botão nem alargar o resumo */
+@media (max-width: 359px) {
+  .resumo {
+    padding: var(--esp-4);
+  }
+
+  .valores .total dd {
+    font-size: var(--texto-title);
+  }
+
+  .barra {
+    gap: var(--esp-2);
+  }
+
+  .barra button {
+    padding-inline: var(--esp-4);
+  }
+
+  .barraTotal strong {
+    font-size: var(--texto-title);
+  }
+}
+
 @media (min-width: 1024px) {
   .barra {
     display: none;
@@ -574,4 +598,12 @@
   .vaziaGota {
     animation: none;
   }
+}
+
+a.faixaEditar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  text-decoration: none;
 }

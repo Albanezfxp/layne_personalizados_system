@@ -1,10 +1,11 @@
-import { useId, type ReactNode } from 'react'
-import type { CorProduto, TipoArte } from '../../../types/produto'
+import { memo, useId, type ReactElement, type ReactNode } from 'react'
+import type { CorProduto, EspecImpressao, TipoArte } from '../../../types/produto'
 import { contraste, misturar } from '../../../utils/cor'
 import { cx } from '../../../utils/texto'
 import { AJUSTES_AUTOMATICOS, caixaEstampa, type AjustesEstampa, type Caixa } from '../layoutEstampa'
-import { AREAS, type Area } from '../areasImpressao'
+import { AREAS, areaDe, type Area } from '../areasImpressao'
 import { TIPOS_ASSIMETRICOS } from '../parteAssimetrica'
+import { corDoCorpo, corDoInterior } from '../modelosCaneca'
 import styles from './ProdutoArte.module.css'
 
 /*
@@ -17,6 +18,11 @@ export type { Area }
 /** Sombra no chão: [raio horizontal, centro vertical]. */
 const SOMBRA: Record<TipoArte, [number, number]> = {
   caneca: [38, 131],
+  'caneca-interior-cor': [38, 131],
+  'caneca-coracao': [46, 131],
+  'caneca-glitter': [38, 131],
+  'caneca-magica': [38, 131],
+  'caneca-casal': [56, 131],
   'caneca-chope': [32, 133],
   xicara: [46, 137],
   'xicara-cha': [54, 136],
@@ -30,9 +36,10 @@ const SOMBRA: Record<TipoArte, [number, number]> = {
   carregador: [40, 131],
   'carregador-inducao': [46, 127],
   capinha: [34, 135],
+  azulejo: [58, 144],
 }
 
-const TRANSLUCIDOS = new Set<TipoArte>(['caneca-chope', 'copo-long', 'copo-twister', 'taca'])
+const TRANSLUCIDOS = new Set<TipoArte>(['copo-long', 'copo-twister', 'taca'])
 
 /* Cores fixas da ilustração (material), não da interface. */
 const BRANCO = '#FFFFFF'
@@ -52,18 +59,25 @@ interface Paleta {
   tampa: string
   claro: string
   opacidade: number
+  /** Cor escolhida (nos modelos de alça e interior de cor, é a cor da alça). */
+  detalhe: string
+  /** Cor do esmalte de dentro da caneca. */
+  corInterior: string
 }
 
 function criarPaleta(tipo: TipoArte, cor: CorProduto): Paleta {
   // Cor translúcida (ex.: capinha transparente) também vale em silhuetas que costumam ser opacas.
   const translucido = TRANSLUCIDOS.has(tipo) || cor.translucida === true
+  const base = corDoCorpo(tipo, cor.hex)
   return {
-    base: cor.hex,
-    sombra: misturar(cor.hex, PRETO, 0.18),
-    interior: misturar(cor.hex, PRETO, 0.34),
-    tampa: misturar(cor.hex, PRETO, 0.5),
-    claro: misturar(cor.hex, BRANCO, 0.4),
+    base,
+    sombra: misturar(base, PRETO, 0.18),
+    interior: misturar(base, PRETO, 0.34),
+    tampa: misturar(base, PRETO, 0.5),
+    claro: misturar(base, BRANCO, 0.4),
     opacidade: translucido ? (cor.translucida ? 0.9 : 0.8) : 1,
+    detalhe: cor.hex,
+    corInterior: corDoInterior(tipo, cor.hex),
   }
 }
 
@@ -79,6 +93,8 @@ interface Tintas {
   laco: string
   chao: string
   sombreado: string
+  /** Filtro que pontilha de glitter o que for desenhado com ele. */
+  glitter: string
 }
 
 function criarTintas(id: string): Tintas {
@@ -94,22 +110,78 @@ function criarTintas(id: string): Tintas {
     laco: u('laco'),
     chao: u('chao'),
     sombreado: u('sombreado'),
+    glitter: u('glitter'),
   }
 }
 
 const HORIZONTAL = { x1: 0, y1: 0, x2: 1, y2: 0 } as const
 const VERTICAL = { x1: 0, y1: 0, x2: 0, y2: 1 } as const
 
+/*
+ * As paradas dos gradientes não dependem da instância (só o id do gradiente depende), então são
+ * criadas uma vez e reaproveitadas: as do cilindro, uma vez por cor; as demais, constantes.
+ */
+const paradasPorCor = new Map<string, ReactElement>()
+
+function paradasCilindro(cor: string): ReactElement {
+  let paradas = paradasPorCor.get(cor)
+  if (!paradas) {
+    paradas = (
+      <>
+        <stop offset="0" stopColor={misturar(cor, PRETO, 0.16)} />
+        <stop offset="0.12" stopColor={misturar(cor, PRETO, 0.04)} />
+        <stop offset="0.3" stopColor={misturar(cor, BRANCO, 0.09)} />
+        <stop offset="0.55" stopColor={cor} />
+        <stop offset="0.86" stopColor={misturar(cor, PRETO, 0.07)} />
+        <stop offset="1" stopColor={misturar(cor, PRETO, 0.18)} />
+      </>
+    )
+    paradasPorCor.set(cor, paradas)
+  }
+  return paradas
+}
+
+const PARADAS_METAL = (
+  <>
+    <stop offset="0" stopColor={ACO_ESCURO} />
+    <stop offset="0.25" stopColor="#F1F3F5" />
+    <stop offset="0.5" stopColor={ACO} />
+    <stop offset="0.72" stopColor="#E4E7EA" />
+    <stop offset="1" stopColor={ACO_ESCURO} />
+  </>
+)
+
+const PARADAS_BRILHO = (
+  <>
+    <stop offset="0" stopColor={BRANCO} stopOpacity="0" />
+    <stop offset="0.14" stopColor={BRANCO} stopOpacity="0.3" />
+    <stop offset="0.7" stopColor={BRANCO} stopOpacity="0.18" />
+    <stop offset="1" stopColor={BRANCO} stopOpacity="0" />
+  </>
+)
+
+const PARADAS_CHAO = (
+  <>
+    <stop offset="0" stopColor="currentColor" stopOpacity="0.24" />
+    <stop offset="0.6" stopColor="currentColor" stopOpacity="0.1" />
+    <stop offset="1" stopColor="currentColor" stopOpacity="0" />
+  </>
+)
+
+const PARADAS_SOMBREADO = (
+  <>
+    <stop offset="0" stopColor={PRETO} stopOpacity="0.16" />
+    <stop offset="0.22" stopColor={PRETO} stopOpacity="0" />
+    <stop offset="0.75" stopColor={PRETO} stopOpacity="0" />
+    <stop offset="1" stopColor={PRETO} stopOpacity="0.2" />
+  </>
+)
+
 /** Luz vindo da esquerda: borda escura, reflexo a ~30%, sombra própria à direita. */
 function Cilindro({ id, cor }: { id: string; cor: string }) {
   return (
     <linearGradient id={id} {...HORIZONTAL}>
-      <stop offset="0" stopColor={misturar(cor, PRETO, 0.16)} />
-      <stop offset="0.12" stopColor={misturar(cor, PRETO, 0.04)} />
-      <stop offset="0.3" stopColor={misturar(cor, BRANCO, 0.09)} />
-      <stop offset="0.55" stopColor={cor} />
-      <stop offset="0.86" stopColor={misturar(cor, PRETO, 0.07)} />
-      <stop offset="1" stopColor={misturar(cor, PRETO, 0.18)} />
+      {paradasCilindro(cor)}
     </linearGradient>
   )
 }
@@ -123,33 +195,20 @@ function Gradientes({ id, p }: { id: string; p: Paleta }) {
       <Cilindro id={`${id}-grafite`} cor={GRAFITE} />
       <Cilindro id={`${id}-laco`} cor={ROSA_LOGO} />
       <linearGradient id={`${id}-metal`} {...HORIZONTAL}>
-        <stop offset="0" stopColor={ACO_ESCURO} />
-        <stop offset="0.25" stopColor="#F1F3F5" />
-        <stop offset="0.5" stopColor={ACO} />
-        <stop offset="0.72" stopColor="#E4E7EA" />
-        <stop offset="1" stopColor={ACO_ESCURO} />
+        {PARADAS_METAL}
       </linearGradient>
       <linearGradient id={`${id}-interior`} {...VERTICAL}>
-        <stop offset="0" stopColor={misturar(p.base, PRETO, 0.2)} />
-        <stop offset="1" stopColor={misturar(p.base, PRETO, 0.5)} />
+        <stop offset="0" stopColor={misturar(p.corInterior, PRETO, 0.2)} />
+        <stop offset="1" stopColor={misturar(p.corInterior, PRETO, 0.5)} />
       </linearGradient>
+      <FiltroGlitter id={`${id}-glitter`} frequencia={FREQUENCIA_GLITTER} />
       <linearGradient id={`${id}-brilho`} {...VERTICAL}>
-        <stop offset="0" stopColor={BRANCO} stopOpacity="0" />
-        <stop offset="0.14" stopColor={BRANCO} stopOpacity="0.3" />
-        <stop offset="0.7" stopColor={BRANCO} stopOpacity="0.18" />
-        <stop offset="1" stopColor={BRANCO} stopOpacity="0" />
+        {PARADAS_BRILHO}
       </linearGradient>
-      <radialGradient id={`${id}-chao`}>
-        <stop offset="0" stopColor="currentColor" stopOpacity="0.24" />
-        <stop offset="0.6" stopColor="currentColor" stopOpacity="0.1" />
-        <stop offset="1" stopColor="currentColor" stopOpacity="0" />
-      </radialGradient>
+      <radialGradient id={`${id}-chao`}>{PARADAS_CHAO}</radialGradient>
       {/* Escurece as laterais da estampa para ela "acompanhar" a curvatura do produto. */}
       <linearGradient id={`${id}-sombreado`} {...HORIZONTAL}>
-        <stop offset="0" stopColor={PRETO} stopOpacity="0.16" />
-        <stop offset="0.22" stopColor={PRETO} stopOpacity="0" />
-        <stop offset="0.75" stopColor={PRETO} stopOpacity="0" />
-        <stop offset="1" stopColor={PRETO} stopOpacity="0.2" />
+        {PARADAS_SOMBREADO}
       </linearGradient>
     </defs>
   )
@@ -163,37 +222,200 @@ function Reflexo({ x, y, w, h, t, opacity }: { x: number; y: number; w: number; 
 /** Linha clara (luz batendo na quina). */
 const FIO = { fill: 'none', stroke: BRANCO, strokeLinecap: 'round' } as const
 
-function desenhar(tipo: TipoArte, p: Paleta, t: Tintas): ReactNode {
+/* ---------- Caneca e modelos ---------- */
+
+/** Corpo da caneca comum (viewBox 160), reaproveitado pelos modelos. */
+const CORPO_CANECA = 'M42 54v69c0 4.4 14.3 7 32 7s32-2.6 32-7V54z'
+
+/** `reflexo` atenua o brilho (acabamento fosco da caneca mágica). */
+function CorpoCaneca({ t, reflexo = 1 }: { t: Tintas; reflexo?: number }) {
+  return (
+    <>
+      <path d={CORPO_CANECA} fill={t.corpo} {...CONTORNO} />
+      {/* Pé sem esmalte */}
+      <path d="M42.4 120c0 4.4 14.2 7 31.6 7s31.6-2.6 31.6-7v3c0 4.4-14.2 7-31.6 7s-31.6-2.6-31.6-7z" fill={PRETO} opacity="0.1" />
+      <ellipse cx="74" cy="54" rx="32" ry="6" fill={t.borda} {...CONTORNO} />
+      <ellipse cx="74" cy="54.5" rx="29.2" ry="4.5" fill={t.interior} />
+      <path d="M45.5 56.6c6.5 2.6 16.4 3.9 28.5 3.9s22-1.3 28.5-3.9" strokeWidth="0.9" strokeOpacity={0.45 * reflexo} {...FIO} />
+      <Reflexo x={47.5} y={62} w={4.5} h={60} t={t} opacity={reflexo} />
+      <Reflexo x={55} y={66} w={1.6} h={50} t={t} opacity={0.6 * reflexo} />
+      <Reflexo x={100} y={64} w={1.4} h={52} t={t} opacity={0.35 * reflexo} />
+    </>
+  )
+}
+
+/** Grão no catálogo (viewBox 160): cada pontinho com ~1% da largura do corpo, como na foto. */
+const FREQUENCIA_GLITTER = 1.15
+
+/**
+ * Glitter fino, medido na foto da caneca prata: sobre um cinza médio, um grão denso de pontinhos
+ * CLAROS (é o brilho do glitter), alguns mais fortes, e um grão escuro bem discreto entre eles.
+ * Gerado por ruído, então não pesa como milhares de círculos. `frequencia` é em unidades do
+ * desenho (maior = grão mais fino). Com `comOriginal`, o grão vai por cima do próprio elemento;
+ * sem, o filtro devolve só o grão (para pôr sobre algo já desenhado).
+ */
+export function FiltroGlitter({ id, frequencia, comOriginal = false }: { id: string; frequencia: number; comOriginal?: boolean }) {
+  return (
+    // Região folgada: a caixa de um traço não inclui a espessura dele, e o grão não pode cortar a alça.
+    <filter id={id} x="-0.5" y="-0.5" width="2" height="2" colorInterpolationFilters="sRGB">
+      {/* Grão escuro: sutil, só para o cinza não ficar liso */}
+      <feTurbulence type="turbulence" baseFrequency={frequencia} numOctaves={1} seed={4} result="ruidoEscuro" />
+      <feColorMatrix in="ruidoEscuro" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.5 0 0 0 -0.06" result="escuro" />
+      {/* Pontinhos claros: densos, de intensidade variada */}
+      <feTurbulence type="turbulence" baseFrequency={frequencia * 1.1} numOctaves={1} seed={19} result="ruidoClaro" />
+      <feColorMatrix in="ruidoClaro" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  1.9 0 0 0 -0.42" result="claro" />
+      {/* Faíscas: poucos pontos bem brancos, onde a luz bate em cheio numa partícula */}
+      <feTurbulence type="turbulence" baseFrequency={frequencia * 1.3} numOctaves={1} seed={53} result="ruidoFaisca" />
+      <feColorMatrix in="ruidoFaisca" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  6 0 0 0 -3.1" result="faisca" />
+      <feMerge result="grao">
+        <feMergeNode in="escuro" />
+        <feMergeNode in="claro" />
+        <feMergeNode in="faisca" />
+      </feMerge>
+      <feComposite in="grao" in2="SourceAlpha" operator="in" result="graoNoFormato" />
+      {comOriginal && (
+        <feMerge>
+          <feMergeNode in="SourceGraphic" />
+          <feMergeNode in="graoNoFormato" />
+        </feMerge>
+      )}
+    </filter>
+  )
+}
+
+/** Mapa (u, v) → ponto da alça: u = 0 onde nasce (dentro do corpo) e 1 no ponto mais afastado; v = 0 na junção de cima e 1 na de baixo. */
+type PontoAlca = (u: number, v: number) => string
+
+type Par = [number, number]
+
+/**
+ * Primeira curva da alça de coração: o braço de cima sai reto do corpo e faz o lobo pequeno,
+ * descendo até a reentrância (chega na vertical, formando o "V").
+ */
+const LOBO_PEQUENO: [Par, Par, Par, Par] = [
+  [0, 0],
+  [0.2, 0],
+  [0.37, 0.12],
+  [0.37, 0.38],
+]
+
+/**
+ * Alça de coração, medida na foto: coração inclinado com a PONTA na junção de baixo, encostada no
+ * corpo. O braço de cima é o lobo pequeno, que desce até a reentrância (u 0,37, v 0,38); dela sobe
+ * o lobo grande (topo em v 0,29), que contorna o lado de fora (u 0,96) e volta numa curva longa
+ * até o braço de baixo, reto, na horizontal. `borda` é onde o traço nasce (um pouco dentro do
+ * corpo) e `alcance` a distância até o ponto mais afastado. Só x passa pelo mapa (giro da prévia 3D).
+ */
+export function caminhoCoracao(x: (v: number) => number | string, borda: number, yTopo: number, yBase: number, alcance: number): string {
+  const P: PontoAlca = (u, v) => `${x(borda + u * alcance)} ${Number((yTopo + v * (yBase - yTopo)).toFixed(2))}`
+  const [p0, p1, p2, p3] = LOBO_PEQUENO
+  return (
+    `M${P(...p0)}C${P(...p1)} ${P(...p2)} ${P(...p3)}` +
+    `C${P(0.42, 0.3)} ${P(0.55, 0.27)} ${P(0.68, 0.28)}` +
+    `C${P(0.85, 0.29)} ${P(0.97, 0.42)} ${P(0.96, 0.57)}` +
+    `C${P(0.95, 0.8)} ${P(0.75, 0.97)} ${P(0.5, 1)}` +
+    `L${P(0, 1)}`
+  )
+}
+
+const entre = (a: Par, b: Par, t: number): Par => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
+
+/**
+ * Os dois pescoços brancos da alça de coração, sobre o próprio traço: o começo do lobo pequeno
+ * (cortado em `t` por de Casteljau) e o mesmo comprimento do braço de baixo, que é reto.
+ */
+export function pescocosCoracao(
+  x: (v: number) => number | string,
+  borda: number,
+  yTopo: number,
+  yBase: number,
+  alcance: number,
+  t: number,
+): string {
+  const P = ([u, v]: Par) => `${x(borda + u * alcance)} ${Number((yTopo + v * (yBase - yTopo)).toFixed(2))}`
+  const [p0, p1, p2, p3] = LOBO_PEQUENO
+  const a = entre(p0, p1, t)
+  const m = entre(p1, p2, t)
+  const b = entre(a, m, t)
+  const fim = entre(b, entre(m, entre(p2, p3, t), t), t)
+  return `M${P(p0)}C${P(a)} ${P(b)} ${P(fim)}M${P([0, 1])}L${P([fim[0], 1])}`
+}
+
+/** Caneca casal: o par fica atrás, menor e virado para o outro lado (alça à esquerda). */
+const PAR_CASAL = { centro: 50, escala: 0.82, deslocY: 19 }
+
+function desenhar(tipo: TipoArte, p: Paleta, t: Tintas, area: Area | null): ReactNode {
   switch (tipo) {
-    case 'caneca':
+    case 'azulejo': {
+      // A peça é a própria área de impressão, com uma borda fina de cerâmica em volta.
+      const a = area ?? { x: 20, y: 20, w: 120, h: 120 }
       return (
         <>
-          <path d="M42 54v69c0 4.4 14.3 7 32 7s32-2.6 32-7V54z" fill={t.corpo} {...CONTORNO} />
-          {/* Pé sem esmalte */}
-          <path d="M42.4 120c0 4.4 14.2 7 31.6 7s31.6-2.6 31.6-7v3c0 4.4-14.2 7-31.6 7s-31.6-2.6-31.6-7z" fill={PRETO} opacity="0.1" />
-          <ellipse cx="74" cy="54" rx="32" ry="6" fill={t.borda} {...CONTORNO} />
-          <ellipse cx="74" cy="54.5" rx="29.2" ry="4.5" fill={t.interior} />
-          <path d="M45.5 56.6c6.5 2.6 16.4 3.9 28.5 3.9s22-1.3 28.5-3.9" strokeWidth="0.9" strokeOpacity="0.45" {...FIO} />
-          <Reflexo x={47.5} y={62} w={4.5} h={60} t={t} />
-          <Reflexo x={55} y={66} w={1.6} h={50} t={t} opacity={0.6} />
-          <Reflexo x={100} y={64} w={1.4} h={52} t={t} opacity={0.35} />
+          <rect x={a.x + 1.5} y={a.y + 3} width={a.w + 2} height={a.h + 2} rx="2.5" fill={PRETO} opacity="0.12" />
+          <rect x={a.x - 2} y={a.y - 2} width={a.w + 4} height={a.h + 4} rx="2.5" fill={p.base} {...CONTORNO} />
+          <path d={`M${a.x} ${a.y - 0.8}h${a.w}`} strokeWidth="0.9" strokeOpacity="0.7" {...FIO} />
         </>
       )
+    }
+    case 'caneca':
+    case 'caneca-interior-cor':
+    case 'caneca-coracao':
+      return <CorpoCaneca t={t} />
+    case 'caneca-glitter':
+      return (
+        <>
+          {/* Glitter é fosco: quase sem reflexo, só o sombreado do cilindro */}
+          <CorpoCaneca t={t} reflexo={0.25} />
+          {/* Grão no corpo e na borda; o interior, esmaltado de branco, é redesenhado por cima */}
+          <g fill={BRANCO} filter={t.glitter}>
+            <path d={CORPO_CANECA} />
+            <ellipse cx="74" cy="54" rx="32" ry="6" />
+          </g>
+          <ellipse cx="74" cy="54.5" rx="29.2" ry="4.5" fill={t.interior} />
+        </>
+      )
+    case 'caneca-magica':
+      return (
+        <>
+          {/* Vapor: a arte aparece com a bebida quente */}
+          <g fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="2">
+            <path d="M62 46c-3.6-4 3.6-7.6 0-12.6s3-8.4 0-12.4" strokeOpacity="0.16" />
+            <path d="M74 44c-3.6-4.4 3.6-8.4 0-13.8s3-9.2 0-13.6" strokeOpacity="0.22" />
+            <path d="M86 46c-3.6-4 3.6-7.6 0-12.6s3-8.4 0-12.4" strokeOpacity="0.16" />
+          </g>
+          {/* Acabamento fosco: reflexos mais discretos */}
+          <CorpoCaneca t={t} reflexo={0.45} />
+        </>
+      )
+    case 'caneca-casal': {
+      const { centro, escala: e, deslocY } = PAR_CASAL
+      const mesmo: MapaX = (v) => v
+      return (
+        <>
+          <ellipse cx={centro} cy={127} rx={34} ry={4.2} fill={t.chao} />
+          {/* O par: atrás, menor e espelhado (alça à esquerda) */}
+          <g transform={`translate(${centro + 74 * e} ${deslocY}) scale(${-e} ${e})`}>
+            <Tubo d={cabo(mesmo, 104, 68, 7, 13, 10, 7)} largura={8} cor={p.sombra} luz={p.claro} />
+            <CorpoCaneca t={t} />
+          </g>
+          <CorpoCaneca t={t} />
+        </>
+      )
+    }
     case 'caneca-chope':
       return (
         <>
-          <path d="M46 30h56l-1.6 94a8 8 0 0 1-8 8H55.6a8 8 0 0 1-8-8z" fill={t.corpo} fillOpacity={p.opacidade} {...CONTORNO} />
-          {/* Fundo grosso de vidro */}
-          <path d="M47.7 114h52.6l-.2 10a8 8 0 0 1-8 8H55.9a8 8 0 0 1-8-8z" fill={p.sombra} opacity="0.4" />
-          <ellipse cx="74" cy="114.5" rx="25" ry="3.4" fill={BRANCO} fillOpacity="0.28" stroke={BRANCO} strokeOpacity="0.4" strokeWidth="0.8" />
-          <path d="M50 127c4 3 10 3.6 24 3.6s20-.6 24-3.6" strokeWidth="1.2" strokeOpacity="0.4" {...FIO} />
-          {/* Espessura da parede */}
-          <path d="M50 34l1.4 78M98 34l-1.4 78" strokeWidth="0.9" strokeOpacity="0.45" {...FIO} />
-          <ellipse cx="74" cy="30" rx="28" ry="4.5" fill={BRANCO} fillOpacity="0.55" {...CONTORNO} />
-          <ellipse cx="74" cy="30.4" rx="25" ry="3.2" fill={p.sombra} fillOpacity="0.35" />
-          <Reflexo x={52} y={36} w={4} h={74} t={t} />
-          <Reflexo x={59} y={40} w={1.5} h={60} t={t} opacity={0.6} />
-          <Reflexo x={93.5} y={38} w={1.6} h={70} t={t} opacity={0.5} />
+          {/* Caneca térmica de parede dupla (opaca): corpo, aro de inox na boca e base de inox */}
+          <path d="M46 30h56l-1.6 94a8 8 0 0 1-8 8H55.6a8 8 0 0 1-8-8z" fill={t.corpo} {...CONTORNO} />
+          <path d="M47.8 120h52.4l-.1 4a8 8 0 0 1-8 8H55.9a8 8 0 0 1-8-8z" fill={t.metal} />
+          <path d="M47.9 120h52.2" stroke={PRETO} strokeOpacity="0.15" strokeWidth="0.8" />
+          <rect x="46" y="30" width="56" height="6" fill={t.metal} />
+          <path d="M46.2 36h55.6" stroke={PRETO} strokeOpacity="0.15" strokeWidth="0.8" />
+          <ellipse cx="74" cy="30" rx="28" ry="4.5" fill={t.metal} {...CONTORNO} />
+          <ellipse cx="74" cy="30.4" rx="25" ry="3.2" fill={misturar(ACO_ESCURO, PRETO, 0.35)} />
+          <Reflexo x={52} y={40} w={4} h={76} t={t} />
+          <Reflexo x={59} y={44} w={1.5} h={64} t={t} opacity={0.6} />
+          <Reflexo x={93.5} y={42} w={1.6} h={72} t={t} opacity={0.4} />
         </>
       )
     case 'xicara':
@@ -472,21 +694,116 @@ function cabo(x: MapaX, xIn: number, y0: number, entrada: number, r: number, ret
 }
 
 /** Traço principal + filete de luz levemente acima (dá volume ao cabo/canudo). */
-function Tubo({ d, cor, largura, luz }: { d: string; cor: string; largura: number; luz: string }) {
+function Tubo({
+  d,
+  cor,
+  largura,
+  luz,
+  juncao,
+  ponta = 'round',
+}: {
+  d: string
+  cor: string
+  largura: number
+  luz: string
+  juncao?: 'round'
+  /** `butt` corta reto (ex.: o pescoço branco termina rente onde começa a cor). */
+  ponta?: 'round' | 'butt'
+}) {
   return (
     <>
-      <path d={d} fill="none" stroke={cor} strokeWidth={largura} strokeLinecap="round" />
-      <path d={d} fill="none" stroke={PRETO} strokeOpacity="0.12" strokeWidth={largura * 0.35} strokeLinecap="round" transform="translate(0.5 1)" />
-      <path d={d} fill="none" stroke={luz} strokeOpacity="0.6" strokeWidth={largura * 0.28} strokeLinecap="round" transform="translate(-0.4 -0.9)" />
+      <path d={d} fill="none" stroke={cor} strokeWidth={largura} strokeLinecap={ponta} strokeLinejoin={juncao} />
+      <path d={d} fill="none" stroke={PRETO} strokeOpacity="0.12" strokeWidth={largura * 0.35} strokeLinecap={ponta} strokeLinejoin={juncao} transform="translate(0.5 1)" />
+      <path d={d} fill="none" stroke={luz} strokeOpacity="0.6" strokeWidth={largura * 0.28} strokeLinecap={ponta} strokeLinejoin={juncao} transform="translate(-0.4 -0.9)" />
     </>
   )
 }
 
-function desenharParte(tipo: TipoArte, p: Paleta, x: MapaX): ReactNode {
+/** Branco da porcelana na lateral do corpo (onde a alça encosta), um pouco na sombra. */
+const BRANCO_LATERAL = misturar(BRANCO, PRETO, 0.1)
+
+/**
+ * Alça colorida que sai do corpo com um pescoço branco curto (é assim que a porcelana vem: só a
+ * alça é mergulhada na cor). `pescocos` são os trechos da própria alça, de dentro do corpo até
+ * x = 110, desenhados em branco por cima; de lado (prévia girando) encurtam junto com a alça.
+ */
+function AlcaColorida({
+  d,
+  pescocos,
+  largura,
+  cor,
+  juncao,
+}: {
+  d: string
+  pescocos: string
+  largura: number
+  cor: string
+  juncao?: 'round'
+}) {
+  return (
+    <>
+      <Tubo d={d} largura={largura} cor={misturar(cor, PRETO, 0.08)} luz={misturar(cor, BRANCO, 0.4)} juncao={juncao} />
+      <Tubo d={pescocos} largura={largura} cor={BRANCO_LATERAL} luz={BRANCO} ponta="butt" />
+    </>
+  )
+}
+
+/** Onde as alças nascem (um pouco dentro do corpo, cuja lateral fica em x = 106). */
+const BORDA_ALCA = 104
+
+/** Cabo da caneca comum (e da mágica e da casal). */
+const caboCaneca = (x: MapaX) => cabo(x, BORDA_ALCA, 68, 7, 13, 10, 7)
+
+/** Alça e interior de cor (foto): "D" de meia-volta, junções em y 65,5 e 103,5. */
+const caboInteriorCor = (x: MapaX) => cabo(x, BORDA_ALCA, 65.5, 2, 19, 0, 2)
+/** Até x = 110 o "D" quase não sai da altura da junção: o pescoço pode ser reto. */
+const pescocosInteriorCor = (x: MapaX) => `M${x(BORDA_ALCA)} 65.5L${x(110)} 65.9M${x(BORDA_ALCA)} 103.5L${x(110)} 103.1`
+
+/**
+ * Glitter (foto): alça em "D" alto, junções a 14,5% e 66% da altura do corpo (y 65 e 104), lado de
+ * fora a 39% da largura do corpo (x 131 na borda externa). O braço de cima sai quase reto e faz a
+ * curva larga; o de baixo volta mais fechado, subindo um pouco até o corpo.
+ */
+const caboGlitter = (x: MapaX) =>
+  `M${x(BORDA_ALCA)} 65C${x(119)} 63.6 ${x(127.6)} 70 ${x(127.6)} 82C${x(127.6)} 95 ${x(120)} 104.6 ${x(BORDA_ALCA)} 104`
+
+/** Alça de coração (foto): junções a 18% e 71% da altura do corpo (y 67,7 e 107,7), alcance de 40. */
+const CORACAO_CATALOGO = [BORDA_ALCA, 67.7, 107.7, 40] as const
+const coracaoCaneca = (x: MapaX) => caminhoCoracao(x, ...CORACAO_CATALOGO)
+/** Corte do lobo pequeno em que o pescoço branco termina (x ≈ 110, como nas outras alças). */
+const T_PESCOCO_CORACAO = 0.27
+
+function desenharParte(tipo: TipoArte, p: Paleta, x: MapaX, id: string): ReactNode {
   const tubo = { cor: p.sombra, luz: p.claro }
   switch (tipo) {
     case 'caneca':
-      return <Tubo d={cabo(x, 104, 68, 7, 13, 10, 7)} largura={8} {...tubo} />
+    case 'caneca-magica':
+    case 'caneca-casal':
+      return <Tubo d={caboCaneca(x)} largura={8} {...tubo} />
+    case 'caneca-glitter':
+      return (
+        <>
+          <defs>
+            <FiltroGlitter id={`${id}-glitter`} frequencia={FREQUENCIA_GLITTER} comOriginal />
+          </defs>
+          <g filter={`url(#${id}-glitter)`}>
+            {/* Mesmo tom do corpo: o glitter espalha a luz e a alça quase não escurece */}
+            <Tubo d={caboGlitter(x)} largura={6.5} cor={misturar(p.base, PRETO, 0.06)} luz={p.claro} />
+          </g>
+        </>
+      )
+    case 'caneca-interior-cor':
+      return <AlcaColorida d={caboInteriorCor(x)} pescocos={pescocosInteriorCor(x)} largura={7.5} cor={p.detalhe} />
+    case 'caneca-coracao':
+      return (
+        <AlcaColorida
+          d={coracaoCaneca(x)}
+          pescocos={pescocosCoracao(x, ...CORACAO_CATALOGO, T_PESCOCO_CORACAO)}
+          largura={6}
+          cor={p.detalhe}
+          juncao="round"
+        />
+      )
     case 'caneca-chope':
       return <Tubo d={cabo(x, 101, 50, 9, 12, 34, 9)} largura={8} {...tubo} />
     case 'xicara':
@@ -512,10 +829,11 @@ interface ParteAssimetricaProps {
 
 /** Só a parte assimétrica do produto, com as coordenadas x encolhidas em torno do centro do corpo. */
 export function ParteAssimetrica({ tipo, cor, escalaX = 1 }: ParteAssimetricaProps) {
+  const id = useId().replace(/[^a-zA-Z0-9_-]/g, '')
   if (!TIPOS_ASSIMETRICOS.has(tipo)) return null
   const centro = centroCorpo(tipo)
   const x: MapaX = (v) => Number((centro + escalaX * (v - centro)).toFixed(3))
-  return <g>{desenharParte(tipo, criarPaleta(tipo, cor), x)}</g>
+  return <g>{desenharParte(tipo, criarPaleta(tipo, cor), x, id)}</g>
 }
 
 /** Garante que a tinta da prévia apareça sobre a cor do produto (ex.: rosa sobre caneca rosa vira branco). */
@@ -651,9 +969,16 @@ interface ProdutoArteProps {
   mostrarArea?: boolean
   /** Omite cabo/canudo/aba (a prévia 3D desenha essa parte à parte, girando junto). */
   semParteAssimetrica?: boolean
+  /** Medida real: define o formato do azulejo. */
+  impressao?: EspecImpressao
 }
 
-export function ProdutoArte({
+/*
+ * Memorizada: o desenho só depende das props. Passe `cor`, `ajustes` e `impressao` como objetos
+ * estáveis (do catálogo ou do estado) e nunca os altere no lugar: um objeto novo a cada
+ * renderização anula a memorização, e um alterado no lugar não redesenha.
+ */
+export const ProdutoArte = memo(function ProdutoArte({
   tipo,
   cor,
   className,
@@ -664,11 +989,12 @@ export function ProdutoArte({
   ajustes,
   mostrarArea = false,
   semParteAssimetrica = false,
+  impressao,
 }: ProdutoArteProps) {
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, '')
   const paleta = criarPaleta(tipo, cor)
   const tintas = criarTintas(id)
-  const area = AREAS[tipo]
+  const area = areaDe(tipo, impressao)
   const [sombraRx, sombraCy] = SOMBRA[tipo]
   const mostrarParte = !semParteAssimetrica
   const fundo = paleta.opacidade < 1 ? misturar(paleta.base, FUNDO_CARD, 1 - paleta.opacidade) : paleta.base
@@ -678,7 +1004,7 @@ export function ProdutoArte({
       <Gradientes id={id} p={paleta} />
       <ellipse cx="80" cy={sombraCy + 0.5} rx={sombraRx * 1.15} ry="6" fill={tintas.chao} />
       {mostrarParte && !PARTE_POR_CIMA.has(tipo) && <ParteAssimetrica tipo={tipo} cor={cor} />}
-      {desenhar(tipo, paleta, tintas)}
+      {desenhar(tipo, paleta, tintas, area)}
       {mostrarParte && PARTE_POR_CIMA.has(tipo) && <ParteAssimetrica tipo={tipo} cor={cor} />}
       {area && (mostrarArea || texto.trim() || imagem) && (
         <Estampa
@@ -698,4 +1024,4 @@ export function ProdutoArte({
       )}
     </svg>
   )
-}
+})

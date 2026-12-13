@@ -5,6 +5,7 @@ import { Preco } from '../../../components/ui/Preco'
 import type { CorProduto, Produto } from '../../../types/produto'
 import { cx } from '../../../utils/texto'
 import { ROTULO_DESTAQUE, nomeCompleto } from '../catalogo'
+import { corInicial } from '../catalogoVivo'
 import { ImagemProduto } from './ImagemProduto'
 import { Swatches } from './Swatches'
 import styles from './CartaoProduto.module.css'
@@ -12,8 +13,6 @@ import { Button } from '@/components/ui/Button'
 
 interface CartaoProdutoProps {
   produto: Produto
-  /** Cores marcadas no filtro: o card já abre mostrando a variação que bate com elas. */
-  coresFiltro: string[]
   onPersonalizar: (produto: Produto, cor: CorProduto) => void
   onAdicionar: (produto: Produto, cor: CorProduto) => void
 }
@@ -25,10 +24,10 @@ const MAX_CORES = 5
  * Peça da folha de montagem: em repouso a grade fica limpa; com o ponteiro ou o foco,
  * a peça ganha marcas de corte em volta da imagem ("marcada para corte").
  */
-export function CartaoProduto({ produto, coresFiltro, onPersonalizar, onAdicionar }: CartaoProdutoProps) {
-  // A escolha da pessoa vence o filtro; sem escolha, o card acompanha o filtro de cor.
+export function CartaoProduto({ produto, onPersonalizar, onAdicionar }: CartaoProdutoProps) {
   const [corEscolhida, setCorEscolhida] = useState<CorProduto | null>(null)
-  const cor = corEscolhida ?? produto.cores.find((c) => coresFiltro.includes(c.id)) ?? produto.cores[0]
+  // O link para o produto leva esta cor: sem escolha do cliente, não pode ser uma esgotada.
+  const cor = corEscolhida ?? corInicial(produto)
 
   const idNome = `produto-${produto.id}`
   const nome = nomeCompleto(produto)

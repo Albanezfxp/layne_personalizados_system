@@ -1,0 +1,126 @@
+/* Quantidade e Adicionar no fim do painel (sem barra fixa). Cabe no painel de 360px e em telas de 320px. */
+.compra {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-2);
+}
+
+.rotulo {
+  color: var(--grafite-profundo);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+}
+
+.quantidade {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 4px;
+  height: 48px;
+  padding: 0 1px;
+  border: 1.5px solid var(--cor-borda);
+  border-radius: 999px;
+}
+
+.quantidade button {
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--cor-texto-forte);
+}
+
+.quantidade button:disabled {
+  color: var(--cor-borda-campo);
+  cursor: not-allowed;
+}
+
+.quantidade input {
+  inline-size: 5ch;
+  min-inline-size: 1ch;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  color: var(--grafite-profundo);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.acoes {
+  display: flex;
+  gap: 8px;
+}
+
+/* Com totais longos em telas estreitas, o preço passa para a segunda linha do botão */
+.adicionar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 6px var(--esp-3);
+  border: 0;
+  border-radius: 999px;
+  background-color: var(--cor-acao);
+  color: var(--papel);
+  font-size: var(--texto-sm);
+  font-weight: 800;
+  line-height: 18px;
+  text-align: center;
+  text-wrap: balance;
+  font-variant-numeric: tabular-nums;
+  transition:
+    background-color var(--dur-rapida) var(--ease-padrao),
+    transform var(--dur-rapida) var(--ease-padrao);
+}
+
+.adicionar:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+@media (hover: hover) {
+  .adicionar:not(:disabled):hover {
+    background-color: var(--cor-acao-hover);
+  }
+}
+
+.adicionar:disabled {
+  background-color: var(--cor-borda);
+  color: var(--cor-texto-apoio);
+  cursor: progress;
+}
+
+/* Estoque da cor escolhida */
+.esgotado,
+.poucas {
+  margin: 0;
+  font-size: var(--texto-sm);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.esgotado {
+  color: var(--cor-erro);
+}
+
+.poucas {
+  color: var(--cor-atencao-texto);
+}

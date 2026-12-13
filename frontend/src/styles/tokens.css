@@ -1,6 +1,6 @@
 /*
  * Tokens da Layne Personalizados (fonte da verdade: DESIGN.md na raiz).
- * Primitivos medidos na logo (src/assets/images/logo-layne.png).
+ * Primitivos medidos na logo (src/assets/images/logo-layne.webp).
  * O código da interface consome apenas os tokens semânticos.
  */
 :root {
@@ -78,6 +78,8 @@
    * marcas de corte em traço fino só na peça marcada (ponteiro ou foco); filetes separam blocos.
    */
   --cor-papel-reticulado: var(--cinza-papel-reticulado);
+  /* Xadrez de transparência: fica atrás das prévias da arte (PNG sem fundo). */
+  --fundo-transparencia: repeating-conic-gradient(#d6d6d6 0 25%, #fff 0 50%) 0 0 / 12px 12px;
   --cor-reticula: rgb(61 61 61 / 0.15);
   --cor-marca-corte: rgb(61 61 61 / 0.55);
   --cor-marca-corte-ativa: var(--rosa-tinta);
@@ -137,6 +139,14 @@
   --sombra-card-hover: 0 8px 24px rgb(61 61 61 / 0.12);
   --sombra-acao: 0 4px 14px rgb(216 27 67 / 0.28);
   --sombra-modal: 0 16px 48px rgb(61 61 61 / 0.2);
+  /* Profundidade das telas de Pedidos e Fila: painel principal e cartões dentro dele */
+  --sombra-painel:
+    0 1px 2px rgb(61 61 61 / 0.05),
+    0 4px 12px rgb(61 61 61 / 0.05),
+    0 18px 36px -12px rgb(61 61 61 / 0.14);
+  --sombra-cartao:
+    0 1px 2px rgb(61 61 61 / 0.05),
+    0 8px 18px -8px rgb(61 61 61 / 0.12);
 
   /* Movimento */
   --ease-padrao: cubic-bezier(0.2, 0, 0, 1);
@@ -153,10 +163,6 @@
   --cinza-segmento: #ececef;
   --cinza-eixo: #d4d4d4;
   --cinza-texto-mudo: #6e6e6e;
-  --ambar-status: #d9a400;
-  --turquesa-status: #00968a;
-  --turquesa-status-suave: #dff3f1;
-  --turquesa-status-texto: #00695f;
 
   /* Painel administrativo: semânticos */
   --cor-fundo-painel: var(--cinza-painel);
@@ -166,26 +172,28 @@
   --cor-texto-mudo: var(--cinza-texto-mudo);
   --cor-eixo: var(--cinza-eixo);
 
+  /* Pede atenção (pagamento pendente, prazo de hoje) */
+  --cor-atencao-fundo: var(--amarelo-tinta-suave);
+  --cor-atencao-texto: var(--amarelo-tinta-texto);
+
   /*
-   * Status do pedido (OrderStatus). Paleta validada para daltonismo:
-   * "pronto" é turquesa porque verde ao lado do rosa some para deuteranopia.
-   * Âmbar tem contraste baixo com o branco: sempre acompanha rótulo visível.
+   * Status do pedido (OrderStatus): único lugar onde as cores de cada status são definidas.
+   * Cada status tem três tokens: base (barras, pontos e rosca), -fundo e -texto (pílulas).
+   * Cores com sentido: azul chegou, âmbar está em andamento, verde está pronto e cinza saiu da
+   * fila. Nenhuma usa o rosa (marca, ação e foco); o rótulo continua sempre visível.
    */
-  --cor-status-recebido: var(--azul-tinta);
-  --cor-status-recebido-fundo: var(--azul-tinta-suave);
-  --cor-status-recebido-texto: var(--azul-tinta-texto);
-  --cor-status-aguardando: var(--ambar-status);
-  --cor-status-aguardando-fundo: var(--amarelo-tinta-suave);
-  --cor-status-aguardando-texto: var(--amarelo-tinta-texto);
-  --cor-status-producao: var(--rosa-tinta);
-  --cor-status-producao-fundo: var(--rosa-tinta-suave);
-  --cor-status-producao-texto: var(--rosa-tinta-profunda);
-  --cor-status-pronto: var(--turquesa-status);
-  --cor-status-pronto-fundo: var(--turquesa-status-suave);
-  --cor-status-pronto-texto: var(--turquesa-status-texto);
-  --cor-status-entregue: var(--cinza-eixo);
-  --cor-status-entregue-fundo: var(--cinza-card);
-  --cor-status-entregue-texto: var(--grafite);
+  --cor-status-recebido: #4c6ef5;
+  --cor-status-recebido-fundo: #e8edff;
+  --cor-status-recebido-texto: #2b44a8;
+  --cor-status-producao: #f0a000;
+  --cor-status-producao-fundo: #fdf0d5;
+  --cor-status-producao-texto: #855400;
+  --cor-status-pronto: #0e9f6e;
+  --cor-status-pronto-fundo: #dbf4e9;
+  --cor-status-pronto-texto: #076848;
+  --cor-status-entregue: #9a9fa8;
+  --cor-status-entregue-fundo: #ececef;
+  --cor-status-entregue-texto: #4d525a;
 }
 
 @media (min-width: 1024px) {

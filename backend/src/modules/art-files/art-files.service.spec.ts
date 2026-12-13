@@ -12,7 +12,11 @@ function setup() {
   const artFile = modelMock();
   const itemCustomization = { findUnique: vi.fn() };
   const prisma = { artFile, itemCustomization, $transaction: vi.fn() };
-  const storage = { promoverRascunho: vi.fn(), gerarUrlDownload: vi.fn() };
+  const storage = {
+    promoverRascunho: vi.fn(),
+    gerarUrlDownload: vi.fn(),
+    gerarUrlPreview: vi.fn(),
+  };
   const service = new ArtFilesService(
     prisma as unknown as PrismaService,
     storage as never,
@@ -265,6 +269,45 @@ describe('ArtFilesService', () => {
       const res = await service.urlDownload('a1');
       expect(storage.gerarUrlDownload).toHaveBeenCalledWith('artes/p/x.png');
       expect(res.url).toBe('https://r2/x');
+    });
+
+    it.each(['FINAL_HD', 'ORIGINAL'])(
+      '%s continua com a URL curta, sem cache',
+      async (type) => {
+        const { service, artFile, storage } = ctx;
+        artFile.findUnique.mockResolvedValue({
+          id: 'a1',
+          type,
+          storagePath: 'artes/p/x.png',
+        });
+        storage.gerarUrlDownload.mockResolvedValue({ url: 'https://r2/hd' });
+        await service.urlDownload('a1');
+        expect(storage.gerarUrlPreview).not.toHaveBeenCalled();
+        expect(storage.gerarUrlDownload).toHaveBeenCalledWith('artes/p/x.png');
+      },
+    );
+
+    it('PREVIEW recebe a URL estável, com a validade que resta', async () => {
+      const { service, artFile, storage } = ctx;
+      artFile.findUnique.mockResolvedValue({
+        id: 'a2',
+        type: 'PREVIEW',
+        storagePath: 'artes/p/p.webp',
+        mimeType: 'image/webp',
+      });
+      storage.gerarUrlPreview.mockResolvedValue({
+        url: 'https://r2/p',
+        expiraEm: new Date(),
+        validaPorSegundos: 420,
+      });
+      const res = await service.urlDownload('a2');
+      expect(storage.gerarUrlPreview).toHaveBeenCalledWith('artes/p/p.webp');
+      expect(storage.gerarUrlDownload).not.toHaveBeenCalled();
+      expect(res).toMatchObject({
+        url: 'https://r2/p',
+        validaPorSegundos: 420,
+        mimeType: 'image/webp',
+      });
     });
   });
 });

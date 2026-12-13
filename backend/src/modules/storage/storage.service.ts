@@ -9,9 +9,13 @@ import {
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
+import { SettingsService } from '../settings/settings.service.js';
 import {
+  CACHE_CONTROL_PREVIEW,
   EXPIRACAO_DOWNLOAD_SEGUNDOS,
+  EXPIRACAO_PREVIEW_SEGUNDOS,
   EXPIRACAO_UPLOAD_SEGUNDOS,
+  JANELA_ASSINATURA_PREVIEW_SEGUNDOS,
   PREFIXO_ARTES,
   PREFIXO_RASCUNHO,
   STORAGE_BUCKET,
@@ -40,9 +44,15 @@ export interface UrlDownloadResult {
   expiraEm: Date;
 }
 
+export interface UrlPreviewResult extends UrlDownloadResult {
+  /** Tempo que resta à URL, medido no servidor (não depende do relógio do aparelho). */
+  validaPorSegundos: number;
+}
+
 const PEDIDO_ID_VALIDO = /^[A-Za-z0-9_-]{1,64}$/;
 const CHAVE_VALIDA = /^artes\/[A-Za-z0-9_-]+\/[0-9a-f-]{36}\.[a-z0-9]+$/;
-const CHAVE_RASCUNHO_VALIDA = /^rascunhos\/[0-9a-f-]{36}\.(png|jpg)$/;
+export const CHAVE_RASCUNHO_VALIDA =
+  /^rascunhos\/[0-9a-f-]{36}\.(png|jpg|webp)$/;
 
 export interface ObjetoPromovido {
   chave: string;
@@ -55,7 +65,30 @@ export class StorageService {
   constructor(
     @Inject(STORAGE_S3_CLIENT) private readonly s3: S3Client,
     @Inject(STORAGE_BUCKET) private readonly bucket: string,
+    private readonly settings: SettingsService,
   ) {}
+
+  /**
+   * Tamanho e formatos que a Layne definiu no painel. O teto fixo (TAMANHO_MAXIMO_ARTE_BYTES)
+   * continua valendo por cima: a configuração só pode ser igual ou menor.
+   */
+  private async conferirRegrasDaLoja(
+    extensao: string,
+    tamanho: number,
+  ): Promise<void> {
+    const { maxArtSizeMb, acceptedArtTypes } = await this.settings.obter();
+    if (!acceptedArtTypes.includes(extensao)) {
+      throw new BadRequestException(
+        `A loja não aceita arquivos ${extensao.toUpperCase()}. Formatos aceitos: ${acceptedArtTypes.map((t) => t.toUpperCase()).join(', ')}.`,
+      );
+    }
+    const limite = Math.min(maxArtSizeMb * 1024 * 1024, TAMANHO_MAXIMO_ARTE_BYTES);
+    if (tamanho > limite) {
+      throw new BadRequestException(
+        `O arquivo excede o limite de ${Math.floor(limite / 1024 / 1024)} MB.`,
+      );
+    }
+  }
 
   async gerarUrlUpload(input: GerarUrlUploadInput): Promise<UrlUploadResult> {
     const { pedidoId, contentType, tamanho } = input;
@@ -72,11 +105,7 @@ export class StorageService {
     if (!Number.isInteger(tamanho) || tamanho <= 0) {
       throw new BadRequestException('O tamanho do arquivo é inválido.');
     }
-    if (tamanho > TAMANHO_MAXIMO_ARTE_BYTES) {
-      throw new BadRequestException(
-        `O arquivo excede o limite de ${TAMANHO_MAXIMO_ARTE_BYTES / 1024 / 1024} MB.`,
-      );
-    }
+    await this.conferirRegrasDaLoja(extensao, tamanho);
 
     // O nome enviado pelo cliente nunca entra na chave: só a extensão derivada do tipo.
     const chave = `artes/${pedidoId}/${randomUUID()}.${extensao}`;
@@ -101,21 +130,17 @@ export class StorageService {
     const { contentType, tamanho } = input;
     if (!Object.hasOwn(TIPOS_RASCUNHO_PERMITIDOS, contentType)) {
       throw new BadRequestException(
-        'Tipo de arquivo não suportado. Use PNG ou JPEG.',
+        'Tipo de arquivo não suportado. Use PNG, JPEG ou WEBP.',
       );
     }
     if (!Number.isInteger(tamanho) || tamanho <= 0) {
       throw new BadRequestException('O tamanho do arquivo é inválido.');
     }
-    if (tamanho > TAMANHO_MAXIMO_ARTE_BYTES) {
-      throw new BadRequestException(
-        `O arquivo excede o limite de ${TAMANHO_MAXIMO_ARTE_BYTES / 1024 / 1024} MB.`,
-      );
-    }
     const extensao =
       TIPOS_RASCUNHO_PERMITIDOS[
         contentType as keyof typeof TIPOS_RASCUNHO_PERMITIDOS
       ];
+    await this.conferirRegrasDaLoja(extensao, tamanho);
     const chave = `${PREFIXO_RASCUNHO}${randomUUID()}.${extensao}`;
     const url = await getSignedUrl(
       this.s3,
@@ -208,6 +233,37 @@ export class StorageService {
       { expiresIn: EXPIRACAO_DOWNLOAD_SEGUNDOS },
     );
     return { url, expiraEm: this.expiraEm(EXPIRACAO_DOWNLOAD_SEGUNDOS) };
+  }
+
+  /**
+   * URL para exibir um PREVIEW: a mesma durante a janela de assinatura, com cache privado no
+   * navegador. Não usar para a arte em alta nem para os originais (use `gerarUrlDownload`).
+   */
+  async gerarUrlPreview(
+    chave: string,
+    agora = Date.now(),
+  ): Promise<UrlPreviewResult> {
+    this.validarChave(chave);
+    const janela = JANELA_ASSINATURA_PREVIEW_SEGUNDOS * 1000;
+    const assinadaEm = Math.floor(agora / janela) * janela;
+    const venceEm = assinadaEm + EXPIRACAO_PREVIEW_SEGUNDOS * 1000;
+    const url = await getSignedUrl(
+      this.s3,
+      new GetObjectCommand({
+        Bucket: this.bucket,
+        Key: chave,
+        ResponseCacheControl: CACHE_CONTROL_PREVIEW,
+      }),
+      {
+        expiresIn: EXPIRACAO_PREVIEW_SEGUNDOS,
+        signingDate: new Date(assinadaEm),
+      },
+    );
+    return {
+      url,
+      expiraEm: new Date(venceEm),
+      validaPorSegundos: Math.floor((venceEm - agora) / 1000),
+    };
   }
 
   async remover(chave: string): Promise<void> {

@@ -5,6 +5,8 @@ interface LayoutProps {
   conteudo: SafeHtml;
   botao?: { texto: string; url: string };
   whatsappUrl?: string;
+  /** Nome da loja no topo do e-mail (configurável no painel). */
+  nomeLoja?: string;
 }
 
 /** Layout único dos e-mails: coluna estreita, mobile-first, CSS inline. */
@@ -13,6 +15,7 @@ export function layoutEmail({
   conteudo,
   botao,
   whatsappUrl,
+  nomeLoja = 'Layne Personalizados',
 }: LayoutProps): SafeHtml {
   return html`<!doctype html>
     <html lang="pt-BR">
@@ -29,7 +32,7 @@ export function layoutEmail({
               >
                 <tr>
                   <td style="padding:24px 24px 8px;font-size:14px;color:#d81b3f;font-weight:bold;">
-                    Layne Personalizados
+                    ${nomeLoja}
                   </td>
                 </tr>
                 <tr>

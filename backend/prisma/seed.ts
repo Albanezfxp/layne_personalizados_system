@@ -13,7 +13,7 @@ import {
   PRODUTOS,
   templateDe,
   variantesDe,
-} from './seed-data/catalogo.js';
+} from '../src/catalogo-fixo/catalogo.js';
 
 const prisma = new PrismaClient();
 
@@ -26,7 +26,12 @@ async function main() {
         const cor = await tx.color.upsert({
           where: { slug: c.slug },
           create: { ...c, order },
-          update: { name: c.name, hex: c.hex, translucent: c.translucent, order },
+          update: {
+            name: c.name,
+            hex: c.hex,
+            translucent: c.translucent,
+            order,
+          },
         });
         corId.set(c.slug, cor.id);
       }
@@ -91,7 +96,10 @@ async function main() {
             select: { id: true },
           });
           if (existente) {
-            await tx.designTemplate.update({ where: { id: existente.id }, data: tpl });
+            await tx.designTemplate.update({
+              where: { id: existente.id },
+              data: tpl,
+            });
           } else {
             await tx.designTemplate.create({
               data: { productId: produto.id, ...tpl },
@@ -103,13 +111,15 @@ async function main() {
     { timeout: 120_000 },
   );
 
-  const [cores, categorias, produtos, variantes, templates] = await Promise.all([
-    prisma.color.count(),
-    prisma.category.count(),
-    prisma.product.count(),
-    prisma.productVariant.count(),
-    prisma.designTemplate.count(),
-  ]);
+  const [cores, categorias, produtos, variantes, templates] = await Promise.all(
+    [
+      prisma.color.count(),
+      prisma.category.count(),
+      prisma.product.count(),
+      prisma.productVariant.count(),
+      prisma.designTemplate.count(),
+    ],
+  );
   console.log({ cores, categorias, produtos, variantes, templates });
 }
 

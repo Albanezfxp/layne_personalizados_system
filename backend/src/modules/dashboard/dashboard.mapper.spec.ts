@@ -38,9 +38,56 @@ describe('intervaloDoPeriodo', () => {
     );
   });
 
+  it('personalizado: do começo de "de" ao fim de "ate", contra o trecho anterior de mesma duração', () => {
+    const i = intervaloDoPeriodo('personalizado', AGORA, { de: '2026-11-10', ate: '2026-11-12' });
+    expect(i.inicio.toISOString()).toBe('2026-11-10T03:00:00.000Z');
+    expect(i.fim.toISOString()).toBe('2026-11-13T02:59:59.999Z');
+    expect(i.dias).toBe(3);
+    expect(i.anteriorInicio.toISOString()).toBe('2026-11-07T03:00:00.000Z');
+    expect(i.anteriorFim.toISOString()).toBe('2026-11-10T02:59:59.999Z');
+  });
+
+  it('personalizado: fim no futuro é levado até agora', () => {
+    const i = intervaloDoPeriodo('personalizado', AGORA, { de: '2026-11-18', ate: '2026-12-31' });
+    expect(i.fim.toISOString()).toBe(AGORA.toISOString());
+    expect(i.dias).toBe(3);
+  });
+
+  it('personalizado: começo no futuro é levado para hoje', () => {
+    const i = intervaloDoPeriodo('personalizado', AGORA, { de: '2026-12-05', ate: '2026-12-06' });
+    expect(i.inicio.toISOString()).toBe('2026-11-20T03:00:00.000Z');
+    expect(i.dias).toBe(1);
+  });
+
   it('pagamento às 23h30 de Brasília ainda cai no dia local', () => {
     const i = intervaloDoPeriodo('hoje', new Date('2026-11-21T02:59:00.000Z'));
     expect(i.inicio.toISOString()).toBe('2026-11-20T03:00:00.000Z');
+  });
+});
+
+describe('serieVendas com período livre', () => {
+  it('um dia que já passou: vendas por hora, sem ponto parcial', () => {
+    const intervalo = intervaloDoPeriodo('personalizado', AGORA, { de: '2026-11-12', ate: '2026-11-12' });
+    const serie = serieVendas(
+      'personalizado',
+      [pagamento('a', 5000, '2026-11-12T18:10:00Z')], // 15h10 em Brasília
+      intervalo,
+      AGORA,
+    );
+    expect(serie.titulo).toBe('Vendas por hora');
+    expect(serie.ultimoParcial).toBe(false);
+    expect(serie.pontos.find((p) => p.rotuloDica === 'Das 15h às 16h')?.valorCentavos).toBe(5000);
+  });
+
+  it('vários dias: um ponto por dia, parcial só se vai até hoje', () => {
+    const passado = intervaloDoPeriodo('personalizado', AGORA, { de: '2026-11-03', ate: '2026-11-09' });
+    const serie = serieVendas('personalizado', [pagamento('a', 3000, '2026-11-05T15:00:00Z')], passado, AGORA);
+    expect(serie.pontos).toHaveLength(7);
+    expect(serie.pontos[2].valorCentavos).toBe(3000);
+    expect(serie.ultimoParcial).toBe(false);
+
+    const ate = intervaloDoPeriodo('personalizado', AGORA, { de: '2026-11-18', ate: '2026-11-20' });
+    expect(serieVendas('personalizado', [], ate, AGORA).ultimoParcial).toBe(true);
   });
 });
 
@@ -117,7 +164,6 @@ describe('montarIndicadores', () => {
     mesAnterior: 'outubro',
     emAberto: 28,
     emProducao: 12,
-    pixAguardando: 2,
   };
 
   it('compara o mês com o anterior em porcentagem', () => {
@@ -127,9 +173,39 @@ describe('montarIndicadores', () => {
       anterior: { faturamento: 100000, pedidos: 10, ticket: 10000 },
     });
     expect(fat.apoio).toBe('12% acima de outubro');
-    expect(pedidos.apoio).toBe('2 Pix aguardando pagamento');
+    expect(pedidos.apoio).toBe('O mesmo que em outubro');
     expect(ticket.apoio).toContain('acima do ticket de outubro');
     expect(aberto.apoio).toBe('12 em produção agora');
+  });
+
+  it.each([
+    ['hoje', 5, 2, '3 a mais que ontem'],
+    ['7d', 2, 4, '2 a menos que nos 7 dias anteriores'],
+    ['mes', 1, 0, '1 a mais que em outubro'],
+    ['hoje', 0, 0, 'Sem pedidos no período'],
+  ] as const)('pedidos pagos (%s): %i contra %i', (periodo, agora, antes, texto) => {
+    const [, pedidos] = montarIndicadores({
+      ...base,
+      periodo,
+      atual: { faturamento: 0, pedidos: agora, ticket: 0 },
+      anterior: { faturamento: 0, pedidos: antes, ticket: 0 },
+    });
+    expect(pedidos.apoio).toBe(texto);
+  });
+
+  it('período livre: compara com o anterior de mesma duração', () => {
+    const entrada = {
+      ...base,
+      periodo: 'personalizado' as const,
+      atual: { faturamento: 150000, pedidos: 3, ticket: 50000 },
+      anterior: { faturamento: 100000, pedidos: 2, ticket: 50000 },
+    };
+    const [fat, pedidos, ticket] = montarIndicadores({ ...entrada, dias: 5 });
+    expect(fat.rotulo).toBe('Faturamento do período');
+    expect(fat.apoio).toBe('50% acima do período anterior');
+    expect(pedidos.apoio).toBe('1 a mais que o período anterior');
+    expect(ticket.apoio).toBe('Igual ao ticket do período anterior');
+    expect(montarIndicadores({ ...entrada, dias: 1 })[0].apoio).toBe('50% acima do dia anterior');
   });
 
   it('hoje: diferença em reais e sem divisão por zero', () => {
@@ -148,7 +224,6 @@ describe('auxiliares', () => {
     const r = contagemPorStatus({ EM_PRODUCAO: 3 });
     expect(r.map((s) => s.status)).toEqual([
       'RECEBIDO',
-      'AGUARDANDO_APROVACAO',
       'EM_PRODUCAO',
       'PRONTO',
       'ENTREGUE',

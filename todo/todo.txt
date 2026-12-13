@@ -1,2 +1,0 @@
-Aumentar o campo da foto na caneca, esta muito sem proporsão
-Implementar a tela de login para o usuario

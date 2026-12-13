@@ -1,0 +1,208 @@
+.menu {
+  position: relative;
+}
+
+.soCompacto {
+  display: none;
+}
+
+.gatilho {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--raio-md);
+  background: var(--papel);
+  color: var(--cor-texto-forte);
+  font: 700 14px/1 var(--fonte-corpo);
+  white-space: nowrap;
+  box-shadow:
+    0 1px 2px rgb(61 61 61 / 0.08),
+    0 3px 10px rgb(61 61 61 / 0.08);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-rapida) var(--ease-padrao),
+    box-shadow var(--dur-media) var(--ease-padrao);
+}
+
+.gatilho:hover {
+  background: var(--cor-superficie-sutil);
+  box-shadow:
+    0 2px 4px rgb(61 61 61 / 0.1),
+    0 6px 16px rgb(61 61 61 / 0.1);
+}
+
+.gatilho svg {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+
+.gatilho:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+.contagem {
+  min-width: 26px;
+  padding: 3px 8px;
+  border-radius: var(--raio-pill);
+  background: var(--cinza-segmento);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* Todas as opções ocupam a mesma célula: a largura é a da maior, o texto visível fica à esquerda. */
+.textoFixo {
+  display: inline-grid;
+  text-align: left;
+}
+
+.textoFixo > * {
+  grid-area: 1 / 1;
+}
+
+.reserva {
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+.lista {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 6px);
+  left: 0;
+  /* Largura da maior opção: sem isto a lista fica do tamanho do botão e rola para o lado. */
+  width: max-content;
+  min-width: 100%;
+  max-width: calc(100vw - 32px);
+  max-height: min(420px, 60svh);
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  border: 0;
+  border-radius: var(--raio-md);
+  background: var(--papel);
+  box-shadow:
+    0 2px 6px rgb(61 61 61 / 0.08),
+    0 12px 28px rgb(61 61 61 / 0.14);
+  list-style: none;
+  transform-origin: top left;
+  animation: abrir var(--dur-media) var(--ease-saida);
+}
+
+@keyframes abrir {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lista {
+    animation: none;
+  }
+}
+
+/* Perto da borda direita, a lista abre para a esquerda e não alarga a página. */
+.lista[data-direita] {
+  right: 0;
+  left: auto;
+  transform-origin: top right;
+}
+
+.opcao {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--cor-texto-forte);
+  font: 600 14px/1.2 var(--fonte-corpo);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.opcao:hover {
+  background: var(--cor-fundo-painel);
+}
+
+.opcao[aria-pressed='true'] {
+  background: var(--cor-fundo-painel);
+  font-weight: 800;
+}
+
+.opcao:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: -2px;
+}
+
+/* ---------- Modo campo de formulário (mesma medida do LockInput) ---------- */
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.rotulo {
+  color: var(--cor-texto-forte);
+  font: 700 13px/1.2 var(--fonte-corpo);
+}
+
+.obrigatorio {
+  color: var(--cor-acao);
+}
+
+.gatilhoCampo {
+  justify-content: space-between;
+  width: 100%;
+  padding: 0 12px 0 14px;
+  font: 400 16px/1 var(--fonte-corpo);
+}
+
+.gatilhoCampo[data-vazio] {
+  color: var(--cor-texto-mudo);
+}
+
+.gatilhoCampo[aria-invalid='true'] {
+  box-shadow:
+    inset 0 0 0 1px rgb(196 18 47 / 0.55),
+    0 1px 2px rgb(61 61 61 / 0.08),
+    0 3px 10px rgb(61 61 61 / 0.08);
+}
+
+.valor {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.seta {
+  color: var(--cor-texto-mudo);
+  transition: rotate var(--dur-media) var(--ease-padrao);
+}
+
+.gatilhoCampo[aria-expanded='true'] .seta {
+  rotate: 180deg;
+}
+
+.campo .lista {
+  width: 100%;
+}
+
+.erro {
+  color: var(--cor-erro);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.35;
+}

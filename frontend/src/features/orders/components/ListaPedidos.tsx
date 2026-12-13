@@ -1,113 +1,144 @@
-import { useId } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/Button'
-import { Select } from '@/components/ui/Select'
-import { haQuanto } from '../formatar'
-import { codigoPedido, estaNaFila, ROTULO_PAGAMENTO, STATUS_PEDIDO } from '../statusPedido'
-import type { PedidoResumo, StatusPedido } from '../tipos'
+import { CarregandoGota } from '@/components/ui/CarregandoGota'
+import type { TomPrazo } from '../../admin/prazo'
+import type { StatusPedido } from '../tipos'
 import { PillStatus } from './PillStatus'
 import styles from './ListaPedidos.module.css'
 
-/** Valor do filtro que mostra só pedidos sem pagamento confirmado. */
-export const FILTRO_SEM_PAGAMENTO = 'SEM_PAGAMENTO'
+/** Uma linha da lista, já pronta para exibir (Pedidos e Fila de produção montam a sua). */
+export interface ItemLista {
+  id: string
+  codigo: string
+  cliente: string
+  status: StatusPedido
+  /** Canto superior direito: há quanto tempo o pedido foi feito ("há 2 h"). */
+  lateral: ReactNode
+  /** Situação do prazo: só "atrasado" e "hoje" mudam a cor do texto lateral. */
+  tom?: TomPrazo
+  /** Linha extra abaixo (a fila de produção mostra produto × quantidade · entrega). */
+  apoio?: string
+  /** Fila de produção: o próximo a produzir ganha o selo "Próximo". */
+  proximo?: boolean
+  /** Pedido recém-chegado: a linha pisca e é trazida para a vista. */
+  novo?: boolean
+  onFimDoDestaque?: () => void
+}
 
 interface ListaPedidosProps {
-  pedidos: PedidoResumo[]
+  itens: ItemLista[]
   ativoId: string | undefined
+  /** Texto de leitor de tela da lista. */
+  rotulo: string
+  /** Como a lista se chama nas mensagens: "os pedidos", "a fila". */
+  nome: string
+  /** Mensagem quando não há nada para mostrar. */
+  vazio: string
+  /** Há busca ou filtro: o estado vazio oferece limpar. */
+  onLimpar?: () => void
   carregando: boolean
+  /** Recarga em segundo plano com a lista já na tela. */
+  atualizando?: boolean
+  primeiraCarga: boolean
   erro: boolean
-  busca: string
-  filtro: string
+  /** Há uma resposta anterior: um erro agora é de atualização. */
+  temDados: boolean
   /** Monta o link de um pedido (mantém busca e filtro na URL). */
   hrefPedido: (id: string) => string
-  onBusca: (valor: string) => void
-  onFiltro: (valor: string) => void
+  /** Celular: conteúdo aberto logo abaixo da linha de `id`; tocar na linha de novo recolhe. */
+  expansao?: { id: string | null; conteudo: ReactNode }
   onRecarregar: () => void
 }
 
 export function ListaPedidos({
-  pedidos,
+  itens,
   ativoId,
+  rotulo,
+  nome,
+  vazio,
+  onLimpar,
   carregando,
+  atualizando = false,
+  primeiraCarga,
   erro,
-  busca,
-  filtro,
+  temDados,
   hrefPedido,
-  onBusca,
-  onFiltro,
+  expansao,
   onRecarregar,
 }: ListaPedidosProps) {
-  const idBusca = useId()
-  const idFiltro = useId()
+  const listaRef = useRef<HTMLUListElement>(null)
+
+  // Pedido novo fora da vista: rola até ele.
+  const novos = itens.filter((i) => i.novo).map((i) => i.id).join()
+  useEffect(() => {
+    if (novos) listaRef.current?.querySelector('[data-novo]')?.scrollIntoView({ block: 'nearest' })
+  }, [novos])
 
   return (
-    <section className={styles.lista} aria-label="Lista de pedidos">
-      <div className={styles.ferramentas}>
-        <label htmlFor={idBusca} className="sr-only">
-          Buscar por número ou cliente
-        </label>
-        <input
-          id={idBusca}
-          className={styles.campo}
-          type="search"
-          placeholder="Número ou cliente"
-          value={busca}
-          onChange={(e) => onBusca(e.target.value)}
-          autoComplete="off"
-        />
-        <Select
-          id={idFiltro}
-          rotulo="Filtrar por status"
-          rotuloOculto
-          classeCampo={styles.filtro}
-          value={filtro}
-          onChange={(e) => onFiltro(e.target.value)}
-        >
-          <option value="">Todos</option>
-          {(Object.keys(STATUS_PEDIDO) as StatusPedido[]).map((s) => (
-            <option key={s} value={s}>
-              {STATUS_PEDIDO[s].rotulo}
-            </option>
-          ))}
-          <option value={FILTRO_SEM_PAGAMENTO}>Sem pagamento</option>
-        </Select>
-      </div>
-
-      {carregando && <p className={styles.aviso}>Carregando pedidos…</p>}
-
+    <section className={styles.lista} aria-label={rotulo}>
       {erro && (
         <div className={styles.aviso} role="alert">
-          <p>Não foi possível carregar os pedidos.</p>
+          <p>
+            {temDados
+              ? `Não foi possível atualizar ${nome}. A lista abaixo pode estar desatualizada.`
+              : `Não foi possível carregar ${nome}.`}
+          </p>
           <Button variante="contorno" tamanho="compacto" onClick={onRecarregar}>
             Tentar de novo
           </Button>
         </div>
       )}
 
-      {!carregando && !erro && pedidos.length === 0 && <p className={styles.aviso}>Nenhum pedido encontrado.</p>}
+      {!carregando && !erro && itens.length === 0 && (
+        <div className={styles.aviso} role="status">
+          <p>{vazio}</p>
+          {onLimpar && (
+            <Button variante="contorno" tamanho="compacto" onClick={onLimpar}>
+              Limpar busca e filtro
+            </Button>
+          )}
+        </div>
+      )}
 
-      <ul className={styles.itens}>
-        {pedidos.map((p) => (
-          <li key={p.id}>
-            <Link
-              to={hrefPedido(p.id)}
-              className={styles.item}
-              aria-current={p.id === ativoId ? 'true' : undefined}
-            >
-              <span className={styles.codigo}>{codigoPedido(p.number)}</span>
-              <span className={styles.quando}>{haQuanto(p.createdAt)}</span>
-              <span className={styles.cliente}>{p.customer.name}</span>
-              <span className={styles.situacao}>
-                {estaNaFila(p) ? (
+      <div className={styles.area}>
+        {carregando && (
+          <CarregandoGota
+            texto={temDados ? `Atualizando ${nome}` : `Carregando ${nome}`}
+            local={primeiraCarga ? undefined : itens.length ? 'sobre' : 'bloco'}
+          />
+        )}
+        {atualizando && <CarregandoGota texto={`Atualizando ${nome}`} local={itens.length ? 'sobre' : 'bloco'} />}
+        <ul ref={listaRef} className={`${styles.itens} rolagem ${expansao ? styles.semLimite : ''}`}>
+          {itens.map((p) => (
+            <li key={p.id}>
+              <Link
+                to={hrefPedido(p.id)}
+                className={styles.item}
+                aria-current={p.id === ativoId ? 'true' : undefined}
+                data-novo={p.novo || undefined}
+                aria-expanded={expansao ? expansao.id === p.id : undefined}
+                preventScrollReset={Boolean(expansao)}
+                onAnimationEnd={p.onFimDoDestaque}
+              >
+                <span className={styles.codigo}>
+                  {p.codigo}
+                  {p.proximo && <span className={styles.proximo}>Próximo</span>}
+                </span>
+                <span className={styles.quando} data-tom={p.tom}>
+                  {p.lateral}
+                </span>
+                <span className={styles.cliente}>{p.cliente}</span>
+                <span className={styles.situacao}>
                   <PillStatus status={p.status} />
-                ) : (
-                  <span className={styles.semPagamento}>{ROTULO_PAGAMENTO[p.paymentStatus]}</span>
-                )}
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+                </span>
+                {p.apoio && <span className={styles.apoio}>{p.apoio}</span>}
+              </Link>
+              {expansao?.id === p.id && <div className={styles.expandido}>{expansao.conteudo}</div>}
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
   )
 }

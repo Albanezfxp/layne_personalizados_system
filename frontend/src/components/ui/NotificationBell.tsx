@@ -24,6 +24,9 @@ export interface NotificationBellProps {
   onNavigate?: (href: string) => void
 }
 
+/** Folga mínima entre o painel e a borda esquerda da tela, em px. */
+const MARGEM_TELA = 16
+
 export function NotificationBell({
   notifications,
   onMarkAsRead,
@@ -85,6 +88,15 @@ export function NotificationBell({
     }
   }, [aberto, definirAberto])
 
+  // O painel abre alinhado à direita do sino; se isso o jogar para fora da tela
+  // (sino à esquerda, no celular), empurra para dentro.
+  const encaixarNaTela = useCallback((painel: HTMLDivElement | null) => {
+    if (!painel || !raiz.current) return
+    const falta = MARGEM_TELA - (raiz.current.getBoundingClientRect().right - painel.offsetWidth)
+    painel.style.right = falta > 0 ? `${-falta}px` : ''
+    painel.style.transformOrigin = falta > 0 ? 'top left' : ''
+  }, [])
+
   const rotulo =
     naoLidas === 0
       ? 'Notificações, nenhuma nova'
@@ -129,6 +141,7 @@ export function NotificationBell({
       <AnimatePresence>
         {aberto && (
         <motion.div
+          ref={encaixarNaTela}
           id={idPainel}
           className={styles.painel}
           role="dialog"

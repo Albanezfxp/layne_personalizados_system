@@ -1,14 +1,11 @@
 /*
  * Página do produto: proposta V1 "Clássica", fiel ao artboard do Paper (1440 x 900).
- * Desktop: cabeçalho (28/64), colunas 280 | prévia | 360 com 40 de espaço, barra de compra (18/64).
- * Mobile-first: no celular a prévia vem primeiro, as colunas viram pilha e a barra mostra só a compra.
+ * Desktop: cabeçalho (28/64), colunas 280 | prévia | 360 com 40 de espaço; a compra fecha o painel.
+ * Mobile-first: no celular a prévia vem primeiro e as colunas viram pilha.
  */
 
 .pagina {
-  --altura-barra: 81px;
   --margem: var(--gutter);
-  /* O aviso flutuante sobe para não cobrir a barra de compra */
-  --deslocamento-aviso: var(--altura-barra);
   display: flex;
   flex-direction: column;
   min-height: 100svh;
@@ -44,14 +41,12 @@
   font-size: 13px;
   font-weight: 600;
   line-height: 16px;
-  letter-spacing: 0.08em;
   text-decoration: none;
-  text-transform: uppercase;
 }
 
 @media (hover: hover) {
   .voltar:hover {
-    color: var(--cor-marca);
+    color: var(--cor-acao);
   }
 }
 
@@ -74,9 +69,9 @@
   block-size: 20px;
   padding: 0 5px;
   border-radius: 999px;
-  background-color: var(--cor-marca);
+  background-color: var(--cor-acao);
   color: var(--papel);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 14px;
 }
@@ -86,7 +81,8 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  padding: 0 var(--margem) calc(var(--altura-barra) + var(--esp-8));
+  /* A folga do fim deixa o Adicionar rolar para cima do aviso flutuante (mais alto em telas estreitas) */
+  padding: 0 var(--margem) calc(var(--esp-16) * 2 + var(--esp-4) + env(safe-area-inset-bottom));
 }
 
 .corpo {
@@ -181,13 +177,40 @@
   font-size: 12px;
   font-weight: 700;
   line-height: 16px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .aba[aria-pressed='true'] {
   background-color: var(--papel);
   color: var(--grafite-profundo);
+}
+
+/* Celular e tablet: a prévia fica presa no topo enquanto a pessoa edita. */
+@media (max-width: 1199px) {
+  .palcoFixo {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    gap: var(--esp-2);
+    padding-block: var(--esp-2);
+    background-color: var(--papel);
+  }
+}
+
+@media (max-width: 899px) {
+  .palcoFixo {
+    margin-inline: calc(var(--margem) * -1);
+    padding-inline: var(--margem);
+    border-bottom: 1px solid var(--cor-borda);
+  }
+
+  /* A altura da prévia não passa de um terço da tela (o resto é do formulário e do teclado). */
+  .palcoFixo .previa > * {
+    max-width: calc(30svh * var(--proporcao, 1));
+  }
+
+  .palcoFixo .dicaGiro {
+    display: none;
+  }
 }
 
 /* Coluna de opções */
@@ -211,8 +234,6 @@
   font-size: 12px;
   font-weight: 700;
   line-height: 16px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
 }
 
 /* Na legenda do fieldset, o espaço vem do gap do .opcao */
@@ -250,8 +271,6 @@ legend.rotulo {
   font-size: 12px;
   font-weight: 700;
   line-height: 16px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
 }
 
 .precoValor {
@@ -317,163 +336,6 @@ legend.rotulo {
   font-size: 14px;
 }
 
-/* Barra de compra */
-.barra {
-  position: fixed;
-  inset: auto 0 0;
-  z-index: 15;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--esp-4);
-  padding: 18px var(--margem) calc(18px + env(safe-area-inset-bottom));
-  border-top: 1px solid var(--cor-borda);
-  background-color: var(--papel);
-}
-
-.barraEsquerda,
-.navegacao {
-  display: none;
-}
-
-.navegacao {
-  align-items: center;
-  gap: 28px;
-}
-
-.seta {
-  display: grid;
-  place-items: center;
-  padding: 4px;
-  border: 0;
-  border-radius: var(--raio-sm);
-  background: none;
-  color: var(--grafite);
-}
-
-.indicador {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.lado {
-  /* 6,4:1 sobre branco; o antigo #9a9a9a dava 2,81:1 em texto de 12px */
-  color: var(--cor-texto-apoio);
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 16px;
-  transition: color var(--dur-media) var(--ease-padrao);
-}
-
-.ladoAtivo {
-  color: var(--cor-texto);
-}
-
-.trilho {
-  display: flex;
-  inline-size: 60px;
-  block-size: 2px;
-  background-color: var(--cor-borda);
-}
-
-.trilhoCheio {
-  display: block;
-  inline-size: 30px;
-  block-size: 2px;
-  background-color: var(--grafite-profundo);
-}
-
-.compra {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 14px;
-}
-
-.quantidade {
-  display: flex;
-  align-items: center;
-  flex: none;
-  gap: 4px;
-  height: 44px;
-  padding: 0 1px;
-  border: 1.5px solid var(--cor-borda);
-  border-radius: 999px;
-}
-
-.quantidade button {
-  display: grid;
-  place-items: center;
-  inline-size: 40px;
-  block-size: 40px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: none;
-  color: var(--cor-texto-forte);
-}
-
-.quantidade button:disabled {
-  color: var(--cor-borda-campo);
-  cursor: not-allowed;
-}
-
-.quantidade input {
-  inline-size: 4ch;
-  min-inline-size: 1ch;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  font-family: inherit;
-  color: var(--grafite-profundo);
-  font-size: 15px;
-  font-weight: 700;
-  line-height: 18px;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-
-.adicionar {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: 1;
-  max-width: 320px;
-  height: 44px;
-  padding: 0 22px;
-  border: 0;
-  border-radius: 999px;
-  background-color: var(--cor-marca);
-  color: var(--papel);
-  font-size: 13px;
-  font-weight: 800;
-  line-height: 16px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  transition:
-    background-color var(--dur-rapida) var(--ease-padrao),
-    transform var(--dur-rapida) var(--ease-padrao);
-}
-
-.adicionar:active {
-  transform: scale(0.98);
-}
-
-@media (hover: hover) {
-  .adicionar:hover {
-    background-color: var(--cor-acao);
-  }
-}
-
-.adicionar:disabled {
-  background-color: var(--cor-borda);
-  color: var(--cor-texto-apoio);
-  cursor: progress;
-}
-
 /* Tablet: prévia ao lado das opções */
 @media (min-width: 900px) {
   .pagina {
@@ -484,13 +346,15 @@ legend.rotulo {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 360px;
     grid-template-areas:
-      'palco opcoes'
-      'info opcoes';
+      'info opcoes'
+      'palco opcoes';
+    grid-template-rows: auto 1fr;
     gap: var(--esp-8) 40px;
   }
 
   .palco {
     grid-area: palco;
+    align-self: start;
   }
 
   .info {
@@ -501,16 +365,8 @@ legend.rotulo {
     grid-area: opcoes;
   }
 
-  .barraEsquerda {
-    display: flex;
-  }
-
-  .compra {
-    flex: none;
-  }
-
-  .adicionar {
-    flex: none;
+  .principal {
+    padding-bottom: calc(var(--esp-16) + var(--esp-8));
   }
 }
 
@@ -518,6 +374,8 @@ legend.rotulo {
 @media (min-width: 1200px) {
   .pagina {
     --margem: 64px;
+    /* Tela menos cabeçalho, "Voltar" e o respiro do fim */
+    --altura-colunas: calc(100svh - 240px);
   }
 
   .cabecalho {
@@ -532,22 +390,26 @@ legend.rotulo {
     display: flex;
     flex-direction: row;
     gap: 40px;
-    min-height: calc(100svh - 134px - var(--altura-barra));
+    min-height: var(--altura-colunas);
+  }
+
+  /* Informações e prévia centralizadas na altura da tela, como no layout, mesmo com o painel aberto */
+  .info,
+  .palco {
+    order: 0;
+    position: sticky;
+    top: 0;
+    align-self: flex-start;
+    min-height: var(--altura-colunas);
   }
 
   .info {
-    order: 0;
     flex: none;
     width: 280px;
   }
 
   .palco {
-    order: 0;
     flex: 1;
-    position: sticky;
-    top: 0;
-    align-self: flex-start;
-    min-height: calc(100svh - 134px - var(--altura-barra) - 40px);
   }
 
   .opcoes {
@@ -555,24 +417,43 @@ legend.rotulo {
     flex: none;
     width: 360px;
   }
-
-  .barraEsquerda,
-  .compra {
-    flex: none;
-    width: 360px;
-  }
-
-  .navegacao {
-    display: flex;
-  }
 }
 
-@media (min-width: 1200px) {
-  /* Informações centralizadas na altura da tela, como no layout, mesmo com o painel aberto */
-  .info {
-    position: sticky;
-    top: 0;
-    align-self: flex-start;
-    min-height: calc(100svh - 134px - var(--altura-barra) - 40px);
-  }
+/* Alvos de toque de 44px */
+.marca {
+  align-items: center;
+  min-height: 44px;
+}
+
+.aba {
+  min-height: 44px;
+  min-width: 72px;
+}
+
+.cores {
+  gap: 4px;
+}
+
+.cor {
+  place-items: center;
+  justify-content: center;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* Cor sem estoque: continua escolhível (dá para ver a prévia), mas riscada e mais clara */
+.cor[data-esgotada] .corPonto {
+  position: relative;
+  opacity: 0.45;
+}
+
+.cor[data-esgotada] .corPonto::after {
+  content: '';
+  position: absolute;
+  inset: calc(50% - 1px) -3px auto;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--cor-texto-forte);
+  rotate: -45deg;
 }

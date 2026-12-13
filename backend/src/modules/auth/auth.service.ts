@@ -56,4 +56,10 @@ export class AuthService {
       throw new UnauthorizedException('Sessão inválida ou expirada');
     }
   }
+
+  /** Quando o login vence. Só para token já conferido por `verificar`. */
+  expiraEm(token: string): Date {
+    const payload = this.jwt.decode<{ exp?: number } | null>(token);
+    return new Date((payload?.exp ?? 0) * 1000);
+  }
 }

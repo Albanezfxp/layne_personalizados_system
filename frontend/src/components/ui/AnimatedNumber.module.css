@@ -1,0 +1,22 @@
+.numero {
+  display: inline-flex;
+  align-items: flex-start;
+  white-space: pre;
+  font-variant-numeric: tabular-nums;
+}
+
+.coluna,
+.casa {
+  display: block;
+  height: 1.15em;
+  line-height: 1.15em;
+}
+
+.coluna {
+  overflow: hidden;
+  text-align: center;
+}
+
+.fita {
+  display: block;
+}

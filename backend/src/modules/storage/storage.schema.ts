@@ -49,8 +49,8 @@ export const gerarUrlDownloadSchema = z.object({
 });
 
 export const gerarUrlRascunhoSchema = z.object({
-  contentType: z.enum(['image/png', 'image/jpeg'], {
-    error: 'Tipo de arquivo não suportado. Use PNG ou JPEG.',
+  contentType: z.enum(['image/png', 'image/jpeg', 'image/webp'], {
+    error: 'Tipo de arquivo não suportado. Use PNG, JPEG ou WEBP.',
   }),
   tamanho: z
     .number({ error: 'O tamanho deve ser um número.' })

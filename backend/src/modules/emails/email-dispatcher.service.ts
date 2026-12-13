@@ -2,6 +2,7 @@ import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { MailError, Mailer } from '@nestjs/mail';
 import { PrismaService } from '../../database/prisma.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
+import { SettingsService } from '../settings/settings.service.js';
 import { EmailsConfig } from './emails.config.js';
 import { PedidoConfirmadoMail } from './mails/pedido-confirmado.mail.js';
 import {
@@ -22,6 +23,7 @@ export class EmailDispatcherService {
     private readonly notifications: NotificationsService,
     private readonly mailer: Mailer,
     private readonly config: EmailsConfig,
+    private readonly settings: SettingsService,
   ) {}
 
   /**
@@ -73,12 +75,19 @@ export class EmailDispatcherService {
     if (!n) return;
 
     const { order } = n;
+    const loja = await this.settings.obter();
+    // O WhatsApp salvo no painel vale; sem ele, segue o do .env.
+    const whatsappUrl = loja.whatsapp
+      ? `https://wa.me/${loja.whatsapp}`
+      : this.config.linkWhatsapp();
+    const replyTo = loja.replyToEmail ? { replyTo: loja.replyToEmail } : {};
     const base = {
       numero: order.number,
       nomeCliente: order.customer.name,
       tipoEntrega: order.deliveryType,
       linkAcompanhamento: this.config.linkAcompanhamento(order.trackingToken),
-      whatsappUrl: this.config.linkWhatsapp(),
+      whatsappUrl,
+      nomeLoja: loja.storeName,
     };
 
     try {
@@ -93,13 +102,22 @@ export class EmailDispatcherService {
             pagamentoConfirmado: order.paymentStatus === 'PAGO',
           },
           idempotencyKey: n.dedupeKey,
+          ...replyTo,
           retry: false, // o retry é do cron
         });
       } else if (n.type === 'STATUS_ALTERADO' && n.toStatus) {
         resultado = await this.mailer.send(StatusAlteradoMail, {
           to: { name: order.customer.name, address: n.recipient },
-          data: { ...base, status: n.toStatus as StatusEmail },
+          data: {
+            ...base,
+            status: n.toStatus as StatusEmail,
+            retirada: {
+              endereco: loja.pickupAddress,
+              horario: loja.pickupHours,
+            },
+          },
           idempotencyKey: n.dedupeKey,
+          ...replyTo,
           retry: false,
         });
       } else {

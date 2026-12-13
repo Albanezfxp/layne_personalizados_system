@@ -37,6 +37,7 @@ export class ArtFilesController {
     return this.artFilesService.findAll(query);
   }
 
+  @UseGuards(AuthGuard)
   @Post('from-rascunho')
   createFromRascunho(
     @Body({ schema: createFromRascunhoSchema }) dto: CreateFromRascunhoDto,

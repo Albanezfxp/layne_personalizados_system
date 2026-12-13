@@ -1,5 +1,4 @@
-import { useState, type CSSProperties } from 'react'
-import { Icone } from '../../../components/ui/Icone'
+import type { CSSProperties } from 'react'
 import { useMediaQuery } from '../../../hooks/useMediaQuery'
 import { cx } from '../../../utils/texto'
 import type { FotoVitrine } from '../fotosVitrine'
@@ -15,34 +14,21 @@ interface CarrosselVitrineProps {
 
 /**
  * Vitrine em movimento contínuo (loop sem emendas): duas colunas verticais em sentidos
- * opostos no desktop e uma faixa horizontal no celular. Pausa no hover e no botão
- * (movimento contínuo precisa de controle, WCAG 2.2.2); fica parada para quem prefere menos movimento.
+ * opostos no desktop e uma faixa horizontal no celular. Pausa no hover; fica parada para quem prefere menos movimento.
  */
 export function CarrosselVitrine({ fotos, className }: CarrosselVitrineProps) {
   const desktop = useMediaQuery('(min-width: 1024px)')
   const menosMovimento = useMediaQuery('(prefers-reduced-motion: reduce)')
-  const [pausadoPelaPessoa, setPausadoPelaPessoa] = useState(false)
 
   const faixas = desktop ? [fotos.filter((_, i) => i % 2 === 0), fotos.filter((_, i) => i % 2 === 1)] : [fotos]
 
   return (
     <div
       className={cx(styles.carrossel, desktop ? styles.vertical : styles.horizontal, className)}
-      data-pausado={menosMovimento || pausadoPelaPessoa}
+      data-pausado={menosMovimento}
       role="group"
       aria-label="Exemplos de produtos personalizados"
     >
-      {!menosMovimento && (
-        <button
-          type="button"
-          className={styles.pausa}
-          aria-pressed={pausadoPelaPessoa}
-          onClick={() => setPausadoPelaPessoa((p) => !p)}
-        >
-          <Icone nome={pausadoPelaPessoa ? 'tocar' : 'pausar'} tamanho={18} />
-          <span className="sr-only">Pausar a vitrine</span>
-        </button>
-      )}
       {faixas.map((faixa, indice) => (
         <div key={indice} className={styles.faixa}>
           <ul

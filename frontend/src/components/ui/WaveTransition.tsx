@@ -1,5 +1,5 @@
 import { animate, motion, useMotionValue, useTransform } from 'framer-motion'
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import styles from './WaveTransition.module.css'
 
@@ -73,20 +73,30 @@ export function WaveTransition({
   })
 
   // Mede o contêiner e o centro de `source` (relativo ao contêiner) antes de cada onda.
+  // Sem `source`, a onda abre no meio da parte visível (o contêiner pode ser bem mais alto que a tela).
   function medir(): Geometria {
     const caixa = raiz.current?.getBoundingClientRect()
     const largura = Math.max(caixa?.width ?? 1, 1)
     const altura = Math.max(caixa?.height ?? 1, 1)
     const alvo = source?.current?.getBoundingClientRect()
     const x = alvo && caixa ? alvo.left - caixa.left + alvo.width / 2 : largura / 2
-    const y = alvo && caixa ? alvo.top - caixa.top + alvo.height / 2 : type === 'vertical' ? 0 : altura / 2
+    const y = alvo && caixa ? alvo.top - caixa.top + alvo.height / 2 : type === 'vertical' ? 0 : Math.min(altura, window.innerHeight) / 2
     const dx = Math.max(x, largura - x)
     const dy = Math.max(y, altura - y)
     const alcance = type === 'center' ? Math.hypot(dx, dy) : type === 'vertical' ? dy : dx
     return { largura, altura, x, y, alcance }
   }
 
-  useEffect(() => {
+  // Liga a onda no mesmo render em que `revealed` muda: num efeito, haveria um quadro com a vista
+  // antiga desmontada, e ela voltaria remontada (repetindo as próprias animações de entrada).
+  const [anterior, setAnterior] = useState(revealed)
+  if (anterior !== revealed) {
+    setAnterior(revealed)
+    if (!menosMovimento) setAnimando(true)
+  }
+
+  // Layout effect: a geometria é medida antes do primeiro quadro da onda.
+  useLayoutEffect(() => {
     if (ultimo.current === revealed) return
     ultimo.current = revealed
     if (menosMovimento) {
@@ -95,7 +105,6 @@ export function WaveTransition({
       return
     }
     setGeo(medir())
-    setAnimando(true)
     const controle = animate(progresso, revealed ? 1 : 0, {
       duration: revealed ? duration : duration * 0.75,
       ease: [0.65, 0, 0.35, 1],
@@ -124,6 +133,8 @@ export function WaveTransition({
   const pct = (px: number, r: number) => `${Math.max((px / r) * 100, 0).toFixed(2)}%`
 
   const mascara = useTransform(raio, (r) => `${forma(r)} #000 0%, #000 ${pct(r - faixa * 0.5, r)}, transparent 100%)`)
+  // A vista de baixo recebe o recorte inverso: as duas não têm fundo e apareceriam misturadas.
+  const mascaraInversa = useTransform(raio, (r) => `${forma(r)} transparent 0%, transparent ${pct(r - faixa * 0.5, r)}, #000 100%)`)
   const refracao = useTransform(
     raio,
     (r) => `${forma(r)} transparent ${pct(r - faixa, r)}, #000 ${pct(r - faixa * 0.35, r)}, transparent 100%)`,
@@ -152,9 +163,14 @@ export function WaveTransition({
     >
       <div className={styles.pilha}>
         {mostraBase && (
-          <div className={styles.vista} inert={revealed || undefined} aria-hidden={revealed || undefined}>
+          <motion.div
+            className={styles.vista}
+            inert={revealed || undefined}
+            aria-hidden={revealed || undefined}
+            style={animando ? { maskImage: mascaraInversa, WebkitMaskImage: mascaraInversa } : undefined}
+          >
             {children}
-          </div>
+          </motion.div>
         )}
         {mostraRevelada && (
           <motion.div

@@ -37,6 +37,7 @@ export class CustomersController {
   }
 
   // Declarada antes de ':id' para não ser capturada pela rota dinâmica
+  @UseGuards(AuthGuard)
   @Post('upsert')
   @HttpCode(200)
   upsert(@Body({ schema: createCustomerSchema }) body: CreateCustomerInput) {

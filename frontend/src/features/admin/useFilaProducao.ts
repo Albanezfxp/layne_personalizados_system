@@ -1,35 +1,38 @@
-import { useCallback, useEffect, useState } from 'react'
-import { api } from '../../lib/api'
+import { CHAVES } from './cacheDados'
+import { buscarNoPainel } from './loteDashboard'
 import type { PedidoFila } from './tipos'
+import { useDadosEmCache } from './useDadosEmCache'
 
 export interface EstadoFila {
   pedidos: PedidoFila[]
+  /** Buscando sem ter o que mostrar. */
   carregando: boolean
+  /** Buscando de novo, com a fila anterior na tela. */
+  atualizando: boolean
   erro: boolean
+  /** Há uma resposta (mesmo que vazia) para mostrar. */
+  temDados: boolean
+  /** Carregamento de quando a tela abre sem nada guardado; as buscas seguintes são dentro do componente. */
+  primeiraCarga: boolean
   recarregar: () => void
 }
 
-/** Fila de produção completa: `GET /dashboard/fila-producao` (pagos em aberto, mais antigo primeiro). */
+const SEM_PEDIDOS: PedidoFila[] = []
+
+/** Fila de produção completa (pagos em aberto, mais antigo primeiro), pelo lote do painel. */
 export function useFilaProducao(): EstadoFila {
-  const [estado, setEstado] = useState<{ pedidos: PedidoFila[]; carregando: boolean; erro: boolean }>({
-    pedidos: [],
-    carregando: true,
-    erro: false,
-  })
-  const [tentativa, setTentativa] = useState(0)
+  const { dados, buscando, erro, primeiraTentativa, recarregar } = useDadosEmCache(CHAVES.fila, () =>
+    buscarNoPainel('fila-producao'),
+  )
+  const temDados = dados !== undefined
 
-  useEffect(() => {
-    let ativo = true
-    api<PedidoFila[]>('/dashboard/fila-producao')
-      .then((pedidos) => ativo && setEstado({ pedidos, carregando: false, erro: false }))
-      .catch(() => ativo && setEstado((e) => ({ ...e, carregando: false, erro: true })))
-    return () => {
-      ativo = false
-    }
-  }, [tentativa])
-
-  // Recarrega sem limpar a lista: a tela não pisca depois de mudar um status.
-  const recarregar = useCallback(() => setTentativa((n) => n + 1), [])
-
-  return { ...estado, recarregar }
+  return {
+    pedidos: dados ?? SEM_PEDIDOS,
+    carregando: buscando && !temDados,
+    atualizando: buscando && temDados,
+    erro,
+    temDados,
+    primeiraCarga: buscando && !temDados && primeiraTentativa,
+    recarregar,
+  }
 }

@@ -54,6 +54,29 @@
   table-layout: fixed;
 }
 
+.rolagem {
+  overflow-y: auto;
+}
+
+.rolagem[tabindex] {
+  padding-right: 6px;
+}
+
+.rolagem:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+/* O cabeçalho fica visível enquanto as linhas rolam (sombra no lugar da borda, que não acompanha). */
+.tabela thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  border-bottom: 0;
+  background: var(--papel);
+  box-shadow: inset 0 -1px var(--cor-linha);
+}
+
 .colEtapas {
   width: 184px;
 }
@@ -62,8 +85,8 @@
   width: 166px;
 }
 
-.colPrazo {
-  width: 84px;
+.colFeito {
+  width: 96px;
 }
 
 .tabela th {
@@ -73,9 +96,7 @@
   font-size: 12px;
   font-weight: 700;
   line-height: 1.3;
-  letter-spacing: 0.06em;
   text-align: left;
-  text-transform: uppercase;
 }
 
 .tabela td {
@@ -84,9 +105,10 @@
   vertical-align: middle;
 }
 
-.tabela .prazo {
+.tabela .feito {
   padding-right: 0;
   text-align: right;
+  white-space: nowrap;
 }
 
 .pedido {
@@ -148,13 +170,13 @@
   line-height: 1.15;
 }
 
-.prazo {
+.feito {
   color: var(--cor-texto);
   font-size: 14px;
   font-weight: 600;
 }
 
-.prazoRotulo {
+.feitoRotulo {
   display: none;
 }
 
@@ -162,11 +184,6 @@
   --cor: var(--cor-status-recebido);
   --cor-fundo-pilula: var(--cor-status-recebido-fundo);
   --cor-texto-pilula: var(--cor-status-recebido-texto);
-}
-.tabela tr[data-status='aguardando'] {
-  --cor: var(--cor-status-aguardando);
-  --cor-fundo-pilula: var(--cor-status-aguardando-fundo);
-  --cor-texto-pilula: var(--cor-status-aguardando-texto);
 }
 .tabela tr[data-status='producao'] {
   --cor: var(--cor-status-producao);
@@ -197,8 +214,8 @@
     display: grid;
     grid-template-areas:
       'pedido pedido'
-      'etapas prazo'
-      'status prazo';
+      'etapas feito'
+      'status feito';
     grid-template-columns: 1fr auto;
     row-gap: 10px;
     column-gap: 12px;
@@ -223,12 +240,12 @@
     grid-area: status;
   }
 
-  .tabela .prazo {
-    grid-area: prazo;
+  .tabela .feito {
+    grid-area: feito;
     align-self: center;
   }
 
-  .prazoRotulo {
+  .feitoRotulo {
     display: inline;
     color: var(--cor-texto-mudo);
     font-weight: 400;
@@ -247,4 +264,35 @@
   .card {
     padding: 20px 16px;
   }
+}
+
+.verTudo {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.pedidoConteudo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.pedidoTextos {
+  display: grid;
+  min-width: 0;
+}
+
+.tabela tbody tr[data-status] {
+  cursor: pointer;
+}
+
+.tabela tbody tr[data-status]:hover {
+  background: var(--cinza-card);
+}
+
+.linhaPrincipal a {
+  color: inherit;
+  text-underline-offset: 3px;
 }

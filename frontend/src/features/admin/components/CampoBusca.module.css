@@ -1,0 +1,52 @@
+.busca {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.rotulo {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.icone {
+  position: absolute;
+  left: 14px;
+  fill: none;
+  stroke: var(--cor-texto-mudo);
+  stroke-width: 1.8;
+  pointer-events: none;
+}
+
+.campo {
+  width: 280px;
+  height: 44px;
+  padding: 0 14px 0 42px;
+  border: 0;
+  border-radius: var(--raio-md);
+  background: var(--papel);
+  box-shadow: var(--sombra-controle);
+  color: var(--cor-texto-forte);
+  font: 400 14px var(--fonte-corpo);
+  transition: box-shadow var(--dur-media) var(--ease-padrao);
+}
+
+/* Filtra enquanto se digita: sem borda nem anel; em foco, a sombra cresce. */
+.campo:focus-visible {
+  outline: none;
+  box-shadow: var(--sombra-card-hover);
+}
+
+@media (max-width: 700px) {
+  .busca {
+    flex: 1 1 100%;
+  }
+
+  .campo {
+    width: 100%;
+  }
+}

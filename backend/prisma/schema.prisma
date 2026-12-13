@@ -89,6 +89,21 @@ enum ProductHighlight {
   NOVO
 }
 
+// Técnica de impressão usada pela Layne.
+enum PrintTechnique {
+  SUBLIMACAO
+  DTF
+  LASER
+}
+
+// Como a arte ocupa o produto.
+enum PrintAreaMode {
+  VOLTA // dá a volta (caneca): printWidthMm é a faixa inteira
+  FRENTE // um lado só
+  FRENTE_VERSO // frente e/ou verso, cada lado com printWidthMm x printHeightMm
+  PECA_INTEIRA // a peça toda (azulejo)
+}
+
 enum ImportStatus {
   PROCESSANDO
   CONCLUIDO
@@ -121,6 +136,8 @@ model Product {
   basePrice      Decimal @db.Decimal(10, 2)
   active         Boolean @default(true)
   isCustomizable Boolean @default(true)
+  // Sob demanda: a Layne produz sob encomenda, sem limite de quantidade (o estoque das variantes é ignorado).
+  onDemand       Boolean @default(false)
 
   // Silhueta SVG do produto no front (TipoArte: "caneca", "taca", "capinha"...).
   // Funciona como molde do editor e da prévia; os desenhos ficam no front.
@@ -228,6 +245,11 @@ model DesignTemplate {
   printHeightMm Int
   minDpi        Int     @default(150)
   idealDpi      Int     @default(300)
+  // Como o arquivo vai para a impressora
+  technique PrintTechnique @default(SUBLIMACAO)
+  mirror    Boolean        @default(true)
+  areaMode  PrintAreaMode  @default(FRENTE)
+  bleedMm   Int            @default(0)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -427,6 +449,7 @@ model Payment {
   updatedAt DateTime @updatedAt
 
   @@index([orderId])
+  @@index([status, paidAt])
 }
 
 model Notification {
@@ -464,18 +487,59 @@ model AdminUser {
   createdAt    DateTime @default(now())
 }
 
-// Frete da Layne por bairro e/ou faixa de CEP. Retirada = sem zona (frete 0).
+// Grupo de frete: vários bairros que a Layne atende com o mesmo valor e prazo.
+// Retirada = sem grupo (frete 0).
 model ShippingZone {
-  id            String  @id @default(uuid())
-  name          String // ex.: "Centro"
-  neighborhood  String? // casa por bairro...
-  cepStart      String? // ...ou por faixa de CEP (8 dígitos, sem hífen)
-  cepEnd        String?
-  fee           Decimal @db.Decimal(10, 2)
+  id            String                 @id @default(uuid())
+  name          String // ex.: "Camboinha ao Poço"
+  fee           Decimal                @db.Decimal(10, 2)
   estimatedDays Int?
-  active        Boolean @default(true)
+  // Valor provisório: a Layne ainda não confirmou.
+  aConfirmar    Boolean                @default(false)
+  active        Boolean                @default(true)
+  neighborhoods ShippingNeighborhood[]
   orders        Order[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+// Bairro atendido. Pertence a um único grupo, que define o frete e o prazo.
+model ShippingNeighborhood {
+  id      String       @id @default(uuid())
+  zoneId  String
+  zone    ShippingZone @relation(fields: [zoneId], references: [id], onDelete: Restrict)
+  city    String // "Cabedelo" ou "João Pessoa"
+  name    String
+  // Nome sem acento, caixa e espaços extras: chave para casar o bairro do checkout.
+  nameKey String
+  active  Boolean      @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([city, nameKey])
+  @@index([zoneId])
+}
+
+// Configurações da loja editáveis no painel. Linha única (id = 1): ausente = valores padrão do código.
+// Segredos (JWT, R2, e-mail, gateway) continuam no .env, nunca aqui.
+model StoreSettings {
+  id                Int      @id @default(1)
+  storeName         String   @default("Layne Personalizados")
+  // Só dígitos com DDI (ex.: 5583999999999). Vazio = sem botão de WhatsApp.
+  whatsapp          String?
+  replyToEmail      String?
+  pickupAddress     String?
+  pickupHours       String?
+  footerPhrase      String   @default("Pedidos só pelo site · Envio ou retirada")
+  lowStockThreshold Int      @default(5)
+  allowPickup       Boolean  @default(true)
+  allowDelivery     Boolean  @default(true)
+  ordersPaused      Boolean  @default(false)
+  pausedMessage     String?
+  maxArtSizeMb      Int      @default(60)
+  // Extensões aceitas nas artes: png, jpg, webp, svg, pdf.
+  acceptedArtTypes  String[] @default(["png", "jpg", "webp", "svg", "pdf"])
+  updatedAt         DateTime @updatedAt
 }

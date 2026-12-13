@@ -3,6 +3,7 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../database/prisma.service.js';
@@ -12,6 +13,10 @@ import {
 } from '../../common/pagination/pagination.js';
 import { EmailDispatcherService } from '../emails/email-dispatcher.service.js';
 import { STATUS_COM_EMAIL } from '../emails/mails/status-alterado.mail.js';
+import { PainelEventosService } from '../painel-eventos/painel-eventos.service.js';
+import { SettingsService } from '../settings/settings.service.js';
+import { ShippingZonesService } from '../shipping-zones/shipping-zones.service.js';
+import { StorageService } from '../storage/storage.service.js';
 import {
   camposEnderecoObrigatorios,
   type CreateOrderDto,
@@ -28,7 +33,30 @@ export class OrdersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly emails: EmailDispatcherService,
+    private readonly storage: StorageService,
+    private readonly painel: PainelEventosService,
+    private readonly settings: SettingsService,
+    private readonly shipping: ShippingZonesService,
   ) {}
+
+  /** O site esconde o que está desligado, mas a regra vale aqui: o navegador não é confiável. */
+  private async conferirLojaAberta(
+    entrega: CreateOrderDto['deliveryType'],
+  ): Promise<void> {
+    const loja = await this.settings.obter();
+    if (loja.ordersPaused) {
+      throw new ServiceUnavailableException(
+        loja.pausedMessage ??
+          'A loja não está recebendo novos pedidos agora. Volte em breve.',
+      );
+    }
+    if (entrega === 'RETIRADA' && !loja.allowPickup) {
+      throw new BadRequestException('A retirada na loja está indisponível.');
+    }
+    if (entrega === 'ENTREGA' && !loja.allowDelivery) {
+      throw new BadRequestException('A entrega está indisponível.');
+    }
+  }
 
   async findAll(query: ListOrdersQuery) {
     const { status, paymentStatus, customerId, deliveryType } = query;
@@ -42,7 +70,9 @@ export class OrdersService {
     const [data, total] = await this.prisma.$transaction([
       this.prisma.order.findMany({
         where,
-        orderBy: { createdAt: 'desc' },
+        // O enum do banco já está na ordem da produção; ordenar aqui vale para o conjunto inteiro,
+        // antes do corte da página. Em cada status, o pedido mais recente no topo.
+        orderBy: [{ status: 'asc' }, { createdAt: 'desc' }],
         ...toSkipTake(query),
         include: { customer: { select: { id: true, name: true } } },
       }),
@@ -82,6 +112,16 @@ export class OrdersService {
             quantity: true,
             unitPrice: true,
             totalPrice: true,
+            // Só a miniatura da arte; a chave do arquivo não sai da API.
+            customization: {
+              select: {
+                files: {
+                  where: { type: 'PREVIEW' },
+                  select: { storagePath: true },
+                  take: 1,
+                },
+              },
+            },
           },
         },
         statusHistory: {
@@ -91,19 +131,39 @@ export class OrdersService {
       },
     });
     if (!order) throw new NotFoundException('Pedido não encontrado.');
-    return order;
+    const items = await Promise.all(
+      (order.items ?? []).map(async ({ customization, ...item }) => ({
+        ...item,
+        previewUrl: await this.urlPreview(customization?.files[0]?.storagePath),
+      })),
+    );
+    return { ...order, items };
+  }
+
+  /** URL temporária da miniatura. Sem arte (ou com o storage falhando), o pedido abre assim mesmo. */
+  private async urlPreview(chave: string | undefined): Promise<string | null> {
+    if (!chave) return null;
+    try {
+      return (await this.storage.gerarUrlPreview(chave)).url;
+    } catch {
+      return null;
+    }
   }
 
   async create(dto: CreateOrderDto) {
-    const total =
-      dto.total ?? this.calcularTotal(dto.subtotal, dto.shippingFee ?? '0');
+    await this.conferirLojaAberta(dto.deliveryType);
+    // O frete sai do banco (grupo do bairro), não do valor enviado pelo navegador.
+    const { shippingFee, shippingZoneId } = await this.resolverFrete(dto);
+    const total = this.calcularTotal(dto.subtotal, shippingFee);
     try {
       return await this.prisma.order.create({
         data: {
           ...dto,
+          shippingFee,
+          shippingZoneId,
           total,
           // Cria o primeiro registro do histórico junto com o pedido.
-          statusHistory: { create: { toStatus: dto.status ?? 'RECEBIDO' } },
+          statusHistory: { create: { toStatus: 'RECEBIDO' } },
         },
       });
     } catch (e) {
@@ -175,6 +235,7 @@ export class OrdersService {
 
   async updateStatus(id: string, dto: UpdateOrderStatusDto) {
     let notificationId: string | undefined;
+    let mudou = false;
     try {
       const order = await this.prisma.$transaction(async (tx) => {
         const atual = await tx.order.findUnique({
@@ -192,6 +253,7 @@ export class OrdersService {
           );
         }
 
+        mudou = dto.status !== atual.status;
         const order = await tx.order.update({
           where: { id },
           data: { status: dto.status },
@@ -205,7 +267,7 @@ export class OrdersService {
           },
         });
         // A notificação nasce na mesma transação da mudança: se o envio falhar, o cron reenvia.
-        if (dto.status !== atual.status && STATUS_COM_EMAIL.includes(dto.status)) {
+        if (mudou && STATUS_COM_EMAIL.includes(dto.status)) {
           const notificacao = await tx.notification.create({
             data: {
               orderId: id,
@@ -221,6 +283,8 @@ export class OrdersService {
       });
       // Depois do commit; não bloqueia a resposta nem a derruba se o envio falhar.
       if (notificationId) void this.emails.dispatch(notificationId);
+      // Os outros aparelhos com o painel aberto atualizam a fila.
+      if (mudou) this.painel.emitir('fila', dto.origem);
       return order;
     } catch (e) {
       this.tratarErroPrisma(e);
@@ -235,7 +299,27 @@ export class OrdersService {
     }
   }
 
-  private calcularTotal(subtotal: string, shippingFee: string): string {
+  /**
+   * Frete e grupo de frete do pedido, calculados no servidor. Entrega: vem do grupo do bairro
+   * (400 se o bairro não é atendido). Retirada: frete 0. Se a loja aceita ou não cada tipo
+   * de entrega, quem confere é `conferirLojaAberta`.
+   */
+  async resolverFrete(dto: {
+    deliveryType: 'RETIRADA' | 'ENTREGA';
+    addressCity?: string | null;
+    addressNeighborhood?: string | null;
+  }): Promise<{ shippingFee: string; shippingZoneId: string | null }> {
+    if (dto.deliveryType === 'RETIRADA') {
+      return { shippingFee: '0', shippingZoneId: null };
+    }
+    const frete = await this.shipping.freteDe(
+      dto.addressCity ?? '',
+      dto.addressNeighborhood ?? '',
+    );
+    return { shippingFee: frete.valor, shippingZoneId: frete.zoneId };
+  }
+
+  calcularTotal(subtotal: string, shippingFee: string): string {
     return new Prisma.Decimal(subtotal).plus(shippingFee).toFixed(2);
   }
 

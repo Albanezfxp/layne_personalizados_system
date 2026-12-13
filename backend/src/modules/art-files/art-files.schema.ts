@@ -57,7 +57,7 @@ export const createArtFileSchema = z.object({
     .nullish(),
 });
 
-export const createFromRascunhoSchema = z.object({
+export const camposFromRascunho = z.object({
   customizationId: z
     .string({ error: 'A personalização é obrigatória.' })
     .min(1, 'A personalização é obrigatória.'),
@@ -67,12 +67,18 @@ export const createFromRascunhoSchema = z.object({
   chaveRascunho: z
     .string({ error: 'A chave do rascunho é obrigatória.' })
     .regex(
-      /^rascunhos\/[0-9a-f-]{36}\.(png|jpg)$/,
+      /^rascunhos\/[0-9a-f-]{36}\.(png|jpg|webp)$/,
       'Chave de rascunho inválida.',
     ),
   width: z.number().int().positive().nullish(),
   height: z.number().int().positive().nullish(),
 });
+
+// A arte em alta e os originais vão para a impressão: WebP só vale para o preview.
+export const createFromRascunhoSchema = camposFromRascunho.refine(
+  (d) => d.type === 'PREVIEW' || !d.chaveRascunho.endsWith('.webp'),
+  { path: ['chaveRascunho'], message: 'WEBP só é aceito no preview.' },
+);
 
 export type CreateFromRascunhoDto = z.infer<typeof createFromRascunhoSchema>;
 

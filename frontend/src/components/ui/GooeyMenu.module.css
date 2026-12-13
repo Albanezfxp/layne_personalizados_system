@@ -70,6 +70,29 @@
   font-weight: 400;
 }
 
+/* Variante "suave" (filtro do painel e checkout): arredondada, sem borda no painel nem anel quando aberta. */
+.suave .pilula {
+  min-block-size: 44px;
+  border-radius: 22px;
+}
+
+.suave .gatilho[aria-expanded='true'] {
+  border-color: var(--cor-borda-campo);
+  box-shadow: none;
+}
+
+.suave .gatilho[aria-invalid='true'] {
+  border-color: var(--cor-erro);
+}
+
+.suave .painel {
+  border: 0;
+}
+
+.placeholder {
+  color: var(--cor-texto-apoio);
+}
+
 .seta {
   flex: none;
   transition: transform 0.2s;
@@ -92,6 +115,7 @@
   z-index: 1;
   inline-size: var(--goo-w, max(100%, 220px));
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 6px;
   border: 1px solid var(--cor-borda-campo);
   border-radius: 16px;
@@ -139,6 +163,13 @@
 .selecionada {
   font-weight: 700;
   color: var(--cor-acao);
+}
+
+/* Toque: cada opção com pelo menos 44px. */
+@media (max-width: 767.98px), (pointer: coarse) {
+  .opcao {
+    min-block-size: 44px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

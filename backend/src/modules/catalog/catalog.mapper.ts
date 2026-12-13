@@ -22,6 +22,7 @@ export interface ProdutoBanco {
   description: string | null;
   basePrice: { toString(): string };
   isCustomizable: boolean;
+  onDemand: boolean;
   artKey: string;
   capacity: string | null;
   highlight: string | null;
@@ -38,6 +39,10 @@ export interface ProdutoBanco {
     name: string;
     printWidthMm: number;
     printHeightMm: number;
+    technique: string;
+    mirror: boolean;
+    areaMode: string;
+    bleedMm: number;
   }>;
 }
 
@@ -59,7 +64,17 @@ export interface ProdutoApi {
   cores: CorProdutoApi[];
   arte: string;
   personalizavel: boolean;
+  /** Sob demanda: sem limite de quantidade; o estoque das variantes é ignorado. */
+  sobDemanda: boolean;
   areaImpressao?: string;
+  printSpec?: {
+    larguraMm: number;
+    alturaMm: number;
+    modo: string;
+    tecnica: string;
+    espelhar: boolean;
+    sangriaMm: number;
+  };
   destaque?: 'mais-vendido' | 'novo';
   variacao?: { nome: string; opcoes: string[] };
   variantes: Array<{
@@ -119,12 +134,21 @@ export function mapearProduto(p: ProdutoBanco): ProdutoApi {
     cores: [...cores.values()],
     arte: p.artKey,
     personalizavel: p.isCustomizable,
+    sobDemanda: p.onDemand,
     ...(p.isCustomizable &&
       template && {
         areaImpressao: formatarAreaCm(
           template.printWidthMm,
           template.printHeightMm,
         ),
+        printSpec: {
+          larguraMm: template.printWidthMm,
+          alturaMm: template.printHeightMm,
+          modo: template.areaMode,
+          tecnica: template.technique,
+          espelhar: template.mirror,
+          sangriaMm: template.bleedMm,
+        },
       }),
     ...(p.highlight && {
       destaque:

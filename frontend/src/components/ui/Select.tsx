@@ -5,13 +5,19 @@ import { GooeyMenu } from './GooeyMenu'
 /*
  * Select do sistema, agora com o GooeyMenu por dentro. Mantém a API do <select>: filhos <option>,
  * value/defaultValue/onChange (e.target.value), name (enviado por um input hidden), disabled, id.
- * Mesmas props de rotulo/erro/dica do Input. `formato="pill"` dá o visual arredondado de filtros.
+ * Mesmas props de rotulo/erro/dica do Input. `formato="pill"` dá o visual arredondado de filtros;
+ * `variante="suave"` é o visual do filtro do painel e do checkout. Com `placeholder`, valor vazio não
+ * marca opção nenhuma. `data-campo` vai para o botão gatilho.
  */
 
 export interface SelectProps extends Omit<ComponentPropsWithRef<'select'>, 'ref'>, DadosField {
   invalido?: boolean
   formato?: 'campo' | 'pill'
   classeCampo?: string
+  variante?: 'suave'
+  /** Texto enquanto nada está escolhido; não é uma opção da lista. */
+  placeholder?: string
+  'data-campo'?: string
 }
 
 interface OpcaoSelect {
@@ -50,6 +56,9 @@ export function Select({
   classeCampo,
   invalido,
   formato = 'campo',
+  variante,
+  placeholder,
+  'data-campo': dataCampo,
   className,
   id,
   children,
@@ -61,9 +70,11 @@ export function Select({
   ...resto
 }: SelectProps) {
   const opcoes = lerOpcoes(children)
-  const [interno, setInterno] = useState(defaultValue != null ? String(defaultValue) : (opcoes[0]?.valor ?? ''))
+  const [interno, setInterno] = useState(
+    defaultValue != null ? String(defaultValue) : placeholder != null ? '' : (opcoes[0]?.valor ?? ''),
+  )
   const atual = value != null ? String(value) : interno
-  const opcaoAtual = opcoes.find((o) => o.valor === atual) ?? opcoes[0]
+  const opcaoAtual = opcoes.find((o) => o.valor === atual) ?? (placeholder != null ? undefined : opcoes[0])
   const descritoPor = resto['aria-describedby']
 
   const montar = (extra: { id?: string; 'aria-describedby'?: string; 'aria-invalid'?: true }) => (
@@ -72,7 +83,10 @@ export function Select({
         id={extra.id}
         options={opcoes.map((o) => o.rotulo)}
         value={opcaoAtual?.rotulo ?? ''}
-        triggerLabel={undefined}
+        placeholder={placeholder}
+        rotulo={textoDe(rotulo) || undefined}
+        variante={variante}
+        data-campo={dataCampo}
         disabled={disabled}
         aria-describedby={extra['aria-describedby']}
         aria-invalid={invalido || erro ? true : undefined}

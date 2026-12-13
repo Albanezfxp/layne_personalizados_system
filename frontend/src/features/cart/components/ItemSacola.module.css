@@ -81,6 +81,12 @@
   font-variant-numeric: tabular-nums;
 }
 
+.liso {
+  margin: var(--esp-1) 0 0;
+  color: var(--cor-texto-apoio);
+  font-size: var(--texto-sm);
+}
+
 .detalhes {
   display: flex;
   flex-direction: column;
@@ -164,7 +170,7 @@
   background: transparent;
   text-align: center;
   inline-size: 60px;
-  min-inline-size: 52px;
+  min-inline-size: 60px;
   block-size: 44px;
   padding-inline: var(--esp-2);
   border: 1px solid var(--cor-borda);
@@ -208,6 +214,23 @@
   }
 }
 
+/* Telas estreitas com 4 dígitos: o total da linha desce para não empurrar a lixeira */
+@media (max-width: 359px) {
+  .acoes:has(input[size='4']) {
+    flex-wrap: wrap;
+  }
+
+  .acoes:has(input[size='4']) .total {
+    order: 1;
+    flex-basis: 100%;
+    text-align: right;
+  }
+
+  .acoes:has(input[size='4']) .remover {
+    margin-left: auto;
+  }
+}
+
 @media (min-width: 640px) {
   .item {
     grid-template-columns: 112px minmax(0, 1fr) auto;
@@ -231,4 +254,28 @@
     opacity: 0;
     transform: translateY(12px);
   }
+}
+
+/* Alvo de toque de 44px no nome do produto */
+.nome a {
+  display: inline-block;
+  padding-block: 12px;
+  margin-block: -12px;
+}
+
+/* Estoque da cor: falta (bloqueia a confirmação) e aviso de últimas unidades */
+.semEstoque,
+.poucas {
+  margin: 0;
+  font-size: var(--texto-label);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.semEstoque {
+  color: var(--cor-erro);
+}
+
+.poucas {
+  color: var(--cor-atencao-texto);
 }

@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import { memo, type CSSProperties } from 'react'
 import type { CorProduto, Produto, TipoArte } from '../../../types/produto'
 import { misturar } from '../../../utils/cor'
 import { cx } from '../../../utils/texto'
@@ -56,7 +56,15 @@ interface ImagemProdutoProps {
   prioridade?: boolean
 }
 
-export function ImagemProduto({ produto, cor, classNameArte, className, alt = '', prioridade = false }: ImagemProdutoProps) {
+/* Memorizada: passe `produto` e `cor` como objetos estáveis (do catálogo ou de `produtoDoItem`). */
+export const ImagemProduto = memo(function ImagemProduto({
+  produto,
+  cor,
+  classNameArte,
+  className,
+  alt = '',
+  prioridade = false,
+}: ImagemProdutoProps) {
   const foto = fotosDaCor(produto, cor)[0]
   if (foto) {
     return (
@@ -70,5 +78,5 @@ export function ImagemProduto({ produto, cor, classNameArte, className, alt = ''
     )
   }
   if (!produto.personalizavel) return <FotoSimulada tipo={produto.arte} cor={cor} className={className} />
-  return <ProdutoArte tipo={produto.arte} cor={cor} className={classNameArte} />
-}
+  return <ProdutoArte tipo={produto.arte} cor={cor} impressao={produto.impressao} className={classNameArte} />
+})

@@ -8,4 +8,5 @@ export const configTeste: AuthConfig = {
   expiresInSeconds: 3600,
   cookieName: 'layne_admin_token',
   secureCookie: true,
+  ownerPassword: 'Dono$987',
 };

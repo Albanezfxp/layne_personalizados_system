@@ -24,7 +24,7 @@ export class CatalogService {
   constructor(private readonly prisma: PrismaService) {}
 
   async catalogo() {
-    const [categorias, cores, produtos] = await Promise.all([
+    const [categorias, cores, produtos, inativos] = await Promise.all([
       this.prisma.category.findMany({
         orderBy: [{ order: 'asc' }, { name: 'asc' }],
       }),
@@ -37,11 +37,17 @@ export class CatalogService {
         include,
         orderBy: [{ category: { order: 'asc' } }, { position: 'asc' }],
       }),
+      this.prisma.product.findMany({
+        where: { active: false },
+        select: { slug: true, externalCode: true },
+      }),
     ]);
     return {
       categorias: categorias.map(mapearCategoria),
       cores: cores.map(mapearCor),
       produtos: (produtos as unknown as ProdutoBanco[]).map(mapearProduto),
+      // Ocultos pela Layne no painel: o front não os mostra nem a partir do catálogo fixo.
+      ocultos: inativos.flatMap((p) => [p.slug, p.externalCode ?? p.slug]),
     };
   }
 

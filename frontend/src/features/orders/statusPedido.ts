@@ -3,18 +3,34 @@ import type { MetodoPagamento, PedidoDetalhe, StatusPagamento, StatusPedido } fr
 interface MetaStatus {
   rotulo: string
   /** Sufixo das variáveis CSS --cor-status-<chave>, -fundo e -texto (styles/tokens.css). */
-  chave: 'recebido' | 'aguardando' | 'producao' | 'pronto' | 'entregue'
+  chave: 'recebido' | 'producao' | 'pronto' | 'entregue'
+  /** Posição na barra de etapas da fila (1 a 3). Entregue sai da fila. */
+  etapa: number
 }
 
+/** Fonte única do status do pedido: loja, painel e fila usam este módulo. */
 export const STATUS_PEDIDO: Record<StatusPedido, MetaStatus> = {
-  RECEBIDO: { rotulo: 'Recebido', chave: 'recebido' },
-  AGUARDANDO_APROVACAO: { rotulo: 'Aguardando aprovação', chave: 'aguardando' },
-  EM_PRODUCAO: { rotulo: 'Em produção', chave: 'producao' },
-  PRONTO: { rotulo: 'Pronto', chave: 'pronto' },
-  ENTREGUE: { rotulo: 'Entregue', chave: 'entregue' },
+  RECEBIDO: { rotulo: 'Recebido', chave: 'recebido', etapa: 1 },
+  EM_PRODUCAO: { rotulo: 'Em produção', chave: 'producao', etapa: 2 },
+  PRONTO: { rotulo: 'Pronto', chave: 'pronto', etapa: 3 },
+  ENTREGUE: { rotulo: 'Entregue', chave: 'entregue', etapa: 4 },
 }
 
-export const ORDEM_STATUS: StatusPedido[] = ['RECEBIDO', 'AGUARDANDO_APROVACAO', 'EM_PRODUCAO', 'PRONTO', 'ENTREGUE']
+export const ORDEM_STATUS: StatusPedido[] = ['RECEBIDO', 'EM_PRODUCAO', 'PRONTO', 'ENTREGUE']
+
+const posicaoStatus = (s: StatusPedido) => (ORDEM_STATUS.indexOf(s) + 1 || ORDEM_STATUS.length + 1) - 1
+
+/**
+ * Ordem das listas do painel: Recebido, Em produção, Pronto, Entregue (status desconhecido no fim).
+ * A ordenação do JavaScript é estável: no mesmo status vale o critério seguinte ou a ordem de chegada.
+ */
+export const compararStatus = (a: { status: StatusPedido }, b: { status: StatusPedido }) =>
+  posicaoStatus(a.status) - posicaoStatus(b.status)
+
+/** A fila chega da API do mais antigo para o mais novo: aqui o último que entrou fica no topo do status. */
+export const ordenarFila = <T extends { status: StatusPedido }>(fila: T[]) => [...fila].reverse().sort(compararStatus)
+
+export const ETAPAS_FILA = 3
 
 export const ROTULO_PAGAMENTO: Record<StatusPagamento, string> = {
   PENDENTE: 'Aguardando pagamento',
@@ -34,27 +50,16 @@ export const ROTULO_METODO: Record<MetodoPagamento, string> = {
 /** Só pedido pago entra na fila de produção (regra do CLAUDE.md). */
 export const estaNaFila = (p: { paymentStatus: StatusPagamento }) => p.paymentStatus === 'PAGO'
 
-/** O cliente escolhe, por item, se quer aprovar a arte antes da produção. */
-export const exigeAprovacao = (p: PedidoDetalhe) => p.items.some((i) => i.customization?.wantsArtApproval)
-
-/** Etapas mostradas na barra da ficha: "aguardando aprovação" só existe quando o cliente pediu. */
-export function etapasDoPedido(p: PedidoDetalhe): StatusPedido[] {
-  return ORDEM_STATUS.filter((s) => s !== 'AGUARDANDO_APROVACAO' || exigeAprovacao(p) || p.status === s)
-}
-
 export function proximoStatus(p: PedidoDetalhe): StatusPedido | null {
   if (!estaNaFila(p) || p.status === 'ENTREGUE') return null
-  const etapas = etapasDoPedido(p)
-  return etapas[etapas.indexOf(p.status) + 1] ?? null
+  return ORDEM_STATUS[ORDEM_STATUS.indexOf(p.status) + 1] ?? null
 }
 
 /** Texto do botão principal da ficha, no que a equipe vai fazer (não no nome do status). */
 export function rotuloAcao(p: PedidoDetalhe): string | null {
   switch (p.status) {
     case 'RECEBIDO':
-      return exigeAprovacao(p) ? 'Enviar arte para aprovação' : 'Iniciar produção'
-    case 'AGUARDANDO_APROVACAO':
-      return 'Arte aprovada · iniciar produção'
+      return 'Iniciar produção'
     case 'EM_PRODUCAO':
       return 'Marcar como pronto'
     case 'PRONTO':

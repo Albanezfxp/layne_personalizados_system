@@ -11,20 +11,12 @@
   border-radius: var(--raio-lg);
   background: var(--papel);
   color: var(--cor-texto-apoio);
-  box-shadow: var(--sombra-card);
+  box-shadow: var(--sombra-painel);
 }
 
-/* Celular: uma tela por vez. Sem pedido na URL mostra a lista; com pedido, a ficha. */
+/* Celular: o pedido abre dentro da própria lista. */
 @media (max-width: 820px) {
   .divisao {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .divisao[data-detalhe='aberto'] > :first-child {
-    display: none;
-  }
-
-  .divisao[data-detalhe='fechado'] > :not(:first-child) {
-    display: none;
   }
 }

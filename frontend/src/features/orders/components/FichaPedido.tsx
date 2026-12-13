@@ -1,64 +1,23 @@
-import { useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Icone } from '@/components/ui/Icone'
-import { cn } from '@/lib/utils'
-import { dataHora, reais, tamanhoArquivo } from '../formatar'
-import {
-  codigoPedido,
-  estaNaFila,
-  etapasDoPedido,
-  proximoStatus,
-  ROTULO_METODO,
-  ROTULO_PAGAMENTO,
-  rotuloAcao,
-  STATUS_PEDIDO,
-} from '../statusPedido'
+import { CarregandoGota } from '@/components/ui/CarregandoGota'
+import { linkWhatsappCliente } from '@/lib/whatsapp'
+import { focarNoCelular } from '@/lib/foco'
+import { dataHora, reais } from '../formatar'
+import { enderecoDeEntrega } from '../endereco'
+import { codigoPedido, estaNaFila, ROTULO_METODO, ROTULO_PAGAMENTO, STATUS_PEDIDO } from '../statusPedido'
 import type { ItemPedido, PedidoDetalhe } from '../tipos'
-import { mudarStatus, usePedido } from '../usePedidos'
+import { usePedido } from '../usePedidos'
+import { ImagensItem } from './ImagensItem'
 import { PillStatus } from './PillStatus'
 import styles from './FichaPedido.module.css'
 
-const CHECKLIST = ['Arte HD baixada', 'Texto conferido', 'Impressão feita', 'Prensa e acabamento', 'Embalado e etiquetado']
-
-/** Marcações da bancada: só neste navegador (o backend ainda não guarda checklist). */
-function useChecklist(id: string) {
-  const chave = `layne:checklist:${id}`
-  const [marcas, setMarcas] = useState<boolean[]>(() => {
-    try {
-      const salvo = JSON.parse(localStorage.getItem(chave) ?? 'null') as boolean[] | null
-      if (Array.isArray(salvo) && salvo.length === CHECKLIST.length) return salvo
-    } catch {
-      /* sem armazenamento: começa vazio */
-    }
-    return CHECKLIST.map(() => false)
-  })
-
-  function alternar(i: number) {
-    const novo = marcas.map((m, k) => (k === i ? !m : m))
-    setMarcas(novo)
-    try {
-      localStorage.setItem(chave, JSON.stringify(novo))
-    } catch {
-      /* ignora */
-    }
-  }
-  return { marcas, alternar }
-}
-
-function digitos(telefone: string) {
-  return telefone.replace(/\D/g, '')
-}
-
-function ItemProducao({ item }: { item: ItemPedido }) {
+function ItemDoPedido({ item }: { item: ItemPedido }) {
   const c = item.customization
-  const arteHd = c?.files.find((f) => f.type === 'FINAL_HD') ?? c?.files[0]
 
   return (
     <div className={styles.item}>
-      <div className={styles.arte} aria-hidden="true">
-        <Icone nome="imagem" tamanho={28} />
-        {c?.text && <span className={styles.arteTexto}>{c.text}</span>}
-      </div>
+      <ImagensItem item={item} />
       <div className={styles.itemCorpo}>
         <strong className={styles.itemTitulo}>
           {item.productName} ×{item.quantity}
@@ -84,14 +43,6 @@ function ItemProducao({ item }: { item: ItemPedido }) {
                   <dd>{c.positioningNotes}</dd>
                 </>
               )}
-              <dt>Aprovação</dt>
-              <dd>{c.wantsArtApproval ? 'Cliente quer aprovar antes' : 'Produção direta'}</dd>
-              <dt>Arte final</dt>
-              <dd>
-                {arteHd
-                  ? `${arteHd.width && arteHd.height ? `${arteHd.width}×${arteHd.height} px · ` : ''}${tamanhoArquivo(arteHd.sizeBytes)}`
-                  : 'Ainda não gerada'}
-              </dd>
             </>
           ) : (
             <>
@@ -100,12 +51,6 @@ function ItemProducao({ item }: { item: ItemPedido }) {
             </>
           )}
         </dl>
-        {/* Ainda não existe rota do backend que entregue o arquivo (ArtFile só guarda o caminho). */}
-        {arteHd && (
-          <Button variante="contorno" tamanho="compacto" disabled title="Download disponível quando o armazenamento das artes for ligado">
-            Baixar arte HD
-          </Button>
-        )}
       </div>
     </div>
   )
@@ -114,110 +59,91 @@ function ItemProducao({ item }: { item: ItemPedido }) {
 interface FichaPedidoProps {
   id: string
   onVoltar: () => void
-  /** Chamado depois de mudar o status, para a lista se atualizar. */
-  onAlterado: () => void
 }
 
-export function FichaPedido({ id, onVoltar, onAlterado }: FichaPedidoProps) {
-  const { pedido, carregando, erro, recarregar } = usePedido(id)
+export function FichaPedido({ id, onVoltar }: FichaPedidoProps) {
+  const { pedido, carregando, atualizando, erro, recarregar } = usePedido(id)
 
   return (
-    <article className={styles.ficha} aria-live="polite">
-      <Button variante="fantasma" tamanho="compacto" className={styles.voltar} onClick={onVoltar}>
+    <article className={styles.ficha}>
+      <p className="sr-only" role="status">
+        {pedido ? `Pedido ${codigoPedido(pedido.number)}: ${STATUS_PEDIDO[pedido.status].rotulo}` : ''}
+      </p>
+      <Button variante="fantasma" tamanho="compacto" className={styles.voltar} onClick={onVoltar} data-voltar>
         <Icone nome="seta-esquerda" tamanho={18} />
         Voltar à lista
       </Button>
 
-      {carregando && <p className={styles.aviso}>Carregando pedido…</p>}
+      {carregando && <CarregandoGota texto="Carregando pedido" local="bloco" />}
       {erro && (
         <div className={styles.aviso} role="alert">
-          <p>Não foi possível abrir este pedido.</p>
+          <p>
+            {pedido
+              ? 'Não foi possível atualizar este pedido. Os dados abaixo podem estar desatualizados.'
+              : 'Não foi possível abrir este pedido.'}
+          </p>
           <Button variante="contorno" tamanho="compacto" onClick={recarregar}>
             Tentar de novo
           </Button>
         </div>
       )}
-      {pedido && <Conteudo key={pedido.id} pedido={pedido} onAlterado={() => (recarregar(), onAlterado())} />}
+      {pedido && (
+        <div className={styles.conteudo}>
+          {atualizando && <CarregandoGota texto="Atualizando o pedido" local="sobre" />}
+          <Conteudo key={pedido.id} pedido={pedido} />
+        </div>
+      )}
     </article>
   )
 }
 
-function Conteudo({ pedido, onAlterado }: { pedido: PedidoDetalhe; onAlterado: () => void }) {
-  const [enviando, setEnviando] = useState(false)
-  const [falha, setFalha] = useState<string | null>(null)
-  const { marcas, alternar } = useChecklist(pedido.id)
-
-  const naFila = estaNaFila(pedido)
-  const etapas = etapasDoPedido(pedido)
-  const atual = etapas.indexOf(pedido.status)
-  const proximo = proximoStatus(pedido)
-  const acao = rotuloAcao(pedido)
+function Conteudo({ pedido }: { pedido: PedidoDetalhe }) {
   const metodo = pedido.payments[0]?.method
-
-  async function avancar() {
-    if (!proximo) return
-    setEnviando(true)
-    setFalha(null)
-    try {
-      await mudarStatus(pedido.id, proximo)
-      onAlterado()
-    } catch {
-      setFalha('Não foi possível mudar o status. Tente de novo.')
-    } finally {
-      setEnviando(false)
-    }
-  }
 
   return (
     <>
       <header className={styles.cabeca}>
         <div className={styles.titulos}>
-          <h2 className={styles.titulo}>
+          <h2 className={styles.titulo} ref={focarNoCelular} tabIndex={-1}>
             {codigoPedido(pedido.number)} · {pedido.customer.name}
           </h2>
           <p className={styles.apoio}>
             {pedido.deliveryType === 'RETIRADA' ? 'Retirada na loja' : 'Envio'}
             {metodo && ` · ${ROTULO_METODO[metodo]}`} · <strong>{reais(pedido.total)}</strong>
           </p>
+          {pedido.deliveryType === 'ENTREGA' && enderecoDeEntrega(pedido) && (
+            <p className={styles.apoio}>{enderecoDeEntrega(pedido)}</p>
+          )}
         </div>
-        <a
-          className={styles.whats}
-          href={`https://wa.me/55${digitos(pedido.customer.whatsapp)}`}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Icone nome="mensagem" tamanho={16} />
-          {pedido.customer.whatsapp}
-        </a>
+        <div className={styles.acoes}>
+          <a
+            className={styles.whats}
+            href={linkWhatsappCliente(pedido.customer.whatsapp)}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <Icone nome="mensagem" tamanho={16} />
+            {pedido.customer.whatsapp}
+          </a>
+          {estaNaFila(pedido) && (
+            <Button to={`/admin/producao?pedido=${pedido.id}`} variante="secundario" tamanho="compacto">
+              Abrir na fila de produção
+            </Button>
+          )}
+        </div>
       </header>
 
-      {naFila ? (
-        <ol className={styles.etapas} aria-label="Etapas do pedido">
-          {etapas.map((s, i) => (
-            <li
-              key={s}
-              className={cn(
-                (i < atual || (i === atual && i === etapas.length - 1)) && styles.feita,
-                i === atual && styles.agora,
-              )}
-              aria-current={i === atual ? 'step' : undefined}
-            >
-              {STATUS_PEDIDO[s].rotulo}
-            </li>
-          ))}
-        </ol>
-      ) : (
-        <p className={styles.semPagamento}>
-          {ROTULO_PAGAMENTO[pedido.paymentStatus]}. O pedido só entra na fila de produção depois do pagamento confirmado.
-        </p>
-      )}
+      <div className={styles.situacao}>
+        <PillStatus status={pedido.status} />
+        {!estaNaFila(pedido) && <p className={styles.semPagamento}>{ROTULO_PAGAMENTO[pedido.paymentStatus]}</p>}
+      </div>
 
-      <section className={styles.secao} aria-labelledby={`produzir-${pedido.id}`}>
-        <h3 className={styles.secaoTitulo} id={`produzir-${pedido.id}`}>
-          O que produzir
+      <section className={styles.secao} aria-labelledby={`itens-${pedido.id}`}>
+        <h3 className={styles.secaoTitulo} id={`itens-${pedido.id}`}>
+          Itens do pedido
         </h3>
         {pedido.items.map((item) => (
-          <ItemProducao key={item.id} item={item} />
+          <ItemDoPedido key={item.id} item={item} />
         ))}
         {pedido.notes && (
           <p className={styles.notas}>
@@ -225,24 +151,6 @@ function Conteudo({ pedido, onAlterado }: { pedido: PedidoDetalhe; onAlterado: (
           </p>
         )}
       </section>
-
-      {naFila && pedido.status !== 'ENTREGUE' && (
-        <section className={styles.secao} aria-labelledby={`bancada-${pedido.id}`}>
-          <h3 className={styles.secaoTitulo} id={`bancada-${pedido.id}`}>
-            Checklist da bancada
-          </h3>
-          <ul className={styles.checklist}>
-            {CHECKLIST.map((texto, i) => (
-              <li key={texto}>
-                <label className={styles.marca}>
-                  <input type="checkbox" checked={marcas[i]} onChange={() => alternar(i)} />
-                  <span>{texto}</span>
-                </label>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
 
       {pedido.statusHistory.length > 0 && (
         <section className={styles.secao} aria-labelledby={`historico-${pedido.id}`}>
@@ -260,20 +168,6 @@ function Conteudo({ pedido, onAlterado }: { pedido: PedidoDetalhe; onAlterado: (
             ))}
           </ul>
         </section>
-      )}
-
-      {acao && proximo && (
-        <footer className={styles.rodape}>
-          <Button tamanho="compacto" carregando={enviando} onClick={avancar}>
-            {acao}
-          </Button>
-          <span className={styles.aviso2}>O cliente é avisado por e-mail.</span>
-          {falha && (
-            <span className={styles.erro} role="alert">
-              {falha}
-            </span>
-          )}
-        </footer>
       )}
     </>
   )

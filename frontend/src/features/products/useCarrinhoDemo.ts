@@ -42,10 +42,7 @@ export function useAviso(duracao = 3500) {
   return { aviso, avisar, fechar }
 }
 
-/**
- * Ponte entre as páginas do catálogo/produto e o carrinho real (CarrinhoContext).
- * Mantém a mesma assinatura usada pelas propostas de layout.
- */
+/** Ponte entre as páginas do catálogo/produto e o carrinho real (CarrinhoContext). */
 export function useCarrinhoDemo() {
   const carrinho = useCarrinho()
   const navigate = useNavigate()
@@ -54,7 +51,7 @@ export function useCarrinhoDemo() {
   /**
    * `detalhe` descreve a personalização no aviso, ex.: "com 2 textos e 1 imagem".
    * `variacao` é a opção escolhida (ex.: "iPhone 15"); sem ela, produtos que exigem variação
-   * abrem a página do produto em vez de irem para a sacola (atalho do card, propostas).
+   * abrem a página do produto em vez de irem para a sacola (atalho do card).
    */
   function adicionarAoCarrinho(
     produto: Produto,
@@ -63,11 +60,11 @@ export function useCarrinhoDemo() {
     detalhe?: string,
     extras?: ExtrasPersonalizacao,
     variacao?: string,
-  ) {
+  ): boolean {
     const corEscolhida = cor ?? produto.cores[0]
     if (produto.variacao && !variacao) {
       navigate(`/produto/${produto.id}?cor=${corEscolhida.id}`)
-      return
+      return false
     }
     const personalizacao =
       detalhe || extras
@@ -77,7 +74,11 @@ export function useCarrinhoDemo() {
             ...(extras?.arte && { arte: extras.arte, designJson: extras.designJson }),
           }
         : null
-    carrinho.adicionar(produto, corEscolhida, unidades, personalizacao, variacao ?? null)
+    const resultado = carrinho.adicionar(produto, corEscolhida, unidades, personalizacao, variacao ?? null)
+    if (!resultado.ok) {
+      avisar(resultado.mensagem, undefined, 'danger')
+      return false
+    }
 
     const detalhes = [cor && produto.cores.length > 1 ? cor.nome.toLowerCase() : '', variacao ?? ''].filter(Boolean)
     const detalheCor = detalhes.length > 0 ? ` (${detalhes.join(', ')})` : ''
@@ -87,17 +88,19 @@ export function useCarrinhoDemo() {
       rotulo: 'Ver sacola',
       executar: () => navigate('/carrinho'),
     })
-  }
-
-  function personalizar(produto: Produto, texto?: string, comImagem = false) {
-    const partes = [texto?.trim() ? `“${texto.trim()}”` : '', comImagem ? 'a sua imagem' : ''].filter(Boolean)
-    const detalhe = partes.length > 0 ? ` com ${partes.join(' e ')}` : ''
-    avisar(`Editor 2D em breve: ${nomeCompleto(produto)}${detalhe}.`)
+    return true
   }
 
   function abrirCarrinho() {
     navigate('/carrinho')
   }
 
-  return { quantidade: carrinho.quantidade, aviso, avisar, adicionarAoCarrinho, personalizar, abrirCarrinho }
+  return {
+    quantidade: carrinho.quantidade,
+    aviso,
+    avisar,
+    adicionarAoCarrinho,
+    abrirCarrinho,
+    verificarEstoque: carrinho.verificarEstoque,
+  }
 }

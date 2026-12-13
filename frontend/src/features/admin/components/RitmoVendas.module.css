@@ -1,0 +1,128 @@
+.ritmo {
+  --listras: repeating-linear-gradient(135deg, var(--rosa-tinta) 0 3px, rgb(255 255 255 / 0.25) 3px 6px);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 16px 18px;
+  background: var(--grafite-profundo);
+  color: var(--papel);
+}
+
+.titulo {
+  color: var(--papel);
+  font: 700 15px/1.3 var(--fonte-titulo);
+}
+
+.escala,
+.eixo,
+.legenda {
+  color: var(--cor-sobre-escura-apoio);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.leitura {
+  display: flex;
+  flex-direction: column;
+  margin-top: 12px;
+  font-size: 13px;
+}
+
+.leitura strong {
+  color: var(--papel);
+  font: 800 18px/1.3 var(--fonte-titulo);
+  font-variant-numeric: tabular-nums;
+}
+
+.escala {
+  margin-top: 12px;
+  padding-bottom: 4px;
+  border-bottom: 1px dashed rgb(255 255 255 / 0.25);
+}
+
+.barras {
+  display: flex;
+  flex: 1;
+  gap: 2px;
+  min-height: 96px;
+  border-bottom: 1px solid rgb(255 255 255 / 0.35);
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.barras:focus-visible {
+  outline: 2px solid var(--papel);
+  outline-offset: 3px;
+}
+
+.coluna {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  justify-content: center;
+  height: 100%;
+}
+
+.coluna[data-ativa] {
+  background: rgb(255 255 255 / 0.1);
+}
+
+.barra {
+  width: 100%;
+  max-width: 32px;
+  border-radius: 3px 3px 0 0;
+  background: rgb(255 255 255 / 0.22);
+}
+
+.barra[data-venda] {
+  background: var(--rosa-tinta);
+}
+
+.barra[data-venda][data-parcial] {
+  background: var(--listras);
+}
+
+.coluna[data-ativa] .barra[data-venda] {
+  box-shadow: 0 0 0 1px var(--papel);
+}
+
+.eixo {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.legenda li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legenda li::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.legenda li[data-chave='venda']::before {
+  background: var(--rosa-tinta);
+}
+
+.legenda li[data-chave='vazio']::before {
+  background: rgb(255 255 255 / 0.22);
+}
+
+.legenda li[data-chave='parcial']::before {
+  background: var(--listras);
+}

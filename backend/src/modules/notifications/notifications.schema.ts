@@ -29,7 +29,7 @@ export const createNotificationSchema = z.object({
     .string({ error: 'A chave de deduplicação é obrigatória.' })
     .min(1, 'A chave de deduplicação é obrigatória.'),
   toStatus: z
-    .enum(['RECEBIDO', 'AGUARDANDO_APROVACAO', 'EM_PRODUCAO', 'PRONTO', 'ENTREGUE'], {
+    .enum(['RECEBIDO', 'EM_PRODUCAO', 'PRONTO', 'ENTREGUE'], {
       error: 'Status do pedido inválido.',
     })
     .nullable()

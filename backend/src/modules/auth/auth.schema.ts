@@ -7,3 +7,9 @@ export const loginSchema = z.object({
 });
 
 export type LoginDto = z.infer<typeof loginSchema>;
+
+export const senhaProprietarioSchema = z.object({
+  senha: z.string().min(1, 'Informe a senha.').max(200),
+});
+
+export type SenhaProprietarioDto = z.infer<typeof senhaProprietarioSchema>;

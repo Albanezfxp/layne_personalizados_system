@@ -1,3 +1,4 @@
+import { useConfiguracoesPublicas, useWhatsappSuporte } from '../../features/configuracoes/configuracoesPublicas'
 import { Icone } from '../ui/Icone'
 import { cx } from '../../utils/texto'
 import { Logo } from './Logo'
@@ -5,6 +6,10 @@ import styles from './RodapeLoja.module.css'
 
 /** Rodapé da loja: a logo completa, o essencial do pedido em colunas e a regra de que o pedido é só pelo site. */
 export function RodapeLoja({ className }: { className?: string }) {
+  const loja = useConfiguracoesPublicas()
+  const whatsapp = useWhatsappSuporte()
+  const entrega =
+    loja.allowPickup && loja.allowDelivery ? 'Envio ou retirada' : loja.allowPickup ? 'Só retirada na loja' : 'Só envio para o seu endereço'
   return (
     <footer className={cx(styles.rodape, className)}>
       <div className={styles.interno}>
@@ -14,7 +19,12 @@ export function RodapeLoja({ className }: { className?: string }) {
             <dt className={styles.rotulo}>Atendimento</dt>
             <dd className={styles.valor}>
               <Icone nome="mensagem" tamanho={18} className={styles.icone} />
-              Dúvidas? Fale com a gente pelo WhatsApp.
+              <span>
+                Dúvidas?{' '}
+                <a className={styles.whats} href={whatsapp.link()} target="_blank" rel="noopener noreferrer">
+                  WhatsApp {whatsapp.formatado}
+                </a>
+              </span>
             </dd>
           </div>
           <div className={styles.coluna}>
@@ -23,12 +33,17 @@ export function RodapeLoja({ className }: { className?: string }) {
           </div>
           <div className={styles.coluna}>
             <dt className={styles.rotulo}>Entrega</dt>
-            <dd className={styles.valor}>Envio ou retirada</dd>
+            <dd className={styles.valor}>
+              <span>
+                {entrega}
+                {loja.allowPickup && loja.pickupHours && <small className={styles.horario}>Retirada: {loja.pickupHours}</small>}
+              </span>
+            </dd>
           </div>
         </dl>
         <div className={styles.base}>
-          <p>© 2026 Layne Personalizados</p>
-          <p>Pedidos são feitos só pelo site; o WhatsApp é para dúvidas.</p>
+          <p>© 2026 {loja.storeName}</p>
+          <p>{loja.footerPhrase}</p>
         </div>
       </div>
     </footer>

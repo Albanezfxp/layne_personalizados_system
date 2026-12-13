@@ -34,6 +34,14 @@ const baseShape = {
   printHeightMm: inteiroPositivo('printHeightMm'),
   minDpi: inteiroPositivo('minDpi'),
   idealDpi: inteiroPositivo('idealDpi'),
+  technique: z.enum(['SUBLIMACAO', 'DTF', 'LASER'], {
+    error: 'technique inválida',
+  }),
+  mirror: z.boolean({ error: 'mirror deve ser verdadeiro ou falso' }),
+  areaMode: z.enum(['VOLTA', 'FRENTE', 'FRENTE_VERSO', 'PECA_INTEIRA'], {
+    error: 'areaMode inválido',
+  }),
+  bleedMm: inteiroNaoNegativo('bleedMm'),
 };
 
 export const createDesignTemplateSchema = z.object({
@@ -42,6 +50,10 @@ export const createDesignTemplateSchema = z.object({
   viewBoxHeight: baseShape.viewBoxHeight.default(160),
   minDpi: baseShape.minDpi.default(150),
   idealDpi: baseShape.idealDpi.default(300),
+  technique: baseShape.technique.default('SUBLIMACAO'),
+  mirror: baseShape.mirror.default(true),
+  areaMode: baseShape.areaMode.default('FRENTE'),
+  bleedMm: baseShape.bleedMm.default(0),
 });
 
 // Atualização parcial: sem default, para não sobrescrever minDpi sem querer

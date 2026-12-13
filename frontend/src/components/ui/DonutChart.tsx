@@ -130,7 +130,13 @@ export function DonutChart({
                 stroke={f.cor}
                 strokeLinecap="butt"
                 data-apagada={ativa !== null && ativa !== f.label}
-                initial={animar ? { strokeDasharray: `0 ${circ}`, strokeDashoffset: -f.inicio } : false}
+                // Todo valor de `animate` precisa de partida aqui: o que faltar, o framer-motion lê
+                // do estilo computado e força um layout logo depois de o painel renderizar.
+                initial={
+                  animar
+                    ? { strokeDasharray: `0 ${circ}`, strokeDashoffset: -f.inicio, opacity: f.visivel ? 1 : 0 }
+                    : false
+                }
                 animate={{
                   strokeDasharray: `${f.traco} ${circ}`,
                   strokeDashoffset: -f.inicio,

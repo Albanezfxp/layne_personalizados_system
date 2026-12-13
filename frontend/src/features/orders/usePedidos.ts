@@ -1,5 +1,15 @@
-import { useCallback, useEffect, useState } from 'react'
 import { api } from '../../lib/api'
+import {
+  atualizarCache,
+  CHAVES,
+  descartarRespostasPendentes,
+  invalidar,
+  invalidarComPrefixo,
+  PREFIXO_VISAO_GERAL,
+} from '../admin/cacheDados'
+import { ORIGEM_DESTA_ABA } from '../admin/eventosPainel'
+import type { PedidoFila } from '../admin/tipos'
+import { useDadosEmCache } from '../admin/useDadosEmCache'
 import type { PedidoDetalhe, PedidoResumo, RespostaLista, StatusPedido } from './tipos'
 
 /** Limite máximo aceito pelo backend por página. */
@@ -7,79 +17,94 @@ const LIMITE = 100
 
 export interface EstadoLista {
   pedidos: PedidoResumo[]
+  /** Há uma busca em andamento, com ou sem pedidos na tela. */
   carregando: boolean
   erro: boolean
+  /** Há uma resposta (mesmo que vazia) para mostrar. */
+  temDados: boolean
+  /** Carregamento de quando a tela abre sem nada guardado; as buscas seguintes são dentro do componente. */
+  primeiraCarga: boolean
   recarregar: () => void
 }
 
-/** Lista de pedidos: `GET /orders?limit=100`. */
+const SEM_PEDIDOS: PedidoResumo[] = []
+
+/**
+ * Lista de pedidos pagos: `GET /orders?paymentStatus=PAGO&limit=100`.
+ * Pedidos sem pagamento confirmado ficam para a tela de Pagamentos.
+ */
 export function usePedidos(): EstadoLista {
-  const [estado, setEstado] = useState<{ pedidos: PedidoResumo[]; carregando: boolean; erro: boolean }>({
-    pedidos: [],
-    carregando: true,
-    erro: false,
-  })
-  const [tentativa, setTentativa] = useState(0)
+  const { dados, buscando, erro, primeiraTentativa, recarregar } = useDadosEmCache(CHAVES.pedidos, () =>
+    api<RespostaLista>(`/orders?paymentStatus=PAGO&limit=${LIMITE}`).then((r) => r.data),
+  )
+  const temDados = dados !== undefined
 
-  useEffect(() => {
-    let ativo = true
-    api<RespostaLista>(`/orders?limit=${LIMITE}`)
-      .then((r) => ativo && setEstado({ pedidos: r.data, carregando: false, erro: false }))
-      .catch(() => ativo && setEstado((e) => ({ ...e, carregando: false, erro: true })))
-    return () => {
-      ativo = false
-    }
-  }, [tentativa])
-
-  const recarregar = useCallback(() => {
-    setEstado((e) => ({ ...e, carregando: true, erro: false }))
-    setTentativa((n) => n + 1)
-  }, [])
-
-  return { ...estado, recarregar }
+  return {
+    pedidos: dados ?? SEM_PEDIDOS,
+    carregando: buscando,
+    erro,
+    temDados,
+    primeiraCarga: buscando && !temDados && primeiraTentativa,
+    recarregar,
+  }
 }
 
 export interface EstadoPedido {
   pedido: PedidoDetalhe | null
+  /** Buscando sem ter o que mostrar. */
   carregando: boolean
+  /** Buscando de novo, com a ficha anterior na tela. */
+  atualizando: boolean
   erro: boolean
   recarregar: () => void
 }
 
 /** Ficha do pedido: `GET /orders/:id` (itens, personalização, pagamentos e histórico). */
 export function usePedido(id: string | undefined): EstadoPedido {
-  const [estado, setEstado] = useState<{ id?: string; pedido: PedidoDetalhe | null; erro: boolean }>({
-    pedido: null,
-    erro: false,
-  })
-  const [tentativa, setTentativa] = useState(0)
-
-  useEffect(() => {
-    if (!id) return
-    let ativo = true
-    api<PedidoDetalhe>(`/orders/${id}`)
-      .then((pedido) => ativo && setEstado({ id, pedido, erro: false }))
-      .catch(() => ativo && setEstado({ id, pedido: null, erro: true }))
-    return () => {
-      ativo = false
-    }
-  }, [id, tentativa])
-
-  const recarregar = useCallback(() => setTentativa((n) => n + 1), [])
-  const atual = estado.id === id
+  const { dados, buscando, erro, recarregar } = useDadosEmCache(id ? CHAVES.pedido(id) : undefined, () =>
+    api<PedidoDetalhe>(`/orders/${id}`),
+  )
 
   return {
-    pedido: atual ? estado.pedido : null,
-    carregando: Boolean(id) && !atual,
-    erro: atual && estado.erro,
+    pedido: dados ?? null,
+    carregando: buscando && !dados,
+    atualizando: buscando && Boolean(dados),
+    erro,
     recarregar,
   }
 }
 
+/** Leva o novo status ao que está guardado; a Visão geral (contagens e fila) é buscada de novo. */
+function aplicarStatusNoCache(id: string, status: StatusPedido) {
+  descartarRespostasPendentes()
+  atualizarCache<PedidoDetalhe>(CHAVES.pedido(id), (p) => ({ ...p, status }))
+  atualizarCache<PedidoResumo[]>(CHAVES.pedidos, (lista) => lista.map((p) => (p.id === id ? { ...p, status } : p)))
+  atualizarCache<PedidoFila[]>(CHAVES.fila, (fila) =>
+    // Entregue sai da fila.
+    status === 'ENTREGUE'
+      ? fila.filter((p) => p.id !== id)
+      : fila.map((p) => (p.id === id ? { ...p, status: status as PedidoFila['status'] } : p)),
+  )
+  invalidarComPrefixo(PREFIXO_VISAO_GERAL)
+}
+
+/** Sem confirmação não dá para saber se a mudança valeu: nada do que ela afeta é reaproveitado. */
+function invalidarPedido(id: string) {
+  descartarRespostasPendentes()
+  ;[CHAVES.pedido(id), CHAVES.pedidos, CHAVES.fila].forEach(invalidar)
+  invalidarComPrefixo(PREFIXO_VISAO_GERAL)
+}
+
 /** `PATCH /orders/:id/status`. O backend registra o histórico e avisa o cliente por e-mail. */
-export function mudarStatus(id: string, status: StatusPedido) {
-  return api<unknown>(`/orders/${id}/status`, {
-    method: 'PATCH',
-    body: JSON.stringify({ status, changedBy: 'Equipe Layne' }),
-  })
+export async function mudarStatus(id: string, status: StatusPedido) {
+  try {
+    await api<unknown>(`/orders/${id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status, changedBy: 'Equipe Layne', origem: ORIGEM_DESTA_ABA }),
+    })
+  } catch (erro) {
+    invalidarPedido(id)
+    throw erro
+  }
+  aplicarStatusNoCache(id, status)
 }

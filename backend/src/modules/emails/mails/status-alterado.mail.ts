@@ -18,6 +18,13 @@ export interface StatusAlteradoData {
   tipoEntrega: 'RETIRADA' | 'ENTREGA';
   linkAcompanhamento: string;
   whatsappUrl?: string;
+  nomeLoja?: string;
+  /** Onde e quando retirar; sem isto, o e-mail manda perguntar pelo WhatsApp. */
+  retirada?: { endereco?: string | null; horario?: string | null };
+}
+
+function temDadosDeRetirada(d: StatusAlteradoData): boolean {
+  return !!(d.retirada?.endereco || d.retirada?.horario);
 }
 
 function textos(d: StatusAlteradoData): {
@@ -39,8 +46,9 @@ function textos(d: StatusAlteradoData): {
         ? {
             assunto: `Pedido ${n} está pronto para retirada`,
             titulo: 'Seu pedido está pronto para retirada',
-            corpo:
-              'Você já pode retirar o pedido na loja. Se tiver dúvida sobre endereço ou horário, fale com a gente pelo WhatsApp.',
+            corpo: temDadosDeRetirada(d)
+              ? 'Você já pode retirar o pedido na loja.'
+              : 'Você já pode retirar o pedido na loja. Se tiver dúvida sobre endereço ou horário, fale com a gente pelo WhatsApp.',
           }
         : {
             assunto: `Pedido ${n} está pronto`,
@@ -67,9 +75,16 @@ export class StatusAlteradoMail implements Mailable<StatusAlteradoData> {
         titulo: t.titulo,
         conteudo: html`<p>Olá, ${d.nomeCliente.split(' ')[0]}!</p>
           <p>${t.corpo}</p>
+          ${d.status === 'PRONTO' && d.tipoEntrega === 'RETIRADA' && temDadosDeRetirada(d)
+            ? html`<p style="background:#f5f5f7;border-radius:8px;padding:12px 14px;">
+                ${d.retirada?.endereco ? html`<strong>Onde:</strong> ${d.retirada.endereco}<br />` : ''}
+                ${d.retirada?.horario ? html`<strong>Quando:</strong> ${d.retirada.horario}` : ''}
+              </p>`
+            : ''}
           <p>Pedido <strong>${numeroPedido(d.numero)}</strong></p>`,
         botao: { texto: 'Acompanhar pedido', url: d.linkAcompanhamento },
         whatsappUrl: d.whatsappUrl,
+        nomeLoja: d.nomeLoja,
       }),
     };
   }

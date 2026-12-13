@@ -38,6 +38,7 @@ export class OrderItemsController {
     return this.service.findOne(id);
   }
 
+  @UseGuards(AuthGuard)
   @Post()
   create(@Body({ schema: createOrderItemSchema }) dados: CreateOrderItemInput) {
     return this.service.create(dados);

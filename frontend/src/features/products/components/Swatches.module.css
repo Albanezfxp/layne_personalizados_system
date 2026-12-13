@@ -74,7 +74,7 @@ label.opcao {
 .pequeno .mais {
   min-inline-size: 20px;
   block-size: 20px;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
 }
 
 .pequeno .opcao {
@@ -85,4 +85,19 @@ label.opcao {
 .pequeno .ponto {
   inline-size: 14px;
   block-size: 14px;
+}
+
+/* Alvo de toque: o ponto continua com 22px, a área clicável tem 44px de altura */
+label.opcao {
+  inline-size: 36px;
+  block-size: 44px;
+}
+
+.opcaoMais .mais {
+  min-block-size: 44px;
+}
+
+.pequeno label.opcao {
+  inline-size: 28px;
+  block-size: 44px;
 }

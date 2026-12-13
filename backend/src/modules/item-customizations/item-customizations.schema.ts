@@ -18,7 +18,7 @@ const modeSchema = z.enum(['EDITOR_2D', 'UPLOAD_SIMPLES'], {
   error: 'Modo de personalização inválido. Use EDITOR_2D ou UPLOAD_SIMPLES',
 });
 
-const baseSchema = z.object({
+export const baseSchema = z.object({
   orderItemId: z
     .string({ error: 'O item do pedido é obrigatório' })
     .min(1, 'O item do pedido é obrigatório'),
@@ -34,7 +34,7 @@ const baseSchema = z.object({
 type Candidate = { mode?: string; designJson?: unknown };
 
 // Modo UPLOAD_SIMPLES não pode ter designJson.
-function validarModo(data: Candidate, ctx: z.RefinementCtx) {
+export function validarModo(data: Candidate, ctx: z.RefinementCtx) {
   if (
     data.mode === 'UPLOAD_SIMPLES' &&
     data.designJson !== undefined &&

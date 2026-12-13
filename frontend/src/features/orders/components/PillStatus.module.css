@@ -6,7 +6,7 @@
   border-radius: var(--raio-pill);
   background: var(--fundo);
   color: var(--texto);
-  font: 700 11.5px/1.3 var(--fonte-titulo);
+  font: 700 12px/1.3 var(--fonte-titulo);
   white-space: nowrap;
 }
 
@@ -22,12 +22,6 @@
   --fundo: var(--cor-status-recebido-fundo);
   --texto: var(--cor-status-recebido-texto);
   --ponto: var(--cor-status-recebido);
-}
-
-.pill[data-status='aguardando'] {
-  --fundo: var(--cor-status-aguardando-fundo);
-  --texto: var(--cor-status-aguardando-texto);
-  --ponto: var(--cor-status-aguardando);
 }
 
 .pill[data-status='producao'] {
