@@ -45,3 +45,19 @@ skills-lock.json
 
 # Arquivos temporários do playwright-cli
 .playwright-cli/
+
+# Capturas e roteiros de teste
+output/
+
+# Material de trabalho: fica só na máquina, não faz parte do sistema
+canecas/
+impressao/
+/*.mp4
+.impeccable/
+/CLAUDE.md
+/DESIGN.md
+AGENTS.md
+/inspiracoes/
+/prompts/
+/relatorios/
+/todo/
