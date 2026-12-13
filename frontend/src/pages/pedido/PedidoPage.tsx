@@ -6,7 +6,7 @@ import { LinhaDoTempo, type MarcoStatus } from '../../features/orders/components
 import { ROTULO_PAGAMENTO } from '../../features/orders/statusPedido'
 import type { StatusPagamento, StatusPedido, TipoEntrega } from '../../features/orders/tipos'
 import { api, ErroApi } from '../../lib/api'
-import { linkWhatsapp } from '../../lib/whatsapp'
+import { useWhatsappSuporte } from '../../features/configuracoes/configuracoesPublicas'
 import { formatarPreco } from '../../utils/formatarPreco'
 import styles from './PedidoPage.module.css'
 import { Button } from '@/components/ui/Button'
@@ -40,6 +40,7 @@ const centavos = (valor: string) => Math.round(Number(valor) * 100)
 const focar = (titulo: HTMLHeadingElement | null) => titulo?.focus({ preventScroll: true })
 
 export default function PedidoPage() {
+  const whatsapp = useWhatsappSuporte()
   const { token = '' } = useParams()
   const { quantidade } = useCarrinho()
   const [tentativa, setTentativa] = useState(0)
@@ -76,7 +77,7 @@ export default function PedidoPage() {
             <p className={styles.apoio}>Confira o link que enviamos por e-mail.</p>
             <div className={styles.acoes}>
               <Button to="/catalogo">Ver o catálogo</Button>
-              <a className={styles.whats} href={linkWhatsapp('Oi! Não consegui abrir o link do meu pedido.')} target="_blank" rel="noopener noreferrer">
+              <a className={styles.whats} href={whatsapp.link('Oi! Não consegui abrir o link do meu pedido.')} target="_blank" rel="noopener noreferrer">
                 Falar no WhatsApp
               </a>
             </div>
@@ -93,7 +94,7 @@ export default function PedidoPage() {
             </p>
             <div className={styles.acoes}>
               <Button onClick={() => setTentativa((n) => n + 1)}>Tentar de novo</Button>
-              <a className={styles.whats} href={linkWhatsapp('Oi! A página do meu pedido não está carregando.')} target="_blank" rel="noopener noreferrer">
+              <a className={styles.whats} href={whatsapp.link('Oi! A página do meu pedido não está carregando.')} target="_blank" rel="noopener noreferrer">
                 Falar no WhatsApp
               </a>
             </div>
@@ -140,7 +141,7 @@ export default function PedidoPage() {
             </p>
             <a
               className={styles.whats}
-              href={linkWhatsapp(`Oi! Tenho uma dúvida sobre o pedido #${pedido.number}.`)}
+              href={whatsapp.link(`Oi! Tenho uma dúvida sobre o pedido #${pedido.number}.`)}
               target="_blank"
               rel="noopener noreferrer"
             >

@@ -6,7 +6,6 @@ import {
   tamanhoElemento,
   type ElementoArte,
   type Faixa,
-  type Fundo,
   type Lado,
 } from './personalizacao'
 
@@ -14,7 +13,7 @@ import {
  * Projeção da arte no cilindro, feita em canvas.
  *
  * 1. A arte é desenhada UMA vez, plana, numa faixa que dá a volta (u em unidades do SVG do produto,
- *    PX_POR_UNIDADE pixels por unidade): fundo, imagens e textos de cada lado, recortados no lado.
+ *    PX_POR_UNIDADE pixels por unidade): imagens e textos de cada lado, recortados no lado.
  * 2. Para mostrar o produto num ângulo, cada coluna de pixels do cilindro amostra a faixa no ponto
  *    que fica ali (u = (phi + ângulo) * raio) e comprime conforme a curvatura.
  *
@@ -48,7 +47,6 @@ export interface EntradaPlana {
   lados: Lado[]
   /** Só os elementos que vão para a impressão, do fundo para o topo. */
   elementos: ElementoArte[]
-  fundo: Fundo | null
   imagem: (url: string) => HTMLImageElement | undefined
 }
 
@@ -69,35 +67,20 @@ export interface EntradaLado {
   /** Pixels por unidade do SVG. */
   K: number
   elementos: ElementoArte[]
-  fundo: Fundo | null
   imagem: (url: string) => HTMLImageElement | undefined
   /** Raio dos cantos do recorte: só a prévia arredonda; a impressão sai com cantos retos. */
   cantos?: number
 }
 
-/** Desenha um lado da arte (fundo, imagens e textos), recortado nos limites dele. */
+/** Desenha um lado da arte (imagens e textos), recortado nos limites dele. */
 export function desenharLado(g: CanvasRenderingContext2D, e: EntradaLado) {
-  const { x, largura, altura, K, fundo, imagem } = e
+  const { x, largura, altura, K, imagem } = e
   const larguraUnidades = larguraLado(e.faixa, e.lado)
   g.save()
   g.beginPath()
   if (e.cantos && typeof g.roundRect === 'function') g.roundRect(x, 0, largura, altura, e.cantos)
   else g.rect(x, 0, largura, altura)
   g.clip()
-
-  if (fundo?.tipo === 'cor') {
-    g.fillStyle = fundo.cor
-    g.fillRect(x, 0, largura, altura)
-  } else if (fundo?.tipo === 'imagem') {
-    const img = imagem(fundo.imagem.url)
-    if (img?.complete && img.naturalWidth > 0) {
-      // Cobre a área inteira (corta o que sobra), centralizada.
-      const escala = Math.max(largura / img.naturalWidth, altura / img.naturalHeight)
-      const w = img.naturalWidth * escala
-      const h = img.naturalHeight * escala
-      g.drawImage(img, x + (largura - w) / 2, (altura - h) / 2, w, h)
-    }
-  }
 
   for (const el of e.elementos.filter((el) => el.lado === e.lado)) {
     const { w, h, fonte } = tamanhoElemento(el, e.faixa.area.h)
@@ -124,11 +107,11 @@ export function desenharLado(g: CanvasRenderingContext2D, e: EntradaLado) {
   g.restore()
 }
 
-/** Desenha a arte plana da prévia (a faixa que dá a volta no produto). */
-export function desenharFaixaPlana({ faixa, lados, elementos, fundo, imagem }: EntradaPlana): FaixaPlana {
+/** Desenha a arte plana da prévia (a faixa que dá a volta no produto, ou só a arte 360°). */
+export function desenharFaixaPlana({ faixa, lados, elementos, imagem }: EntradaPlana): FaixaPlana {
   const K = PX_POR_UNIDADE
   const C = faixa.circunferencia
-  const largura = Math.ceil(C * K)
+  const largura = Math.ceil((faixa.voltaInteira ? faixa.larguraVolta : C) * K)
   const altura = Math.ceil(faixa.area.h * K)
   const folga = Math.ceil(AMOSTRA_MAX * K)
 
@@ -138,13 +121,19 @@ export function desenharFaixaPlana({ faixa, lados, elementos, fundo, imagem }: E
   const g = plano.getContext('2d')
   if (!g) throw new Error('Canvas 2D indisponível')
 
+  // 360°: a arte tem começo e fim (no cabo), não precisa das cópias que fecham a volta.
+  if (faixa.voltaInteira) {
+    desenharLado(g, { faixa, lado: 'volta', x: 0, largura, altura, K, elementos, imagem })
+    return { canvas: plano, folga: 0 }
+  }
+
   for (const lado of lados) {
     const larg = larguraLado(faixa, lado)
     const inicio = modulo(centroLado(faixa, lado) - larg / 2, C)
     // Três cópias: o lado pode cruzar a emenda da faixa.
     for (const volta of [-1, 0, 1]) {
       const x = (inicio + volta * C) * K
-      desenharLado(g, { faixa, lado, x, largura: larg * K, altura, K, elementos, fundo, imagem, cantos: 6 * K })
+      desenharLado(g, { faixa, lado, x, largura: larg * K, altura, K, elementos, imagem, cantos: 6 * K })
     }
   }
 
@@ -185,10 +174,22 @@ export function projetarNoCilindro(
     if (s <= -1 || s >= 1) continue
     const cos = Math.sqrt(1 - s * s)
     const u = modulo((Math.asin(s) + angulo) * raio, C)
+    let origem = u * K + plano.folga
+    let esticar = 1
+    if (faixa.voltaInteira) {
+      // Distância até o centro da arte, no cilindro; além do arco fica o cabo, sem arte.
+      const delta = modulo(u - centroLado(faixa, 'volta') + C / 2, C) - C / 2
+      if (Math.abs(delta) > faixa.arcoVolta / 2) continue
+      esticar = faixa.larguraVolta / faixa.arcoVolta
+      origem = (delta * esticar + faixa.larguraVolta / 2) * K
+    }
     // Quanto da faixa cabe nesta coluna: cresce perto das bordas, onde a superfície "foge" de lado.
     const trecho = Math.min(1 / (escala * Math.max(cos, 0.04)), AMOSTRA_MAX)
-    const sw = trecho * K
-    ctx.drawImage(plano.canvas, u * K + plano.folga - sw / 2, 0, sw, plano.canvas.height, dx, topo, 1, alto)
+    const sw = trecho * K * esticar
+    // Na arte 360° a coluna desce junto com a curva da boca e do fundo.
+    const curvaTopo = faixa.curva ? faixa.curva.topo * cos * escala : 0
+    const curvaBase = faixa.curva ? faixa.curva.base * cos * escala : 0
+    ctx.drawImage(plano.canvas, origem - sw / 2, 0, sw, plano.canvas.height, dx, topo + curvaTopo, 1, alto + curvaBase - curvaTopo)
   }
 
   // Luz do cilindro: escurece a arte nas bordas e deixa o brilho no centro, como o corpo do produto.
@@ -201,6 +202,6 @@ export function projetarNoCilindro(
   luz.addColorStop(0.78, 'rgb(0 0 0 / 0.1)')
   luz.addColorStop(1, 'rgb(0 0 0 / 0.28)')
   ctx.fillStyle = luz
-  ctx.fillRect(x0, topo, x1 - x0, alto)
+  ctx.fillRect(x0, topo, x1 - x0, alto + (faixa.curva ? faixa.curva.base * escala : 0))
   ctx.restore()
 }

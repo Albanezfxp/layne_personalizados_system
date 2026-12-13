@@ -59,3 +59,25 @@
     padding: 0 var(--gutter);
   }
 }
+
+/* Celular: presa no topo, com o botão do menu à esquerda, na mesma linha. */
+@media (max-width: 700px) {
+  .barra {
+    position: sticky;
+    top: 0;
+  }
+}
+
+/* Celular: com "Ocultar valores" na barra, a conta fica só no avatar para caber. */
+@media (max-width: 700px) {
+  .barra:has(:global(#ocultar-valores)) .perfilTexto {
+    display: none;
+  }
+}
+
+/* Telas muito estreitas: o avatar sai para o botão não passar por baixo do menu. */
+@media (max-width: 360px) {
+  .barra:has(:global(#ocultar-valores)) .perfil {
+    display: none;
+  }
+}

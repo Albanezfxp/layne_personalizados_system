@@ -23,13 +23,12 @@ import { escolherFolha, lerImpressao } from '../folhaImpressao'
 import { produtoDoItem } from '../produtoDoItem'
 import { vistasNaCaneca } from '../simulacaoCaneca'
 import { useUrlArte } from '../useUrlArte'
-import type { SituacaoPrazo } from '../prazo'
+import { TempoDoPedido } from '../../orders/components/TempoDoPedido'
+import { enderecoDeEntrega } from '../../orders/endereco'
 import styles from './FichaProducao.module.css'
 
 interface FichaProducaoProps {
   id: string
-  /** Prazo calculado pela fila (o detalhe do pedido não traz). */
-  prazo: SituacaoPrazo | null
   onVoltar: () => void
   /** Chamado ao pedir a mudança de status, antes da resposta. */
   onAntesDeAlterar: (id: string) => void
@@ -41,7 +40,7 @@ interface FichaProducaoProps {
  * Ficha de produção: arte final, dados da personalização e a próxima etapa (variação 3 do design).
  * Item sem personalização mostra só o produto, sem arte nem downloads.
  */
-export function FichaProducao({ id, prazo, onVoltar, onAntesDeAlterar, onAlterado }: FichaProducaoProps) {
+export function FichaProducao({ id, onVoltar, onAntesDeAlterar, onAlterado }: FichaProducaoProps) {
   const { pedido, carregando, atualizando, erro, recarregar } = usePedido(id)
 
   return (
@@ -73,7 +72,6 @@ export function FichaProducao({ id, prazo, onVoltar, onAntesDeAlterar, onAlterad
           <Conteudo
             key={pedido.id}
             pedido={pedido}
-            prazo={prazo}
             onAntesDeAlterar={() => onAntesDeAlterar(pedido.id)}
             onAlterado={() => {
               recarregar()
@@ -88,12 +86,10 @@ export function FichaProducao({ id, prazo, onVoltar, onAntesDeAlterar, onAlterad
 
 function Conteudo({
   pedido,
-  prazo,
   onAntesDeAlterar,
   onAlterado,
 }: {
   pedido: PedidoDetalhe
-  prazo: SituacaoPrazo | null
   onAntesDeAlterar: () => void
   onAlterado: () => void
 }) {
@@ -184,7 +180,7 @@ function Conteudo({
           <ArteFinal item={item} numero={pedido.number} producaoIniciada={producaoIniciada} />
 
           <div className={styles.lateral}>
-            <Personalizacao item={item} pedido={pedido} prazo={prazo} />
+            <Personalizacao item={item} pedido={pedido} />
 
             <section className={cn(styles.card, styles.acaoCard)} aria-label="Próxima etapa">
               {acao && proximo ? (
@@ -436,17 +432,32 @@ function ArteFinal({
             </div>
           )}
 
+          {!impressao && (
+            <Button
+              variante="secundario"
+              tamanho="compacto"
+              disabled={!arteHd || baixando !== null}
+              title={arteHd ? undefined : 'A arte final ainda não foi gerada'}
+              onClick={() => baixar('png')}
+            >
+              <Icone nome="baixar" tamanho={18} />
+              {baixando === 'png' ? 'Baixando…' : 'Arte em alta (PNG)'}
+            </Button>
+          )}
+
+          <details className={styles.outros}>
+            <summary>Outros formatos</summary>
           <label className={styles.opcaoImpressao}>
             <input type="checkbox" checked={espelharAvulsa} onChange={(e) => setEspelharAvulsa(e.target.checked)} />
             Espelhar a arte avulsa
           </label>
           <div className={styles.downloads}>
-            {(['png', 'jpeg', 'pdf'] as const).map((formato) => (
+            {(['png', 'jpeg', 'pdf'] as const).filter((f) => f !== 'png' || impressao).map((formato) => (
               <Button
                 key={formato}
-                variante={formato === 'png' ? 'secundario' : 'contorno'}
+                variante="contorno"
                 tamanho="compacto"
-                className={formato === 'png' ? styles.downloadPrincipal : styles.downloadSecundario}
+                className={styles.downloadSecundario}
                 disabled={!arteHd || baixando !== null}
                 title={arteHd ? undefined : 'A arte final ainda não foi gerada'}
                 onClick={() => baixar(formato)}
@@ -485,6 +496,7 @@ function ArteFinal({
               Design (JSON)
             </Button>
           </div>
+          </details>
           {erroDownload && (
             <p className={styles.erroDownload} role="alert">
               {erroDownload}
@@ -498,12 +510,12 @@ function ArteFinal({
   )
 }
 
-function Personalizacao({ item, pedido, prazo }: { item: ItemPedido; pedido: PedidoDetalhe; prazo: SituacaoPrazo | null }) {
+function Personalizacao({ item, pedido }: { item: ItemPedido; pedido: PedidoDetalhe }) {
   const c = item.customization
   const entrega =
     pedido.deliveryType === 'RETIRADA'
       ? 'Retirada na loja'
-      : `Envio${pedido.addressCity ? ` · ${pedido.addressCity}${pedido.addressState ? `/${pedido.addressState}` : ''}` : ''}`
+      : ['Envio', enderecoDeEntrega(pedido)].filter(Boolean).join(' · ')
 
   return (
     <section className={styles.card} aria-labelledby={`personalizacao-${item.id}`}>
@@ -535,8 +547,10 @@ function Personalizacao({ item, pedido, prazo }: { item: ItemPedido; pedido: Ped
         )}
         <dt>Entrega</dt>
         <dd>{entrega}</dd>
-        <dt>Prazo</dt>
-        <dd data-tom={prazo?.tom ?? 'sem'}>{prazo?.rotulo ?? 'Sem prazo'}</dd>
+        <dt>Pedido feito</dt>
+        <dd>
+          <TempoDoPedido iso={pedido.createdAt} />
+        </dd>
       </dl>
 
       {c && (

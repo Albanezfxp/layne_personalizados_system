@@ -1,7 +1,14 @@
 import { api } from '../../lib/api'
-import { atualizarCache, CHAVES, descartarRespostasPendentes, invalidar } from '../admin/cacheDados'
+import {
+  atualizarCache,
+  CHAVES,
+  descartarRespostasPendentes,
+  invalidar,
+  invalidarComPrefixo,
+  PREFIXO_VISAO_GERAL,
+} from '../admin/cacheDados'
 import { ORIGEM_DESTA_ABA } from '../admin/eventosPainel'
-import type { PedidoFila, Periodo } from '../admin/tipos'
+import type { PedidoFila } from '../admin/tipos'
 import { useDadosEmCache } from '../admin/useDadosEmCache'
 import type { PedidoDetalhe, PedidoResumo, RespostaLista, StatusPedido } from './tipos'
 
@@ -67,8 +74,6 @@ export function usePedido(id: string | undefined): EstadoPedido {
   }
 }
 
-const PERIODOS: Periodo[] = ['hoje', '7d', 'mes']
-
 /** Leva o novo status ao que está guardado; a Visão geral (contagens e fila) é buscada de novo. */
 function aplicarStatusNoCache(id: string, status: StatusPedido) {
   descartarRespostasPendentes()
@@ -80,14 +85,14 @@ function aplicarStatusNoCache(id: string, status: StatusPedido) {
       ? fila.filter((p) => p.id !== id)
       : fila.map((p) => (p.id === id ? { ...p, status: status as PedidoFila['status'] } : p)),
   )
-  PERIODOS.forEach((periodo) => invalidar(CHAVES.visaoGeral(periodo)))
+  invalidarComPrefixo(PREFIXO_VISAO_GERAL)
 }
 
 /** Sem confirmação não dá para saber se a mudança valeu: nada do que ela afeta é reaproveitado. */
 function invalidarPedido(id: string) {
   descartarRespostasPendentes()
-  const afetadas = [CHAVES.pedido(id), CHAVES.pedidos, CHAVES.fila, ...PERIODOS.map(CHAVES.visaoGeral)]
-  afetadas.forEach(invalidar)
+  ;[CHAVES.pedido(id), CHAVES.pedidos, CHAVES.fila].forEach(invalidar)
+  invalidarComPrefixo(PREFIXO_VISAO_GERAL)
 }
 
 /** `PATCH /orders/:id/status`. O backend registra o histórico e avisa o cliente por e-mail. */

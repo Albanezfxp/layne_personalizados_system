@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { PrismaService } from '../../database/prisma.service.js';
 import type { EmailDispatcherService } from '../emails/email-dispatcher.service.js';
+import { settingsMock } from '../settings/settings.test-helpers.js';
+import type { SettingsService } from '../settings/settings.service.js';
 import { OrdersService } from './orders.service.js';
 
 function setup(statusAtual = 'RECEBIDO') {
@@ -36,6 +38,8 @@ function setup(statusAtual = 'RECEBIDO') {
     emails as unknown as EmailDispatcherService,
     {} as never,
     { emitir: vi.fn() } as never,
+    settingsMock() as unknown as SettingsService,
+    {} as never,
   );
   return { service, tx, emails, order };
 }
@@ -52,6 +56,8 @@ describe('OrdersService.notifyReceived — e-mail de pedido recebido', () => {
       emails as unknown as EmailDispatcherService,
       {} as never,
       { emitir: vi.fn() } as never,
+      settingsMock() as unknown as SettingsService,
+      {} as never,
     );
     return { service, prisma, emails };
   }

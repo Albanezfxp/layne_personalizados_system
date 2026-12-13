@@ -4,7 +4,7 @@ import {
   PRODUTOS,
   templateDe,
   variantesDe,
-} from '../../../prisma/seed-data/catalogo.js';
+} from '../../catalogo-fixo/catalogo.js';
 import {
   formatarAreaCm,
   mapearProduto,
@@ -22,6 +22,7 @@ function doSeed(slug: string): ProdutoBanco {
     description: p.description,
     basePrice: p.basePrice,
     isCustomizable: p.isCustomizable,
+    onDemand: false,
     artKey: p.artKey,
     capacity: p.capacity,
     highlight: p.highlight,
@@ -53,6 +54,12 @@ describe('conversões', () => {
 });
 
 describe('mapearProduto', () => {
+  it('sobDemanda reflete onDemand (sempre presente)', () => {
+    expect(mapearProduto(doSeed('caneca-branca')).sobDemanda).toBe(false);
+    const r = mapearProduto({ ...doSeed('caneca-branca'), onDemand: true });
+    expect(r.sobDemanda).toBe(true);
+  });
+
   it('caneca: volta total de 21 × 9,7 cm, espelhada, em sublimação', () => {
     const r = mapearProduto(doSeed('caneca-branca'));
     expect(r).toMatchObject({

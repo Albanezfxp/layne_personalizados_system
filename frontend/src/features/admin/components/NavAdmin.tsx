@@ -1,5 +1,5 @@
 import { useContext, useEffect, useRef, useState } from 'react'
-import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/useAuth'
 import { MENU_ADMIN } from '../navegacao'
 import { NovidadesFilaContext } from '../NovidadesFilaContext'
@@ -13,6 +13,21 @@ import styles from './NavAdmin.module.css'
  */
 export function NavAdmin({ contadores }: { contadores: ContadoresMenu }) {
   const [aberto, setAberto] = useState(false)
+  // Celular: o menu abre pelo botão de três pingos e fecha ao trocar de tela ou com Esc.
+  const [menu, setMenu] = useState(false)
+  const botaoMenu = useRef<HTMLButtonElement>(null)
+  const { pathname } = useLocation()
+  useEffect(() => setMenu(false), [pathname])
+  useEffect(() => {
+    if (!menu) return
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      setMenu(false)
+      botaoMenu.current?.focus()
+    }
+    document.addEventListener('keydown', tecla)
+    return () => document.removeEventListener('keydown', tecla)
+  }, [menu])
   const navRef = useRef<HTMLElement>(null)
   const timer = useRef<number | undefined>(undefined)
   const { logout } = useAuth()
@@ -51,8 +66,24 @@ export function NavAdmin({ contadores }: { contadores: ContadoresMenu }) {
   useEffect(() => cancelarFechamento, [])
 
   return (
-    <div className={styles.slot}>
+    <div className={styles.slot} data-menu={menu}>
+      <button
+        ref={botaoMenu}
+        type="button"
+        className={styles.hamburguer}
+        aria-label={menu ? 'Fechar o menu' : 'Abrir o menu'}
+        aria-expanded={menu}
+        aria-controls="menu-painel"
+        onClick={() => setMenu((v) => !v)}
+      >
+        <span className={styles.risco} />
+        <span className={styles.risco} />
+        <span className={styles.risco} />
+        {!menu && novos > 0 && <span className={styles.avisoMenu} />}
+      </button>
+      {menu && <div className={styles.veu} aria-hidden="true" onClick={() => setMenu(false)} />}
       <nav
+        id="menu-painel"
         ref={navRef}
         className={styles.nav}
         aria-label="Menu do painel"
@@ -77,9 +108,6 @@ export function NavAdmin({ contadores }: { contadores: ContadoresMenu }) {
 
         {MENU_ADMIN.map((grupo) => (
           <div key={grupo.titulo} className={styles.grupoLista} role="group" aria-label={grupo.titulo}>
-            <div className={`${styles.grupo} ${styles.rot}`} aria-hidden="true">
-              {grupo.titulo}
-            </div>
             {grupo.itens.map((item) => {
               const n = item.contador ? valores[item.contador] : 0
               const chegada = item.contador === 'producao'
@@ -90,6 +118,7 @@ export function NavAdmin({ contadores }: { contadores: ContadoresMenu }) {
                   to={item.caminho}
                   end
                   className={({ isActive }) => `${styles.item} ${isActive ? styles.ativo : ''}`}
+                  onClick={() => setMenu(false)}
                 >
                   <span className={styles.ic}>
                     <IconeAdmin nome={item.icone} />

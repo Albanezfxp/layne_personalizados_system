@@ -17,6 +17,7 @@ import { AuthGuard, extrairToken } from './auth.guard.js';
 import { loginSchema, type LoginDto } from './auth.schema.js';
 import { AuthService } from './auth.service.js';
 import { LoginRateLimitGuard } from './login-rate-limit.guard.js';
+import { COOKIE_PROPRIETARIO, opcoesCookieProprietario } from './owner.service.js';
 
 @Controller('auth')
 export class AuthController {
@@ -54,6 +55,7 @@ export class AuthController {
   @HttpCode(204)
   logout(@Res({ passthrough: true }) res: Response): void {
     res.clearCookie(this.config.cookieName, this.opcoesCookie());
+    res.clearCookie(COOKIE_PROPRIETARIO, opcoesCookieProprietario(this.config));
   }
 
   @Get('me')

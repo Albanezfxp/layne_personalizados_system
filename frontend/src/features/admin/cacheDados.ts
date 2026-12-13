@@ -1,5 +1,6 @@
 import { limparUrlsMiniatura } from './cacheUrlMiniatura'
-import type { Periodo } from './tipos'
+import { chaveDoFiltro } from './filtroPeriodo'
+import type { FiltroPeriodo } from './tipos'
 
 /*
  * Últimas respostas do painel, para a tela reabrir já com elas enquanto busca as novas
@@ -7,11 +8,17 @@ import type { Periodo } from './tipos'
  * e são apagados quando a sessão começa ou acaba (limparDadosDoPainel).
  */
 
+/** Todas as chaves da Visão geral (um atalho ou um período livre) começam assim. */
+export const PREFIXO_VISAO_GERAL = 'visao-geral:'
+
 export const CHAVES = {
-  visaoGeral: (periodo: Periodo) => `visao-geral:${periodo}`,
+  visaoGeral: (filtro: FiltroPeriodo) => `${PREFIXO_VISAO_GERAL}${chaveDoFiltro(filtro)}`,
   fila: 'fila-producao',
   pedidos: 'pedidos',
   produtos: 'produtos-painel',
+  clientes: 'clientes-painel',
+  configuracoes: 'configuracoes-painel',
+  frete: 'frete-painel',
   pedido: (id: string) => `pedido:${id}`,
   /** Chave de uma ficha (`pedido:<id>`). */
   ehPedido: (chave: string) => chave.startsWith('pedido:'),
@@ -90,6 +97,13 @@ export function atualizarCache<T>(chave: string, mudar: (valor: T) => T) {
   avisar()
 }
 
+/** `atualizarCache` em todas as chaves guardadas que começam com `prefixo`. */
+export function atualizarComPrefixo<T>(prefixo: string, mudar: (valor: T) => T) {
+  for (const chave of [...entradas.keys()]) {
+    if (chave.startsWith(prefixo)) atualizarCache(chave, mudar)
+  }
+}
+
 /** O guardado ficou velho: a tela aberta nele busca de novo; sem tela aberta, é apagado. */
 export function invalidar(chave: string) {
   const daChave = observadores.get(chave)
@@ -98,6 +112,12 @@ export function invalidar(chave: string) {
   } else if (entradas.delete(chave)) {
     avisar()
   }
+}
+
+/** `invalidar` em todas as chaves que começam com `prefixo` (guardadas ou com tela aberta). */
+export function invalidarComPrefixo(prefixo: string) {
+  const chaves = new Set([...entradas.keys(), ...observadores.keys()])
+  chaves.forEach((chave) => chave.startsWith(prefixo) && invalidar(chave))
 }
 
 /**

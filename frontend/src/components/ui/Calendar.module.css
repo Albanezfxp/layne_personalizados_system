@@ -1,0 +1,200 @@
+/* Tamanho de cada dia: 44px em tela de toque (alvo mínimo), 36px com mouse. */
+.calendario {
+  --cel: 36px;
+  width: fit-content;
+  padding: 12px;
+  user-select: none;
+}
+
+@media (pointer: coarse) {
+  .calendario {
+    --cel: 44px;
+  }
+}
+
+.cabecalho {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  margin-bottom: 8px;
+}
+
+.titulo {
+  position: relative;
+  flex: 1;
+  height: 20px;
+  overflow: hidden;
+  color: var(--cor-texto-forte);
+  font: 600 14px/20px var(--fonte-corpo);
+  text-align: center;
+}
+
+.tituloMes::first-letter {
+  text-transform: uppercase;
+}
+
+.tituloMes {
+  position: absolute;
+  inset: 0;
+}
+
+.nav {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--cor-texto-apoio);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-rapida) var(--ease-padrao),
+    color var(--dur-rapida) var(--ease-padrao),
+    transform var(--dur-rapida) var(--ease-padrao);
+}
+
+@media (pointer: coarse) {
+  .nav {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+.nav:hover {
+  background: var(--cinza-segmento);
+  color: var(--cor-texto-forte);
+}
+
+.nav:active {
+  transform: scale(0.95);
+}
+
+.nav:disabled {
+  opacity: 0.3;
+  pointer-events: none;
+}
+
+.nav:focus-visible,
+.dia:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+.semana {
+  display: flex;
+}
+
+.diaSemana {
+  display: grid;
+  place-items: center;
+  width: var(--cel);
+  height: 32px;
+  color: var(--cor-texto-apoio);
+  font: 600 12px/1 var(--fonte-corpo);
+  text-transform: uppercase;
+}
+
+/* A janela corta o deslize do mês; o respiro evita cortar o contorno de foco. */
+.janela {
+  margin: -4px;
+  padding: 4px;
+  overflow: hidden;
+}
+
+.grade {
+  position: relative;
+  height: calc(var(--cel) * 6);
+}
+
+.mes {
+  position: absolute;
+  inset: 0;
+}
+
+.linha {
+  display: flex;
+}
+
+.vazia,
+.celula {
+  position: relative;
+  width: var(--cel);
+  height: var(--cel);
+}
+
+/* Faixa do período (e a prévia que acompanha o ponteiro) */
+.naFaixa {
+  background: var(--cinza-segmento);
+}
+
+.pontaEsquerda {
+  border-top-left-radius: 10px;
+  border-bottom-left-radius: 10px;
+}
+
+.pontaDireita {
+  border-top-right-radius: 10px;
+  border-bottom-right-radius: 10px;
+}
+
+.dia {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--cel);
+  height: var(--cel);
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--cor-texto-forte);
+  font: 500 14px/1 var(--fonte-corpo);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color var(--dur-rapida) var(--ease-padrao);
+}
+
+.dia:hover:not(.marcado):not(.fora) {
+  background: var(--cinza-card);
+}
+
+.diaNaFaixa:hover:not(.marcado):not(.fora) {
+  background: rgb(61 61 61 / 0.12);
+}
+
+.marcado {
+  color: var(--cor-sobre-escura);
+}
+
+.fora {
+  cursor: not-allowed;
+  opacity: 0.3;
+}
+
+.pilula {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  background: var(--cor-escura);
+}
+
+.numero {
+  position: relative;
+  transition: transform var(--dur-rapida) var(--ease-padrao);
+}
+
+.dia:active:not(.fora) .numero {
+  transform: scale(0.9);
+}
+
+.hoje {
+  position: absolute;
+  bottom: 5px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--cor-marca);
+}

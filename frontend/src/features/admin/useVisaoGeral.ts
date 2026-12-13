@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { CHAVES } from './cacheDados'
 import { aoAtualizarPainel } from './eventosPainel'
 import { buscarNoPainel } from './loteDashboard'
-import type { ContadoresMenu, Periodo, VisaoGeral } from './tipos'
+import type { ContadoresMenu, FiltroPeriodo, VisaoGeral } from './tipos'
 import { useDadosEmCache } from './useDadosEmCache'
 
 export interface EstadoVisaoGeral {
@@ -15,9 +15,9 @@ export interface EstadoVisaoGeral {
 }
 
 /** Dados da Visão geral (parte `visao-geral` do lote do painel). */
-export function useVisaoGeral(periodo: Periodo): EstadoVisaoGeral {
-  const { dados, buscando, erro, recarregar } = useDadosEmCache(CHAVES.visaoGeral(periodo), () =>
-    buscarNoPainel('visao-geral', periodo),
+export function useVisaoGeral(filtro: FiltroPeriodo): EstadoVisaoGeral {
+  const { dados, buscando, erro, recarregar } = useDadosEmCache(CHAVES.visaoGeral(filtro), () =>
+    buscarNoPainel('visao-geral', filtro),
   )
   // Período ainda sem dados: os anteriores ficam na tela enquanto ele carrega.
   const [ultimos, setUltimos] = useState<VisaoGeral | null>(null)

@@ -1,7 +1,8 @@
 import { api } from '../../lib/api'
 import { sessaoDoCache } from './cacheDados'
 import { guardarUrlsDaFila } from './cacheUrlMiniatura'
-import type { ContadoresMenu, PedidoFila, Periodo, VendaRecente, VisaoGeral } from './tipos'
+import { chaveDoFiltro, paramsDoFiltro } from './filtroPeriodo'
+import type { ContadoresMenu, FiltroPeriodo, PedidoFila, VendaRecente, VisaoGeral } from './tipos'
 
 /*
  * Junta as consultas do painel numa só chamada a `GET /dashboard/lote`.
@@ -35,7 +36,7 @@ const CAMPOS = {
 
 interface Lote {
   partes: Set<keyof Partes>
-  periodo?: Periodo
+  filtro?: FiltroPeriodo
   resposta: Promise<RespostaLote>
 }
 
@@ -49,7 +50,7 @@ function abrirLote(): Lote {
     resposta: new Promise<void>((resolver) => setTimeout(resolver)).then(async () => {
       if (aberto === lote) aberto = null
       const query = new URLSearchParams({ incluir: [...lote.partes].sort().join(',') })
-      if (lote.periodo) query.set('periodo', lote.periodo)
+      if (lote.filtro) paramsDoFiltro(lote.filtro).forEach((valor, nome) => query.set(nome, valor))
       const sessao = sessaoDoCache()
       const dados = await api<RespostaLote>(`/dashboard/lote?${query}`)
       // Guarda na chegada: a validade das URLs conta a partir daqui.
@@ -64,16 +65,18 @@ function abrirLote(): Lote {
   return lote
 }
 
-export function buscarNoPainel(parte: 'visao-geral', periodo: Periodo): Promise<VisaoGeral>
+export function buscarNoPainel(parte: 'visao-geral', filtro: FiltroPeriodo): Promise<VisaoGeral>
 export function buscarNoPainel<P extends Exclude<keyof Partes, 'visao-geral'>>(
   parte: P,
 ): Promise<Partes[P]>
-export async function buscarNoPainel(parte: keyof Partes, periodo?: Periodo) {
+export async function buscarNoPainel(parte: keyof Partes, filtro?: FiltroPeriodo) {
   // Dois períodos diferentes não cabem na mesma requisição.
-  if (!aberto || (periodo && aberto.periodo && aberto.periodo !== periodo)) aberto = abrirLote()
+  if (!aberto || (filtro && aberto.filtro && chaveDoFiltro(aberto.filtro) !== chaveDoFiltro(filtro))) {
+    aberto = abrirLote()
+  }
   const lote = aberto
   lote.partes.add(parte)
-  if (periodo) lote.periodo = periodo
+  if (filtro) lote.filtro = filtro
 
   const dados = (await lote.resposta)[CAMPOS[parte]]
   if (dados === undefined) throw new Error(`O lote do painel veio sem "${parte}".`)

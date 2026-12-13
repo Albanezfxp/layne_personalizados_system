@@ -15,7 +15,14 @@ function setup() {
   const payment = modelMock();
   const order = modelMock();
   const notification = modelMock();
-  const prisma = { payment, order, notification, $transaction: vi.fn() };
+  const productVariant = modelMock();
+  const prisma = {
+    payment,
+    order,
+    notification,
+    productVariant,
+    $transaction: vi.fn(),
+  };
   const emails = { dispatch: vi.fn().mockResolvedValue(undefined) };
   const painel = { emitir: vi.fn() };
   const service = new PaymentsService(
@@ -23,7 +30,16 @@ function setup() {
     emails as unknown as EmailDispatcherService,
     painel as unknown as PainelEventosService,
   );
-  return { service, prisma, payment, order, notification, emails, painel };
+  return {
+    service,
+    prisma,
+    payment,
+    order,
+    notification,
+    productVariant,
+    emails,
+    painel,
+  };
 }
 
 describe('PaymentsService', () => {
@@ -322,6 +338,91 @@ describe('PaymentsService', () => {
       const { data } = ctx.order.update.mock.calls[0][0];
       expect(Object.keys(data)).toEqual(['paymentStatus']);
       expect(data).not.toHaveProperty('status');
+    });
+
+    it('na primeira confirmação baixa o estoque das variantes, somando itens iguais', async () => {
+      ctx.payment.findUnique.mockResolvedValue({ id: 'p1', orderId: 'o1' });
+      ctx.order.findUnique.mockResolvedValue({
+        paymentStatus: 'PENDENTE',
+        customer: { email: 'a@b.com' },
+        items: [
+          { variantId: 'v1', quantity: 2 },
+          { variantId: 'v1', quantity: 1 },
+          { variantId: 'v2', quantity: 4 },
+          { variantId: null, quantity: 9 },
+        ],
+      });
+      ctx.payment.update.mockReturnValue('PAYMENT_OP');
+      ctx.order.update.mockReturnValue('ORDER_OP');
+      ctx.notification.upsert.mockReturnValue('NOTIF_OP');
+      ctx.productVariant.update.mockImplementation(
+        (args: { where: { id: string } }) => `ESTOQUE_${args.where.id}`,
+      );
+      ctx.prisma.$transaction.mockResolvedValue([
+        { id: 'p1' },
+        {},
+        { id: 'n1' },
+      ]);
+
+      await ctx.service.markAsPaid('p1');
+
+      expect(ctx.productVariant.update).toHaveBeenCalledTimes(2);
+      expect(ctx.productVariant.update).toHaveBeenCalledWith({
+        where: { id: 'v1' },
+        data: { stock: { decrement: 3 } },
+      });
+      expect(ctx.productVariant.update).toHaveBeenCalledWith({
+        where: { id: 'v2' },
+        data: { stock: { decrement: 4 } },
+      });
+      expect(ctx.prisma.$transaction).toHaveBeenCalledWith([
+        'PAYMENT_OP',
+        'ORDER_OP',
+        'NOTIF_OP',
+        'ESTOQUE_v1',
+        'ESTOQUE_v2',
+      ]);
+    });
+
+    it('não baixa o estoque de produto sob demanda, mas baixa os demais', async () => {
+      ctx.payment.findUnique.mockResolvedValue({ id: 'p1', orderId: 'o1' });
+      ctx.order.findUnique.mockResolvedValue({
+        paymentStatus: 'PENDENTE',
+        customer: { email: 'a@b.com' },
+        items: [
+          { variantId: 'v1', quantity: 5, variant: { product: { onDemand: true } } },
+          { variantId: 'v2', quantity: 4, variant: { product: { onDemand: false } } },
+        ],
+      });
+      ctx.payment.update.mockReturnValue('PAYMENT_OP');
+      ctx.order.update.mockReturnValue('ORDER_OP');
+      ctx.notification.upsert.mockReturnValue('NOTIF_OP');
+      ctx.productVariant.update.mockImplementation(
+        (args: { where: { id: string } }) => `ESTOQUE_${args.where.id}`,
+      );
+      ctx.prisma.$transaction.mockResolvedValue([{ id: 'p1' }, {}, { id: 'n1' }]);
+
+      await ctx.service.markAsPaid('p1');
+
+      expect(ctx.productVariant.update).toHaveBeenCalledTimes(1);
+      expect(ctx.productVariant.update).toHaveBeenCalledWith({
+        where: { id: 'v2' },
+        data: { stock: { decrement: 4 } },
+      });
+    });
+
+    it('confirmação repetida não baixa o estoque de novo', async () => {
+      ctx.payment.findUnique.mockResolvedValue({ id: 'p1', orderId: 'o1' });
+      ctx.order.findUnique.mockResolvedValue({
+        paymentStatus: 'PAGO',
+        customer: { email: 'a@b.com' },
+        items: [{ variantId: 'v1', quantity: 2 }],
+      });
+      ctx.prisma.$transaction.mockResolvedValue([{ id: 'p1' }, {}]);
+
+      await ctx.service.markAsPaid('p1');
+
+      expect(ctx.productVariant.update).not.toHaveBeenCalled();
     });
 
     it('P2025 na transação vira 404', async () => {

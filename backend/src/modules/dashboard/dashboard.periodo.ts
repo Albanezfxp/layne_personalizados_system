@@ -1,4 +1,7 @@
-import type { Periodo } from './dashboard.schema.js';
+import type { Faixa, Periodo } from './dashboard.schema.js';
+
+/** Os períodos fixos do painel ou um dia/período livre escolhido no calendário. */
+export type PeriodoCalculo = Periodo | 'personalizado';
 
 /*
  * Datas do painel no fuso da loja (America/Sao_Paulo, UTC-3 fixo: o Brasil
@@ -74,9 +77,52 @@ export interface Intervalo {
   /** Período equivalente anterior, com a mesma duração decorrida. */
   anteriorInicio: Date;
   anteriorFim: Date;
+  /** Dias (do dia local de `inicio` ao de `fim`), contando o primeiro e o último. */
+  dias: number;
 }
 
-export function intervaloDoPeriodo(periodo: Periodo, agora: Date): Intervalo {
+/** aaaa-mm-dd -> meia-noite local (como instante real). */
+function inicioDaData(data: string): Date {
+  const [a, m, d] = data.split('-').map(Number);
+  return new Date(Date.UTC(a, m - 1, d) + OFFSET_MS);
+}
+
+function diasEntre(inicio: Date, fim: Date): number {
+  return (
+    Math.round((inicioDoDia(fim).getTime() - inicioDoDia(inicio).getTime()) / DIA_MS) + 1
+  );
+}
+
+/**
+ * Dia ou período livre: do começo de `de` até o fim de `ate` (ou agora, se o fim
+ * ainda não chegou), comparado com o trecho de mesma duração logo antes.
+ * Datas no futuro são levadas para hoje.
+ */
+function intervaloDaFaixa(faixa: Faixa, agora: Date): Intervalo {
+  const hoje = inicioDoDia(agora);
+  const inicio = new Date(Math.min(inicioDaData(faixa.de).getTime(), hoje.getTime()));
+  const fimDoDia = inicioDaData(faixa.ate).getTime() + DIA_MS - 1;
+  const fim = new Date(Math.min(fimDoDia, agora.getTime()));
+  const dias = diasEntre(inicio, fim);
+  const anteriorInicio = new Date(inicio.getTime() - dias * DIA_MS);
+  return {
+    inicio,
+    fim,
+    anteriorInicio,
+    anteriorFim: new Date(anteriorInicio.getTime() + (fim.getTime() - inicio.getTime())),
+    dias,
+  };
+}
+
+export function intervaloDoPeriodo(
+  periodo: PeriodoCalculo,
+  agora: Date,
+  faixa?: Faixa,
+): Intervalo {
+  if (periodo === 'personalizado') {
+    if (!faixa) throw new Error('Período personalizado sem datas.');
+    return intervaloDaFaixa(faixa, agora);
+  }
   if (periodo === 'hoje') {
     const inicio = inicioDoDia(agora);
     return {
@@ -84,6 +130,7 @@ export function intervaloDoPeriodo(periodo: Periodo, agora: Date): Intervalo {
       fim: agora,
       anteriorInicio: new Date(inicio.getTime() - DIA_MS),
       anteriorFim: new Date(agora.getTime() - DIA_MS),
+      dias: 1,
     };
   }
   if (periodo === '7d') {
@@ -93,6 +140,7 @@ export function intervaloDoPeriodo(periodo: Periodo, agora: Date): Intervalo {
       fim: agora,
       anteriorInicio: new Date(inicio.getTime() - 7 * DIA_MS),
       anteriorFim: new Date(agora.getTime() - 7 * DIA_MS),
+      dias: 7,
     };
   }
   const inicio = inicioDoMes(agora);
@@ -104,7 +152,7 @@ export function intervaloDoPeriodo(periodo: Periodo, agora: Date): Intervalo {
       inicio.getTime(),
     ),
   );
-  return { inicio, fim: agora, anteriorInicio, anteriorFim };
+  return { inicio, fim: agora, anteriorInicio, anteriorFim, dias: diasEntre(inicio, agora) };
 }
 
 function capitalizar(texto: string): string {

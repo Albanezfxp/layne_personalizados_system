@@ -3,42 +3,21 @@ import { Icone } from '@/components/ui/Icone'
 import { CarregandoGota } from '@/components/ui/CarregandoGota'
 import { linkWhatsappCliente } from '@/lib/whatsapp'
 import { focarNoCelular } from '@/lib/foco'
-import { produtoDoItem } from '../../admin/produtoDoItem'
-import { useUrlArte } from '../../admin/useUrlArte'
-import { ImagemProduto } from '../../products/components/ImagemProduto'
 import { dataHora, reais } from '../formatar'
+import { enderecoDeEntrega } from '../endereco'
 import { codigoPedido, estaNaFila, ROTULO_METODO, ROTULO_PAGAMENTO, STATUS_PEDIDO } from '../statusPedido'
 import type { ItemPedido, PedidoDetalhe } from '../tipos'
 import { usePedido } from '../usePedidos'
+import { ImagensItem } from './ImagensItem'
 import { PillStatus } from './PillStatus'
 import styles from './FichaPedido.module.css'
 
 function ItemDoPedido({ item }: { item: ItemPedido }) {
   const c = item.customization
-  // Só o preview: a arte em alta fica na Fila de produção, único lugar com download.
-  const { ref: refArte, url, falhou } = useUrlArte(c?.files.find((f) => f.type === 'PREVIEW')?.id)
-
-  // Item liso: a foto do produto no lugar da arte.
-  const original = c ? null : produtoDoItem(item)
 
   return (
     <div className={styles.item}>
-      <div ref={refArte} className={styles.arte}>
-        {original ? (
-          <div className={styles.produtoOriginal} role="img" aria-label={`${item.productName}, sem personalização`}>
-            <ImagemProduto produto={original.produto} cor={original.cor} classNameArte={styles.produtoDesenho} />
-          </div>
-        ) : url ? (
-          <img className={styles.arteImagem} src={url} alt={`Arte de ${item.productName}`} />
-        ) : (
-          <>
-            <Icone nome="imagem" tamanho={28} />
-            <span className={styles.arteTexto}>
-              {falhou ? 'Não foi possível carregar a arte' : (c ? (c.text ?? 'Sem arte') : 'Sem personalização')}
-            </span>
-          </>
-        )}
-      </div>
+      <ImagensItem item={item} />
       <div className={styles.itemCorpo}>
         <strong className={styles.itemTitulo}>
           {item.productName} ×{item.quantity}
@@ -90,7 +69,7 @@ export function FichaPedido({ id, onVoltar }: FichaPedidoProps) {
       <p className="sr-only" role="status">
         {pedido ? `Pedido ${codigoPedido(pedido.number)}: ${STATUS_PEDIDO[pedido.status].rotulo}` : ''}
       </p>
-      <Button variante="fantasma" tamanho="compacto" className={styles.voltar} onClick={onVoltar}>
+      <Button variante="fantasma" tamanho="compacto" className={styles.voltar} onClick={onVoltar} data-voltar>
         <Icone nome="seta-esquerda" tamanho={18} />
         Voltar à lista
       </Button>
@@ -132,6 +111,9 @@ function Conteudo({ pedido }: { pedido: PedidoDetalhe }) {
             {pedido.deliveryType === 'RETIRADA' ? 'Retirada na loja' : 'Envio'}
             {metodo && ` · ${ROTULO_METODO[metodo]}`} · <strong>{reais(pedido.total)}</strong>
           </p>
+          {pedido.deliveryType === 'ENTREGA' && enderecoDeEntrega(pedido) && (
+            <p className={styles.apoio}>{enderecoDeEntrega(pedido)}</p>
+          )}
         </div>
         <div className={styles.acoes}>
           <a

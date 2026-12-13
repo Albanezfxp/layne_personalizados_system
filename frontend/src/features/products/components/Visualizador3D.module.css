@@ -3,6 +3,14 @@
   width: 100%;
 }
 
+/* No celular a alça de coração passa do desenho: a caneca encolhe um pouco para ela caber na tela */
+@media (max-width: 480px) {
+  .alcaLarga {
+    width: 88%;
+    margin-inline: auto;
+  }
+}
+
 .palco {
   position: absolute;
   inset: 0;

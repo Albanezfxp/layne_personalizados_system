@@ -11,7 +11,6 @@ import {
   buildPaginated,
   toSkipTake,
 } from '../../common/pagination/pagination.js';
-import { paraCentavos } from '../catalog/catalog.mapper.js';
 import type {
   CreateProductDto,
   ListProductsQuery,
@@ -24,30 +23,6 @@ const detailInclude = {
   images: { orderBy: { order: 'asc' } },
   designTemplates: true,
 } satisfies Prisma.ProductInclude;
-
-/** Janela das vendas mostradas na lista de produtos do painel. */
-export const DIAS_VENDAS_PAINEL = 30;
-
-/** Nome comparável: sem diferença de maiúsculas e espaços repetidos. */
-function normalizarNome(nome: string): string {
-  return nome.trim().replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR');
-}
-
-/** Linha da lista de produtos do painel. */
-export interface ProdutoPainel {
-  id: string;
-  nome: string;
-  sku: string | null;
-  slug: string;
-  artKey: string;
-  capacidade: string | null;
-  precoCentavos: number;
-  ativo: boolean;
-  /** Soma do estoque das variantes ativas. */
-  estoque: number;
-  /** Unidades em pedidos pagos nos últimos DIAS_VENDAS_PAINEL dias. */
-  vendidos: number;
-}
 
 /** Gera um slug (minúsculas, sem acentos, hífens) a partir de um texto. */
 @Injectable()
@@ -75,75 +50,6 @@ export class ProductsService {
     ]);
 
     return buildPaginated(data, total, query);
-  }
-
-  /**
-   * Lista do painel: todos os produtos (ativos ou não) com estoque somado e
-   * unidades vendidas em pedidos pagos na janela. Só leitura.
-   */
-  async painel(agora = new Date()): Promise<ProdutoPainel[]> {
-    const desde = new Date(agora.getTime() - DIAS_VENDAS_PAINEL * 86_400_000);
-    const [produtos, vendas] = await Promise.all([
-      this.prisma.product.findMany({
-        orderBy: [{ position: 'asc' }, { name: 'asc' }],
-        select: {
-          id: true,
-          name: true,
-          slug: true,
-          externalCode: true,
-          artKey: true,
-          capacity: true,
-          basePrice: true,
-          active: true,
-          variants: { select: { id: true, stock: true, active: true } },
-        },
-      }),
-      // Itens pagos na janela. Nem todo item guarda a variante (variantId vazio):
-      // esses são casados pelo nome do produto gravado no pedido.
-      this.prisma.orderItem.groupBy({
-        by: ['variantId', 'productName'],
-        where: {
-          order: { paymentStatus: 'PAGO', createdAt: { gte: desde } },
-        },
-        _sum: { quantity: true },
-      }),
-    ]);
-
-    const produtoDaVariante = new Map(
-      produtos.flatMap((p) => p.variants.map((v) => [v.id, p.id] as const)),
-    );
-    // O nome no pedido pode vir com a capacidade ("Caneca de porcelana 325 ml").
-    const produtoDoNome = new Map<string, string>();
-    for (const p of produtos) {
-      produtoDoNome.set(normalizarNome(p.name), p.id);
-      if (p.capacity) {
-        produtoDoNome.set(normalizarNome(`${p.name} ${p.capacity}`), p.id);
-      }
-    }
-
-    const vendidos = new Map<string, number>();
-    for (const v of vendas) {
-      const id =
-        (v.variantId && produtoDaVariante.get(v.variantId)) ??
-        produtoDoNome.get(normalizarNome(v.productName));
-      if (id)
-        vendidos.set(id, (vendidos.get(id) ?? 0) + (v._sum.quantity ?? 0));
-    }
-
-    return produtos.map((p) => ({
-      id: p.id,
-      nome: p.name,
-      sku: p.externalCode,
-      slug: p.slug,
-      artKey: p.artKey,
-      capacidade: p.capacity,
-      precoCentavos: paraCentavos(p.basePrice),
-      ativo: p.active,
-      estoque: p.variants
-        .filter((v) => v.active)
-        .reduce((t, v) => t + v.stock, 0),
-      vendidos: vendidos.get(p.id) ?? 0,
-    }));
   }
 
   async findOne(id: string) {

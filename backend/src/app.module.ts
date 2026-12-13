@@ -7,6 +7,7 @@ import { AdminUsersModule } from './modules/admin-users/admin-users.module.js';
 import { ArtFilesModule } from './modules/art-files/art-files.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
+import { CheckoutModule } from './modules/checkout/checkout.module.js';
 import { CategoriesModule } from './modules/categories/categories.module.js';
 import { ColorsModule } from './modules/colors/colors.module.js';
 import { CustomersModule } from './modules/customers/customers.module.js';
@@ -22,6 +23,7 @@ import { PaymentsModule } from './modules/payments/payments.module.js';
 import { ProductImagesModule } from './modules/product-images/product-images.module.js';
 import { ProductVariantsModule } from './modules/product-variants/product-variants.module.js';
 import { ProductsModule } from './modules/products/products.module.js';
+import { SettingsModule } from './modules/settings/settings.module.js';
 import { ShippingZonesModule } from './modules/shipping-zones/shipping-zones.module.js';
 import { StorageModule } from './modules/storage/storage.module.js';
 
@@ -35,6 +37,7 @@ import { StorageModule } from './modules/storage/storage.module.js';
     ArtFilesModule,
     CatalogModule,
     CategoriesModule,
+    CheckoutModule,
     ColorsModule,
     CustomersModule,
     DashboardModule,
@@ -48,6 +51,7 @@ import { StorageModule } from './modules/storage/storage.module.js';
     ProductImagesModule,
     ProductVariantsModule,
     ProductsModule,
+    SettingsModule,
     ShippingZonesModule,
     StorageModule,
   ],

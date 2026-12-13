@@ -6,7 +6,7 @@
   padding: 24px;
   border-radius: var(--raio-lg);
   background: var(--papel);
-  box-shadow: var(--sombra-card);
+  box-shadow: var(--sombra-painel);
 }
 
 .voltar {
@@ -125,55 +125,20 @@
 }
 
 .item {
-  display: grid;
-  grid-template-columns: minmax(0, 200px) minmax(0, 1fr);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
   gap: 16px;
   padding: 14px;
   border: 1px solid var(--cor-linha);
   border-radius: var(--raio-md);
-}
-
-.arte {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  aspect-ratio: 4 / 3;
-  padding: 12px;
-  border-radius: 10px;
-  background: var(--cor-superficie);
-  color: var(--cor-texto);
-  text-align: center;
-}
-
-.arteImagem {
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  border-radius: var(--raio-sm);
-  object-fit: contain;
-  background: var(--fundo-transparencia);
-}
-
-.produtoOriginal {
-  height: 100%;
-  min-height: 0;
-  aspect-ratio: 1;
-  border-radius: var(--raio-sm);
-}
-
-.produtoDesenho {
-  width: 100%;
-}
-
-.arteTexto {
-  font: 800 14px/1.2 var(--fonte-titulo);
-  overflow-wrap: anywhere;
+  background: var(--papel);
+  box-shadow: var(--sombra-cartao);
 }
 
 .itemCorpo {
   display: flex;
+  flex: 1 1 220px;
   flex-direction: column;
   align-items: flex-start;
   gap: 8px;
@@ -238,9 +203,5 @@
 
   .voltar {
     display: inline-flex;
-  }
-
-  .item {
-    grid-template-columns: 1fr;
   }
 }

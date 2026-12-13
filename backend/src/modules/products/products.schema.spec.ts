@@ -88,7 +88,8 @@ describe('createProductSchema', () => {
           .success,
       ).toBe(false);
       expect(
-        createProductSchema.safeParse({ ...valid, artKey: 'copo-long' }).success,
+        createProductSchema.safeParse({ ...valid, artKey: 'copo-long' })
+          .success,
       ).toBe(true);
     });
 

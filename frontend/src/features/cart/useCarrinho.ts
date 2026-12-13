@@ -7,6 +7,8 @@ export interface LinhaCarrinho extends ItemCarrinho {
   produto: Produto
   cor: CorProduto
   totalCentavos: number
+  /** Unidades disponíveis desta cor (null = sem controle de estoque). */
+  estoque: number | null
 }
 
 export interface CarrinhoValor {
@@ -14,13 +16,16 @@ export interface CarrinhoValor {
   /** Soma das unidades (contador da sacola). */
   quantidade: number
   subtotalCentavos: number
+  /** Bloqueia (sem alterar a sacola) quando a quantidade passa do estoque: devolve o motivo. */
   adicionar: (
     produto: Produto,
     cor: CorProduto,
     unidades: number,
     personalizacao: PersonalizacaoItem | null,
     variacao?: string | null,
-  ) => void
+  ) => { ok: true } | { ok: false; mensagem: string }
+  /** Texto de aviso se `unidades` não cabe no estoque (já contando a sacola); null se couber. */
+  verificarEstoque: (produto: Produto, cor: CorProduto, unidades: number, variacao?: string | null) => string | null
   alterarUnidades: (id: string, unidades: number) => void
   remover: (id: string) => void
   /** Devolve uma linha removida à mesma posição (botão "Desfazer"). */

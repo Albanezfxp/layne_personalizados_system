@@ -183,7 +183,6 @@
   color: var(--grafite-profundo);
 }
 .olho:focus-visible,
-.esqueci:focus-visible,
 .voltar:focus-visible,
 .entrar:focus-visible {
   outline: 2px solid var(--rosa-tinta-forte);
@@ -215,17 +214,12 @@
   margin: 0;
 }
 
-.esqueci,
 .voltar {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
   color: var(--rosa-tinta-profunda);
 }
-.esqueci {
-  font-size: 13px;
-}
-.esqueci:hover,
 .voltar:hover {
   color: #8f0e2e;
 }

@@ -1,11 +1,5 @@
 import { z } from 'zod';
-import { paginationQuerySchema } from '../../common/pagination/pagination.js';
-
-// CEP: aceita com ou sem hífen/pontos; normaliza para 8 dígitos.
-const cepSchema = z
-  .string({ error: 'CEP inválido' })
-  .transform((v) => v.replace(/\D/g, ''))
-  .pipe(z.string().regex(/^\d{8}$/, 'CEP deve ter 8 dígitos'));
+import { CIDADES_ATENDIDAS } from './normalizar-nome.js';
 
 // Decimal: número ou string numérica, sempre >= 0.
 const feeSchema = z
@@ -18,97 +12,76 @@ const feeSchema = z
   )
   .refine((v) => Number.isFinite(Number(v)) && Number(v) >= 0, {
     error: 'O frete não pode ser negativo',
-  });
+  })
+  .transform((v) => Number(v).toFixed(2));
 
-const baseShape = {
+const idSchema = z.string({ error: 'Id inválido' }).min(1, 'Id inválido');
+
+const grupoShape = {
   name: z
     .string({ error: 'Nome é obrigatório' })
     .trim()
-    .min(1, 'Nome é obrigatório'),
-  neighborhood: z.string().trim().min(1, 'Bairro inválido').nullish(),
-  cepStart: cepSchema.nullish(),
-  cepEnd: cepSchema.nullish(),
+    .min(1, 'Nome é obrigatório')
+    .max(60, 'Use no máximo 60 caracteres'),
   fee: feeSchema,
   estimatedDays: z
     .number({ error: 'Prazo inválido' })
     .int('Prazo deve ser inteiro')
     .min(0, 'Prazo não pode ser negativo')
+    .max(60, 'Prazo máximo de 60 dias')
     .nullish(),
+  aConfirmar: z.boolean({ error: 'Campo inválido' }).optional(),
   active: z.boolean({ error: 'Campo ativo inválido' }).optional(),
 };
 
-const baseObject = z.object(baseShape);
+export const createShippingZoneSchema = z.object(grupoShape);
+export const updateShippingZoneSchema = z.object(grupoShape).partial();
 
-type ZoneShape = {
-  neighborhood?: string | null;
-  cepStart?: string | null;
-  cepEnd?: string | null;
-};
-
-/** Regras cruzadas: bairro OU faixa completa de CEP, e início <= fim. */
-export function validateZoneRules(
-  data: ZoneShape,
-  ctx: {
-    addIssue: (issue: {
-      code: 'custom';
-      message: string;
-      path?: string[];
-    }) => void;
-  },
-): void {
-  const hasRange = !!data.cepStart && !!data.cepEnd;
-  const hasPartialRange = !!data.cepStart !== !!data.cepEnd;
-  if (hasPartialRange) {
-    ctx.addIssue({
-      code: 'custom',
-      message: 'Informe cepStart e cepEnd juntos',
-      path: ['cepEnd'],
-    });
-  }
-  if (!data.neighborhood && !hasRange && !hasPartialRange) {
-    ctx.addIssue({
-      code: 'custom',
-      message: 'Informe o bairro ou a faixa de CEP (cepStart e cepEnd)',
-      path: ['neighborhood'],
-    });
-  }
-  if (hasRange && data.cepStart! > data.cepEnd!) {
-    ctx.addIssue({
-      code: 'custom',
-      message: 'cepStart não pode ser maior que cepEnd',
-      path: ['cepStart'],
-    });
-  }
-}
-
-export const createShippingZoneSchema =
-  baseObject.superRefine(validateZoneRules);
-
-// Update = partial do create. As regras cruzadas são reaplicadas no service
-// sobre o registro mesclado (o parcial sozinho não tem contexto suficiente).
-export const updateShippingZoneSchema = baseObject.partial();
-
-export const listShippingZonesQuerySchema = z
+/** Move bairros para um grupo que já existe, ou para um grupo novo criado na hora. */
+export const moveNeighborhoodsSchema = z
   .object({
-    active: z
-      .enum(['true', 'false'], { error: "active deve ser 'true' ou 'false'" })
-      .transform((v) => v === 'true')
-      .optional(),
+    ids: z
+      .array(idSchema)
+      .min(1, 'Selecione ao menos um bairro')
+      .max(200, 'Selecione no máximo 200 bairros por vez'),
+    zoneId: idSchema.optional(),
+    newZone: createShippingZoneSchema.optional(),
   })
-  .extend(paginationQuerySchema.shape);
-
-export const quoteQuerySchema = z
-  .object({
-    cep: cepSchema.optional(),
-    neighborhood: z.string().trim().min(1).optional(),
-  })
-  .refine((q) => q.cep || q.neighborhood, {
-    error: 'Informe o CEP ou o bairro',
+  .refine((v) => !!v.zoneId !== !!v.newZone, {
+    error: 'Informe o grupo de destino ou os dados de um grupo novo',
   });
+
+/** Bairro novo: a cidade é uma das duas atendidas e o grupo define frete e prazo. */
+export const createNeighborhoodSchema = z.object({
+  city: z.enum(CIDADES_ATENDIDAS, {
+    error: 'Escolha Cabedelo ou João Pessoa',
+  }),
+  name: z
+    .string({ error: 'Nome é obrigatório' })
+    .trim()
+    .min(1, 'Nome é obrigatório')
+    .max(80, 'Use no máximo 80 caracteres'),
+  zoneId: idSchema,
+});
+
+/** Liga ou desliga vários bairros de uma vez (sem apagar nada). */
+export const setNeighborhoodsActiveSchema = z.object({
+  ids: z
+    .array(idSchema)
+    .min(1, 'Selecione ao menos um bairro')
+    .max(200, 'Selecione no máximo 200 bairros por vez'),
+  active: z.boolean({ error: 'Campo ativo inválido' }),
+});
+
+export const updateNeighborhoodSchema = z.object({
+  active: z.boolean({ error: 'Campo ativo inválido' }),
+});
 
 export type CreateShippingZoneDto = z.infer<typeof createShippingZoneSchema>;
 export type UpdateShippingZoneDto = z.infer<typeof updateShippingZoneSchema>;
-export type ListShippingZonesQuery = z.infer<
-  typeof listShippingZonesQuerySchema
+export type MoveNeighborhoodsDto = z.infer<typeof moveNeighborhoodsSchema>;
+export type CreateNeighborhoodDto = z.infer<typeof createNeighborhoodSchema>;
+export type SetNeighborhoodsActiveDto = z.infer<
+  typeof setNeighborhoodsActiveSchema
 >;
-export type QuoteQuery = z.infer<typeof quoteQuerySchema>;
+export type UpdateNeighborhoodDto = z.infer<typeof updateNeighborhoodSchema>;

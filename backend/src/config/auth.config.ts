@@ -11,6 +11,8 @@ const authEnvSchema = z.object({
     .default('8h'),
   AUTH_COOKIE_NAME: z.string().min(1).default('layne_admin_token'),
   NODE_ENV: z.string().optional(),
+  // Senha única do proprietário. Vazia = valores financeiros trancados.
+  OWNER_PASSWORD: z.string().default(''),
 });
 
 export interface AuthConfig {
@@ -21,6 +23,7 @@ export interface AuthConfig {
   expiresInSeconds: number;
   cookieName: string;
   secureCookie: boolean;
+  ownerPassword: string;
 }
 
 const UNIDADES: Record<string, number> = { s: 1, m: 60, h: 3600, d: 86400 };
@@ -50,5 +53,6 @@ export function loadAuthConfig(
     expiresInSeconds: parseDuracaoEmSegundos(e.JWT_EXPIRES_IN),
     cookieName: e.AUTH_COOKIE_NAME,
     secureCookie: e.NODE_ENV === 'production',
+    ownerPassword: e.OWNER_PASSWORD,
   };
 }

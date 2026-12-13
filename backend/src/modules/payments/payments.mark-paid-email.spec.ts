@@ -22,6 +22,7 @@ function setup(paymentStatus: string) {
     id: 'o1',
     paymentStatus,
     customer: { email: 'ana@exemplo.com' },
+    items: [],
   });
   return { service, prisma, notification, emails, painel };
 }

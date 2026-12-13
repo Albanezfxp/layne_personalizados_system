@@ -138,3 +138,12 @@
     flex-direction: row;
   }
 }
+
+.localRetirada {
+  display: block;
+  margin-top: 2px;
+  color: var(--cor-texto-apoio);
+  font-size: var(--texto-sm);
+  font-weight: 400;
+  white-space: pre-line;
+}

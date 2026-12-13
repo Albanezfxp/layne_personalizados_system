@@ -20,6 +20,7 @@ import {
   ArteExpiradaError,
   enviarPedido,
 } from "../../features/cart/enviarPedido";
+import { ErroApi } from "../../lib/api";
 import {
   DADOS_CHECKOUT_VAZIOS,
   type DadosCheckout,
@@ -47,6 +48,8 @@ import { formatarPreco } from "../../utils/formatarPreco";
 import { cx } from "../../utils/texto";
 import styles from "./CarrinhoPage.module.css";
 import { Button } from "@/components/ui/Button";
+import { Alert } from "../../components/ui/Alert";
+import { useConfiguracoesPublicas } from "../../features/configuracoes/configuracoesPublicas";
 
 /*
  * Sacola + checkout numa página só, em duas fases:
@@ -83,13 +86,13 @@ export default function CarrinhoPage() {
   const carrinho = useCarrinho();
   const { linhas, quantidade, subtotalCentavos } = carrinho;
   const { aviso, avisar } = useAviso();
+  const loja = useConfiguracoesPublicas();
 
   const [fase, setFase] = useState<Fase>("sacola");
   const [dados, setDados] = useState<DadosCheckout>(lerDados);
   const [erros, setErros] = useState<ErrosCheckout>({});
   const [enviando, setEnviando] = useState(false);
   const [recibo, setRecibo] = useState<ReciboPedido | null>(null);
-  const botaoFinalizar = useRef<HTMLButtonElement>(null);
   // A sacola só é esvaziada quando a onda termina: até lá a tela do checkout ainda precisa dos itens.
   const limparPendente = useRef(false);
   const limparRef = useRef(carrinho.limpar);
@@ -104,6 +107,8 @@ export default function CarrinhoPage() {
   );
   const checkout = fase === "checkout" && linhas.length > 0;
   const vazia = linhas.length === 0;
+  // Item acima do estoque da cor: o cliente ajusta antes de seguir (o estoque também cai ao pagar).
+  const faltaEstoque = linhas.some((l) => l.estoque !== null && l.unidades > l.estoque);
   const areaEntrega = useAreaEntrega(checkout && dados.entrega === "ENTREGA");
 
   // Dados do formulário sobrevivem a um recarregamento ou a uma ida ao produto para editar a arte.
@@ -145,6 +150,14 @@ export default function CarrinhoPage() {
     [],
   );
 
+  // A loja desligou a forma de entrega que estava escolhida: passa para a que sobrou.
+  useEffect(() => {
+    if (!loja.allowPickup && loja.allowDelivery && dadosRef.current.entrega === "RETIRADA")
+      alterarCampo("entrega", "ENTREGA");
+    if (!loja.allowDelivery && loja.allowPickup && dadosRef.current.entrega === "ENTREGA")
+      alterarCampo("entrega", "RETIRADA");
+  }, [loja.allowPickup, loja.allowDelivery, alterarCampo]);
+
   function sairDoCampo(campo: CampoCheckout) {
     // No blur só aponta erro de campo já preenchido; vazio só reclama ao finalizar.
     if (!String(dados[campo]).trim()) return;
@@ -163,6 +176,7 @@ export default function CarrinhoPage() {
   );
 
   function confirmarSacola() {
+    if (faltaEstoque) return;
     setFase("checkout");
     window.scrollTo({ top: 0, behavior: "smooth" });
     // Leva o foco ao título da primeira etapa depois da coreografia (sem abrir o teclado no celular).
@@ -211,7 +225,7 @@ export default function CarrinhoPage() {
     setEnviando(true);
     if (dados.pagamento === "PIX") {
       // Por ora o Pix só registra o pedido (pagamento PENDENTE); a cobrança entra com o gateway.
-      enviarPedido(dados, linhas, subtotalCentavos)
+      enviarPedido(dados, linhas)
         .then((criado) => {
           limparPendente.current = true;
           setRecibo({
@@ -224,7 +238,9 @@ export default function CarrinhoPage() {
         })
         .catch((erro: unknown) =>
           avisar(
-            erro instanceof ArteExpiradaError
+            erro instanceof ArteExpiradaError ||
+              (erro instanceof ErroApi &&
+                (erro.status === 400 || erro.status === 409))
               ? erro.message
               : "Não foi possível enviar o pedido agora. Tente novamente em instantes.",
           ),
@@ -288,7 +304,6 @@ export default function CarrinhoPage() {
           revealed={recibo !== null}
           type="center"
           palette="colorful"
-          source={botaoFinalizar}
           revealedContent={recibo && <PedidoConfirmado recibo={recibo} />}
           onFinish={(revelada) => {
             if (!revelada) return;
@@ -362,7 +377,6 @@ export default function CarrinhoPage() {
                       linhas={linhas}
                       rotuloItens={rotuloItens}
                       totalCentavos={totalCentavos}
-                      onEditar={editarSacola}
                     />
                     <form
                       className={styles.formulario}
@@ -377,18 +391,25 @@ export default function CarrinhoPage() {
                         onSair={sairDoCampo}
                         textoFrete={retirada ? "Por bairro" : valorFrete}
                         areaEntrega={areaEntrega}
+                        permiteRetirada={loja.allowPickup}
+                        permiteEntrega={loja.allowDelivery}
                         rodape={
                           <div className={styles.rodapeForm}>
+                            {loja.ordersPaused && (
+                              <Alert tone="warning">
+                                {loja.pausedMessage ??
+                                  "A loja não está recebendo novos pedidos agora. Volte em breve."}
+                              </Alert>
+                            )}
                             <div className={styles.totalForm}>
                               <span>Total</span>
                               <strong>{formatarPreco(totalCentavos)}</strong>
                             </div>
                             <Button
-                              ref={botaoFinalizar}
                               type="submit"
                               bloco
                               className={styles.finalizar}
-                              disabled={enviando}
+                              disabled={enviando || faltaEstoque || loja.ordersPaused}
                             >
                               {enviando
                                 ? "Enviando pedido…"
@@ -468,6 +489,7 @@ export default function CarrinhoPage() {
                     bloco
                     className={styles.confirmarDesktop}
                     onClick={confirmarSacola}
+                    disabled={faltaEstoque}
                   >
                     Confirmar sacola
                     <Icone nome="seta-direita" tamanho={18} />
@@ -497,7 +519,7 @@ export default function CarrinhoPage() {
             <span>Total · {rotuloItens}</span>
             <strong>{formatarPreco(totalCentavos)}</strong>
           </div>
-          <Button onClick={confirmarSacola}>
+          <Button onClick={confirmarSacola} disabled={faltaEstoque}>
             Confirmar
             <Icone nome="seta-direita" tamanho={18} />
           </Button>
@@ -515,15 +537,13 @@ interface FaixaSacolaProps {
   linhas: LinhaCarrinho[];
   rotuloItens: string;
   totalCentavos: number;
-  onEditar: () => void;
 }
 
-/** Os itens "caem" na faixa: miniaturas empilhadas + total, com atalho para editar. */
+/** Os itens "caem" na faixa: miniaturas empilhadas + total, com atalho para voltar ao catálogo. */
 function FaixaSacola({
   linhas,
   rotuloItens,
   totalCentavos,
-  onEditar,
 }: FaixaSacolaProps) {
   const visiveis = linhas.slice(0, 4);
   const resto = linhas.length - visiveis.length;
@@ -557,9 +577,9 @@ function FaixaSacola({
           {rotuloItens} · {formatarPreco(totalCentavos)}
         </span>
       </span>
-      <button type="button" className={styles.faixaEditar} onClick={onEditar}>
-        Editar
-      </button>
+      <Link to="/catalogo" className={styles.faixaEditar}>
+        Continuar comprando
+      </Link>
     </div>
   );
 }

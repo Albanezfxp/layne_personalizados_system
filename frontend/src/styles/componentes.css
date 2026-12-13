@@ -54,19 +54,6 @@
   color: var(--cor-acao-hover);
 }
 
-/* Seletor de ordenação (select nativo com seta desenhada) */
-.ordem {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--esp-2);
-}
-
-.ordem-rotulo {
-  color: var(--cor-texto-apoio);
-  font-size: var(--texto-sm);
-  white-space: nowrap;
-}
-
 /*
  * Rolagem dentro de um container (listas do painel): trilho invisível e polegar em pílula,
  * cinza em repouso, mais escuro com o cursor na área e rosa da marca ao pegar.

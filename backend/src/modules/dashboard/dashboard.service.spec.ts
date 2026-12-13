@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PrismaService } from '../../database/prisma.service.js';
+import type { SettingsService } from '../settings/settings.service.js';
 import type { StorageService } from '../storage/storage.service.js';
 import { DashboardService } from './dashboard.service.js';
 
@@ -10,7 +11,6 @@ function setup() {
     payment: { findMany: vi.fn() },
     order: { groupBy: vi.fn(), count: vi.fn(), findMany: vi.fn() },
     productVariant: { findMany: vi.fn(), count: vi.fn() },
-    importJob: { findFirst: vi.fn() },
     orderItem: { groupBy: vi.fn() },
   };
   prisma.payment.findMany.mockResolvedValue([]);
@@ -18,7 +18,6 @@ function setup() {
   prisma.order.count.mockResolvedValue(0);
   prisma.order.findMany.mockResolvedValue([]);
   prisma.productVariant.findMany.mockResolvedValue([]);
-  prisma.importJob.findFirst.mockResolvedValue(null);
   prisma.orderItem.groupBy.mockResolvedValue([]);
   const storage = {
     gerarUrlPreview: vi.fn(async (chave: string) => ({
@@ -27,11 +26,15 @@ function setup() {
       validaPorSegundos: 300,
     })),
   };
+  const settings = {
+    obter: vi.fn(async () => ({ lowStockThreshold: 5 })),
+  };
   const service = new DashboardService(
     prisma as unknown as PrismaService,
     storage as unknown as StorageService,
+    settings as unknown as SettingsService,
   );
-  return { service, prisma, storage };
+  return { service, prisma, storage, settings };
 }
 
 /** Pedido pago como o Prisma devolve, com um preview quando há chave. */
@@ -203,10 +206,6 @@ describe('DashboardService', () => {
         { size: null, color: { name: 'Preta' }, product: { name: 'Xícara 180 ml' } },
         { size: null, color: null, product: { name: 'Caneca mágica' } },
       ]);
-      ctx.prisma.importJob.findFirst.mockResolvedValue({
-        errorRows: 3,
-        createdAt: new Date('2026-11-18T15:00:00Z'),
-      });
 
       const r = await ctx.service.visaoGeral('mes', AGORA);
 
@@ -220,20 +219,17 @@ describe('DashboardService', () => {
         entrega: 'ENTREGA',
         status: 'EM_PRODUCAO',
         prazo: '2026-11-21',
+        criadoEm: expect.any(String),
         previewId: 'arte-9',
         previewUrl: 'https://r2.test/artes/o-1058/a.png?assinatura=1',
         previewExpiraEm: '2026-11-20T17:05:00.000Z',
         previewValidaPorSegundos: 300,
       });
       expect(r.fila[1].prazo).toBeNull();
-      expect(r.alertas.map((a) => a.id)).toEqual(['estoque', 'planilha']);
+      expect(r.alertas.map((a) => a.id)).toEqual(['estoque']);
       expect(r.alertas[0]).toMatchObject({
         quantidade: 2,
         apoio: 'Xícara 180 ml · Preta e Caneca mágica',
-      });
-      expect(r.alertas[1]).toMatchObject({
-        quantidade: 3,
-        apoio: 'Importação de 18/11',
       });
     });
 
@@ -274,6 +270,7 @@ describe('DashboardService', () => {
           entrega: 'RETIRADA',
           status: 'RECEBIDO',
           prazo: null,
+          criadoEm: '2026-11-19T12:00:00.000Z',
           previewId: null,
           previewUrl: null,
           previewExpiraEm: null,
@@ -394,7 +391,6 @@ describe('DashboardService', () => {
       expect(r.visaoGeral).toBeUndefined();
       expect(r.filaProducao).toBeUndefined();
       expect(ctx.prisma.order.findMany).not.toHaveBeenCalled();
-      expect(ctx.prisma.importJob.findFirst).not.toHaveBeenCalled();
     });
 
     it('consulta a fila uma vez para a Visão geral e a Fila de produção', async () => {
@@ -420,6 +416,12 @@ describe('DashboardService', () => {
       });
       expect(ctx.prisma.order.count).toHaveBeenCalledWith({
         where: { paymentStatus: 'PAGO', status: 'EM_PRODUCAO' },
+      });
+      // Produto sob demanda não entra na contagem de estoque baixo.
+      expect(ctx.prisma.productVariant.count).toHaveBeenCalledWith({
+        where: expect.objectContaining({
+          product: { active: true, onDemand: false },
+        }),
       });
     });
   });

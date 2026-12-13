@@ -1,0 +1,77 @@
+/* Computador: as duas caixas somem do layout e os filhos ficam como antes. */
+.grupo,
+.filtros {
+  display: contents;
+}
+
+@media (max-width: 700px) {
+  .grupo {
+    position: relative;
+    display: block;
+    flex: 1 1 100%;
+  }
+
+  .grupo input {
+    width: 100%;
+    padding-right: calc(var(--filtros) * 40px + 10px);
+    text-overflow: ellipsis;
+  }
+
+  /* Os menus abrem alinhados à direita do campo, sem sair da tela. */
+  .filtros {
+    position: absolute;
+    top: 2px;
+    right: 4px;
+    display: flex;
+  }
+
+  .filtros [data-menu] {
+    position: static;
+  }
+
+  .filtros [data-menu] > ul {
+    top: calc(100% + 8px);
+    right: 0;
+    left: auto;
+    min-width: 220px;
+    transform-origin: top right;
+  }
+
+  .filtros [data-gatilho] {
+    position: relative;
+    justify-content: center;
+    gap: 0;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+    font-size: 0;
+  }
+
+  /* No toque o :hover fica preso: o ícone não ganha caixa nem sombra. */
+  .filtros [data-gatilho]:hover {
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .filtros [data-gatilho] > span {
+    display: none;
+  }
+
+  .filtros [data-gatilho] > svg {
+    display: block;
+  }
+
+  /* Há um filtro escolhido: um pingo avisa, já que o texto não aparece. */
+  .filtros [data-gatilho][data-ativo]::after {
+    content: '';
+    position: absolute;
+    top: 7px;
+    right: 6px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--cor-acao);
+  }
+}

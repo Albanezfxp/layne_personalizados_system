@@ -49,6 +49,7 @@ export class ItemCustomizationsController {
     return this.service.findOne(id);
   }
 
+  @UseGuards(AuthGuard)
   @Post()
   create(
     @Body({ schema: createItemCustomizationSchema })

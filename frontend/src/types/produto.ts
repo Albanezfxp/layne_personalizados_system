@@ -76,6 +76,14 @@ export interface EspecImpressao {
 
 export type Destaque = 'mais-vendido' | 'novo'
 
+/** Variante do banco: cor (slug) × opção. O id vai no pedido para baixar o estoque. */
+export interface VarianteProduto {
+  id: string
+  corId: string | null
+  opcao: string | null
+  estoque: number
+}
+
 export interface Produto {
   id: string
   sku: string
@@ -88,6 +96,8 @@ export interface Produto {
   cores: CorProduto[]
   arte: TipoArte
   personalizavel: boolean
+  /** Sob demanda: sem limite de quantidade (a Layne produz sob encomenda); o estoque das variantes é ignorado. */
+  sobDemanda?: boolean
   areaImpressao?: string
   /** Obrigatório nos personalizáveis. */
   impressao?: EspecImpressao
@@ -95,4 +105,6 @@ export interface Produto {
   variacao?: VariacaoProduto
   /** Fotos reais, na ordem da galeria (a primeira é a capa do card). */
   fotos?: FotoProduto[]
+  /** Variantes do banco; ausente enquanto o produto só existe no catálogo fixo. */
+  variantes?: VarianteProduto[]
 }

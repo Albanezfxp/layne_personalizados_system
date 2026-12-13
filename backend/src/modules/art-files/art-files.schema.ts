@@ -57,7 +57,7 @@ export const createArtFileSchema = z.object({
     .nullish(),
 });
 
-const camposFromRascunho = z.object({
+export const camposFromRascunho = z.object({
   customizationId: z
     .string({ error: 'A personalização é obrigatória.' })
     .min(1, 'A personalização é obrigatória.'),

@@ -3,6 +3,7 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../database/prisma.service.js';
@@ -13,7 +14,8 @@ import {
 import { EmailDispatcherService } from '../emails/email-dispatcher.service.js';
 import { STATUS_COM_EMAIL } from '../emails/mails/status-alterado.mail.js';
 import { PainelEventosService } from '../painel-eventos/painel-eventos.service.js';
-import { buscarBairro } from '../shipping-zones/area-entrega.js';
+import { SettingsService } from '../settings/settings.service.js';
+import { ShippingZonesService } from '../shipping-zones/shipping-zones.service.js';
 import { StorageService } from '../storage/storage.service.js';
 import {
   camposEnderecoObrigatorios,
@@ -33,7 +35,28 @@ export class OrdersService {
     private readonly emails: EmailDispatcherService,
     private readonly storage: StorageService,
     private readonly painel: PainelEventosService,
+    private readonly settings: SettingsService,
+    private readonly shipping: ShippingZonesService,
   ) {}
+
+  /** O site esconde o que está desligado, mas a regra vale aqui: o navegador não é confiável. */
+  private async conferirLojaAberta(
+    entrega: CreateOrderDto['deliveryType'],
+  ): Promise<void> {
+    const loja = await this.settings.obter();
+    if (loja.ordersPaused) {
+      throw new ServiceUnavailableException(
+        loja.pausedMessage ??
+          'A loja não está recebendo novos pedidos agora. Volte em breve.',
+      );
+    }
+    if (entrega === 'RETIRADA' && !loja.allowPickup) {
+      throw new BadRequestException('A retirada na loja está indisponível.');
+    }
+    if (entrega === 'ENTREGA' && !loja.allowDelivery) {
+      throw new BadRequestException('A entrega está indisponível.');
+    }
+  }
 
   async findAll(query: ListOrdersQuery) {
     const { status, paymentStatus, customerId, deliveryType } = query;
@@ -47,7 +70,9 @@ export class OrdersService {
     const [data, total] = await this.prisma.$transaction([
       this.prisma.order.findMany({
         where,
-        orderBy: { createdAt: 'desc' },
+        // O enum do banco já está na ordem da produção; ordenar aqui vale para o conjunto inteiro,
+        // antes do corte da página. Em cada status, o pedido mais recente no topo.
+        orderBy: [{ status: 'asc' }, { createdAt: 'desc' }],
         ...toSkipTake(query),
         include: { customer: { select: { id: true, name: true } } },
       }),
@@ -126,18 +151,19 @@ export class OrdersService {
   }
 
   async create(dto: CreateOrderDto) {
-    // O frete sai da tabela do servidor, não do valor enviado pelo navegador.
-    const shippingFee =
-      dto.deliveryType === 'ENTREGA' ? this.freteDe(dto) : '0';
+    await this.conferirLojaAberta(dto.deliveryType);
+    // O frete sai do banco (grupo do bairro), não do valor enviado pelo navegador.
+    const { shippingFee, shippingZoneId } = await this.resolverFrete(dto);
     const total = this.calcularTotal(dto.subtotal, shippingFee);
     try {
       return await this.prisma.order.create({
         data: {
           ...dto,
           shippingFee,
+          shippingZoneId,
           total,
           // Cria o primeiro registro do histórico junto com o pedido.
-          statusHistory: { create: { toStatus: dto.status ?? 'RECEBIDO' } },
+          statusHistory: { create: { toStatus: 'RECEBIDO' } },
         },
       });
     } catch (e) {
@@ -273,20 +299,27 @@ export class OrdersService {
     }
   }
 
-  private freteDe(dto: CreateOrderDto): string {
-    const area = buscarBairro(
+  /**
+   * Frete e grupo de frete do pedido, calculados no servidor. Entrega: vem do grupo do bairro
+   * (400 se o bairro não é atendido). Retirada: frete 0. Se a loja aceita ou não cada tipo
+   * de entrega, quem confere é `conferirLojaAberta`.
+   */
+  async resolverFrete(dto: {
+    deliveryType: 'RETIRADA' | 'ENTREGA';
+    addressCity?: string | null;
+    addressNeighborhood?: string | null;
+  }): Promise<{ shippingFee: string; shippingZoneId: string | null }> {
+    if (dto.deliveryType === 'RETIRADA') {
+      return { shippingFee: '0', shippingZoneId: null };
+    }
+    const frete = await this.shipping.freteDe(
       dto.addressCity ?? '',
       dto.addressNeighborhood ?? '',
     );
-    if (!area) {
-      throw new BadRequestException(
-        'Entregamos só em Cabedelo e João Pessoa. Confira a cidade e o bairro.',
-      );
-    }
-    return area.valor;
+    return { shippingFee: frete.valor, shippingZoneId: frete.zoneId };
   }
 
-  private calcularTotal(subtotal: string, shippingFee: string): string {
+  calcularTotal(subtotal: string, shippingFee: string): string {
     return new Prisma.Decimal(subtotal).plus(shippingFee).toFixed(2);
   }
 

@@ -6,7 +6,7 @@ import type { Categoria, CorProduto, EspecImpressao, Produto, TipoArte } from '.
  * carregadores, capinhas) ainda são DADOS DE EXEMPLO.
  */
 
-const TODAS_CATEGORIAS: Categoria[] = [
+export const TODAS_CATEGORIAS: Categoria[] = [
   { id: 'canecas', nome: 'Canecas', acento: 'azul' },
   { id: 'xicaras', nome: 'Xícaras', acento: 'roxo' },
   { id: 'copos', nome: 'Copos', acento: 'verde' },
@@ -51,7 +51,7 @@ const MODELOS_CELULAR = [
  * Temporário: loja só com personalizáveis. Para voltar a exibir os demais
  * produtos, troque para `false`.
  */
-const SOMENTE_PERSONALIZAVEIS = true
+export const SOMENTE_PERSONALIZAVEIS = true
 
 /* ---------- Personalizáveis ---------- */
 
@@ -103,7 +103,7 @@ const PERSONALIZAVEIS: Produto[] = [
   { ...caneca('caneca-branca', 'CAN-BRA', 'Caneca branca de porcelana', 3500, 'A clássica, com a arte dando a volta.', [CORES.branco]), destaque: 'mais-vendido' },
   caneca('caneca-alca-interior-cor', 'CAN-COR', 'Caneca com alça e interior de cor', 4000, 'Porcelana com alça e interior coloridos.', [CORES.rosa, CORES.azul, CORES.verde, CORES.amarelo, CORES.preto], 'caneca-interior-cor'),
   caneca('caneca-alca-coracao', 'CAN-COE', 'Caneca com alça de coração', 4500, 'Alça em formato de coração, ótima para presentear.', [CORES.branco], 'caneca-coracao'),
-  caneca('caneca-glitter', 'CAN-GLI', 'Caneca com glitter', 5000, 'Acabamento com glitter e arte dando a volta.', [CORES.branco], 'caneca-glitter'),
+  caneca('caneca-glitter', 'CAN-GLI', 'Caneca com glitter', 5000, 'Acabamento com glitter e arte dando a volta.', [CORES.prata], 'caneca-glitter'),
   { ...caneca('caneca-magica', 'CAN-MGC', 'Caneca mágica', 6000, 'A arte aparece com bebida quente.', [CORES.preto], 'caneca-magica'), destaque: 'novo' },
   caneca('caneca-casal', 'CAN-CAS', 'Caneca casal', 8000, 'Modelo casal, para presentear a dois.', [CORES.branco], 'caneca-casal'),
   personalizavel({

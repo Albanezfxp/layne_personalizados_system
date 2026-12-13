@@ -146,9 +146,6 @@ export function LoginPage() {
               />
               Manter conectado
             </label>
-            <a href="#" className={styles.esqueci}>
-              Esqueci a senha
-            </a>
           </div>
 
           <div id="login-erro" role="alert" aria-live="assertive" className={styles.erroZona}>

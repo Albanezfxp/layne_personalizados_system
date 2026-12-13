@@ -1,6 +1,6 @@
 /*
  * Modo fácil (Paper: S4 "Escolha o estilo" + painel de 360px da V1).
- * Mesmo cartão do modo livre: 18px de respiro, 14px entre blocos, borda e fundo sutis.
+ * Cartão: 18px de respiro, 14px entre blocos, borda e fundo sutis.
  */
 /* Sem caixa: um filete separa o painel, como Capacidade, Preço e Cor logo acima (nada de card dentro de card) */
 .painel {
@@ -649,4 +649,64 @@ button.etapaBotao {
   font-size: 12px;
   line-height: 16px;
   text-align: center;
+}
+
+/* Chaves segmentadas: onde imprimir e lado que está sendo preenchido */
+.segmentado {
+  display: flex;
+  gap: var(--esp-1);
+  padding: var(--esp-1);
+  border: 1px solid var(--cor-borda);
+  border-radius: 10px;
+  background-color: var(--cor-fundo);
+}
+
+.segmento {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+}
+
+.segmento input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.segmento input + span {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 8px 2px;
+  border-radius: 7px;
+  color: var(--cor-texto-apoio);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+  white-space: nowrap;
+  transition:
+    background-color var(--dur-rapida) var(--ease-padrao),
+    color var(--dur-rapida) var(--ease-padrao);
+}
+
+.segmento input:checked + span {
+  background-color: var(--cor-acao);
+  color: var(--cor-sobre-acao);
+}
+
+.segmento input:focus-visible + span {
+  outline: 3px solid var(--cor-foco);
+  outline-offset: 1px;
+}
+
+@media (hover: hover) {
+  .segmento input:not(:checked):hover + span {
+    background-color: var(--cor-superficie);
+    color: var(--cor-texto);
+  }
 }

@@ -32,7 +32,7 @@ const decimal = (campo: string) =>
 const textoOpcional = z.string().trim().min(1).nullable().optional();
 
 // Campos base (sem refinamentos, para permitir .partial()).
-const orderBase = z.object({
+export const orderBase = z.object({
   customerId: z
     .string({ error: 'Cliente é obrigatório.' })
     .min(1, 'Cliente é obrigatório.'),
@@ -63,18 +63,21 @@ export const camposEnderecoObrigatorios = [
   'addressState',
 ] as const;
 
-export const createOrderSchema = orderBase.superRefine((data, ctx) => {
-  if (data.deliveryType !== 'ENTREGA') return;
-  for (const campo of camposEnderecoObrigatorios) {
-    if (!data[campo]) {
-      ctx.addIssue({
-        code: 'custom',
-        path: [campo],
-        message: 'Endereço é obrigatório para pedidos com entrega.',
-      });
+// Criação pública: status e paymentStatus nunca vêm do cliente.
+export const createOrderSchema = orderBase
+  .omit({ status: true, paymentStatus: true })
+  .superRefine((data, ctx) => {
+    if (data.deliveryType !== 'ENTREGA') return;
+    for (const campo of camposEnderecoObrigatorios) {
+      if (!data[campo]) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [campo],
+          message: 'Endereço é obrigatório para pedidos com entrega.',
+        });
+      }
     }
-  }
-});
+  });
 export type CreateOrderDto = z.infer<typeof createOrderSchema>;
 
 // Update = parcial do create. `status` muda apenas por PATCH :id/status (gera histórico).

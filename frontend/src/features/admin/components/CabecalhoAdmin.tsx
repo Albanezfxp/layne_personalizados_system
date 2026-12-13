@@ -1,9 +1,10 @@
-import { useContext, useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
+import { useContext, useEffect, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { DefinirAlertasContext } from '../AlertasContext'
 import type { Alerta } from '../tipos'
 import styles from './CabecalhoAdmin.module.css'
-import { IconeAdmin } from './IconeAdmin'
+import { BuscaComFiltros } from './BuscaComFiltros'
+import { CampoBusca } from './CampoBusca'
 
 interface CabecalhoAdminProps {
   titulo: string
@@ -17,11 +18,12 @@ interface CabecalhoAdminProps {
    * Sem isso, a busca leva para a tela de Pedidos ao enviar.
    */
   busca?: { valor: string; rotulo: string; onMudar: (valor: string) => void }
+  /** Tela que não tem o que buscar (ex.: Configurações): esconde o campo de busca. */
+  semBusca?: boolean
 }
 
-export function CabecalhoAdmin({ titulo, subtitulo, acoes, alertas, busca }: CabecalhoAdminProps) {
+export function CabecalhoAdmin({ titulo, subtitulo, acoes, alertas, busca, semBusca }: CabecalhoAdminProps) {
   const navegar = useNavigate()
-  const idBusca = useId()
   const [termo, setTermo] = useState('')
   const definirAlertas = useContext(DefinirAlertasContext)
 
@@ -31,8 +33,7 @@ export function CabecalhoAdmin({ titulo, subtitulo, acoes, alertas, busca }: Cab
     return () => definirAlertas([])
   }, [alertas, definirAlertas])
 
-  function buscar(evento: FormEvent<HTMLFormElement>) {
-    evento.preventDefault()
+  function buscar() {
     if (busca) return
     const valor = termo.trim()
     if (valor) navegar(`/admin/pedidos?busca=${encodeURIComponent(valor)}`)
@@ -48,26 +49,32 @@ export function CabecalhoAdmin({ titulo, subtitulo, acoes, alertas, busca }: Cab
       </div>
 
       <div className={styles.ferramentas}>
-        <form className={styles.busca} role="search" onSubmit={buscar}>
-          <label htmlFor={idBusca} className={styles.buscaRotulo}>
-            {rotuloBusca}
-          </label>
-          <span className={styles.buscaIcone} aria-hidden="true">
-            <IconeAdmin nome="busca" tamanho={18} />
-          </span>
-          <input
-            id={idBusca}
-            className={busca ? `${styles.buscaCampo} ${styles.semRealce}` : styles.buscaCampo}
-            type="search"
-            name="busca"
-            placeholder={rotuloBusca}
-            value={busca ? busca.valor : termo}
-            onChange={(e) => (busca ? busca.onMudar(e.target.value) : setTermo(e.target.value))}
-            autoComplete="off"
-          />
-        </form>
-
-        {acoes}
+        {busca && acoes ? (
+          <BuscaComFiltros
+            busca={
+              <CampoBusca
+                rotulo={rotuloBusca}
+                valor={busca ? busca.valor : termo}
+                onMudar={(valor) => (busca ? busca.onMudar(valor) : setTermo(valor))}
+                onEnviar={buscar}
+              />
+            }
+          >
+            {acoes}
+          </BuscaComFiltros>
+        ) : (
+          <>
+            {!semBusca && (
+              <CampoBusca
+                rotulo={rotuloBusca}
+                valor={busca ? busca.valor : termo}
+                onMudar={(valor) => (busca ? busca.onMudar(valor) : setTermo(valor))}
+                onEnviar={buscar}
+              />
+            )}
+            {acoes}
+          </>
+        )}
       </div>
     </header>
   )

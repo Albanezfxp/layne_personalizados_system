@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service.js';
 import { numeroPedido } from '../emails/mails/formatacao.js';
+import { SettingsService } from '../settings/settings.service.js';
 import { StorageService } from '../storage/storage.service.js';
 import {
   contagemPorStatus,
@@ -15,9 +16,10 @@ import {
   inicioDoMes,
   intervaloDoPeriodo,
   mesLongo,
+  type PeriodoCalculo,
   somarDias,
 } from './dashboard.periodo.js';
-import type { ParteLote, Periodo } from './dashboard.schema.js';
+import type { Faixa, ParteLote, Periodo } from './dashboard.schema.js';
 import type {
   Alerta,
   ContadoresMenu,
@@ -30,21 +32,12 @@ import type {
   VisaoGeral,
 } from './dashboard.types.js';
 
-/** Variação ativa com estoque nesse valor (ou menos) entra no alerta de estoque baixo. */
-export const ESTOQUE_BAIXO_LIMITE = 5;
 /** Quantos produtos entram no ranking da Visão geral. */
 const LIMITE_MAIS_VENDIDOS = 5;
-/** Só mostra o alerta da planilha se a importação com erro for recente. */
-const DIAS_ALERTA_PLANILHA = 30;
 /** Janela e quantidade máxima das vendas avisadas no sino. */
 const DIAS_VENDAS_RECENTES = 7;
 const LIMITE_VENDAS_RECENTES = 20;
 
-const fmtDiaMes = new Intl.DateTimeFormat('pt-BR', {
-  day: '2-digit',
-  month: '2-digit',
-  timeZone: 'America/Sao_Paulo',
-});
 
 /** Linha da fila como sai do banco. A chave do R2 só serve para assinar: nunca vai na resposta. */
 interface ItemFila {
@@ -65,6 +58,7 @@ export class DashboardService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly storage: StorageService,
+    private readonly settings: SettingsService,
   ) {}
 
   /**
@@ -79,6 +73,7 @@ export class DashboardService {
     incluir: ParteLote[],
     periodo: Periodo,
     agora = new Date(),
+    faixa?: Faixa,
   ): Promise<LoteDashboard> {
     const pedidas = new Set(incluir);
     let consultaFila: Promise<ItemFila[]> | undefined;
@@ -87,7 +82,7 @@ export class DashboardService {
     const [visaoGeral, vendasRecentes, filaProducao, contadoresMenu] =
       await Promise.all([
         pedidas.has('visao-geral')
-          ? this.visaoGeral(periodo, agora, fila())
+          ? this.visaoGeral(periodo, agora, fila(), faixa)
           : undefined,
         pedidas.has('vendas-recentes') ? this.vendasRecentes(agora) : undefined,
         pedidas.has('fila-producao') ? fila().then(semMiniaturas) : undefined,
@@ -102,8 +97,11 @@ export class DashboardService {
     periodo: Periodo,
     agora = new Date(),
     filaJaConsultada?: Promise<ItemFila[]>,
+    faixa?: Faixa,
   ): Promise<VisaoGeral> {
-    const intervalo = intervaloDoPeriodo(periodo, agora);
+    // Dia ou período livre vale no lugar do período fixo.
+    const modo: PeriodoCalculo = faixa ? 'personalizado' : periodo;
+    const intervalo = intervaloDoPeriodo(modo, agora, faixa);
     const inicioMes = inicioDoMes(agora);
 
     const [
@@ -113,7 +111,6 @@ export class DashboardService {
       entreguesNoMes,
       fila,
       estoque,
-      importacao,
     ] = await Promise.all([
       this.pagamentosPagos(intervalo.inicio, intervalo.fim),
       this.pagamentosPagos(intervalo.anteriorInicio, intervalo.anteriorFim),
@@ -135,7 +132,6 @@ export class DashboardService {
         this.comMiniaturas(itens),
       ),
       this.estoqueBaixo(),
-      this.importacaoComErro(agora),
     ]);
 
     const contagens: Partial<Record<StatusPedido, number>> = {
@@ -150,7 +146,8 @@ export class DashboardService {
       .reduce((total, s) => total + s.quantidade, 0);
 
     const indicadores = montarIndicadores({
-      periodo,
+      periodo: modo,
+      dias: intervalo.dias,
       atual: totais(pagamentosAtual),
       anterior: totais(pagamentosAnterior),
       mesAnterior: mesLongo(intervalo.anteriorInicio),
@@ -164,20 +161,23 @@ export class DashboardService {
 
     return {
       indicadores,
-      vendas: serieVendas(periodo, pagamentosAtual, intervalo, agora),
+      vendas: serieVendas(modo, pagamentosAtual, intervalo, agora),
       status,
       fila,
-      alertas: this.alertas(estoque, importacao),
+      alertas: this.alertas(estoque),
       maisVendidos,
     };
   }
 
   async contadoresMenu(): Promise<ContadoresMenu> {
+    const { lowStockThreshold: limiteEstoque } = await this.settings.obter();
     const [producao, estoque] = await Promise.all([
       this.prisma.order.count({
         where: { paymentStatus: 'PAGO', status: 'EM_PRODUCAO' },
       }),
-      this.prisma.productVariant.count({ where: this.filtroEstoqueBaixo() }),
+      this.prisma.productVariant.count({
+        where: this.filtroEstoqueBaixo(limiteEstoque),
+      }),
     ]);
     return { producao, estoque };
   }
@@ -324,6 +324,7 @@ export class DashboardService {
           p.deliveryType === 'ENTREGA' && dias != null
             ? dataIso(somarDias(p.createdAt, dias))
             : null,
+        criadoEm: p.createdAt.toISOString(),
         previewId: preview?.id ?? null,
         previewUrl: null,
         previewExpiraEm: null,
@@ -364,17 +365,20 @@ export class DashboardService {
     return fila;
   }
 
-  private filtroEstoqueBaixo() {
+  private filtroEstoqueBaixo(limite: number) {
     return {
       active: true,
-      stock: { lte: ESTOQUE_BAIXO_LIMITE },
-      product: { active: true },
+      stock: { lte: limite },
+      // Sob demanda não tem limite de estoque, então nunca acusa estoque baixo.
+      product: { active: true, onDemand: false },
     };
   }
 
   private async estoqueBaixo() {
     const variacoes = await this.prisma.productVariant.findMany({
-      where: this.filtroEstoqueBaixo(),
+      where: this.filtroEstoqueBaixo(
+        (await this.settings.obter()).lowStockThreshold,
+      ),
       orderBy: [{ stock: 'asc' }, { createdAt: 'asc' }],
       select: {
         size: true,
@@ -388,20 +392,10 @@ export class DashboardService {
     return { quantidade: variacoes.length, nomes };
   }
 
-  private async importacaoComErro(agora: Date) {
-    const desde = somarDias(agora, -DIAS_ALERTA_PLANILHA);
-    return this.prisma.importJob.findFirst({
-      where: { errorRows: { gt: 0 }, createdAt: { gte: desde } },
-      orderBy: { createdAt: 'desc' },
-      select: { errorRows: true, createdAt: true },
-    });
-  }
-
   // ───────────────────────────── Alertas ─────────────────────────────
 
   private alertas(
     estoque: Awaited<ReturnType<DashboardService['estoqueBaixo']>>,
-    importacao: Awaited<ReturnType<DashboardService['importacaoComErro']>>,
   ): Alerta[] {
     const alertas: Alerta[] = [];
 
@@ -414,21 +408,9 @@ export class DashboardService {
         titulo: 'Estoque baixo',
         apoio: resto > 0 ? `${lista} e mais ${resto}` : lista,
         quantidade: estoque.quantidade,
-        href: '/admin/estoque',
+        href: '/admin/produtos?ordem=estoque',
         icone: 'estoque',
         tom: 'rosa',
-      });
-    }
-
-    if (importacao) {
-      alertas.push({
-        id: 'planilha',
-        titulo: 'Linhas com erro na planilha',
-        apoio: `Importação de ${fmtDiaMes.format(importacao.createdAt)}`,
-        quantidade: importacao.errorRows,
-        href: '/admin/importar',
-        icone: 'alerta',
-        tom: 'roxo',
       });
     }
 

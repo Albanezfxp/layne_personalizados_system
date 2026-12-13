@@ -15,6 +15,7 @@ export interface PedidoEmailData {
   }[];
   linkAcompanhamento: string;
   whatsappUrl?: string;
+  nomeLoja?: string;
   /** Falso enquanto o pagamento está pendente: o texto vira "recebemos o seu pedido". */
   pagamentoConfirmado?: boolean;
 }
@@ -58,6 +59,7 @@ export class PedidoConfirmadoMail implements Mailable<PedidoEmailData> {
           <p>${entrega}</p>`,
         botao: { texto: 'Acompanhar pedido', url: d.linkAcompanhamento },
         whatsappUrl: d.whatsappUrl,
+        nomeLoja: d.nomeLoja,
       }),
     };
   }

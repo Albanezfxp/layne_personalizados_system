@@ -262,3 +262,20 @@
   padding-block: 12px;
   margin-block: -12px;
 }
+
+/* Estoque da cor: falta (bloqueia a confirmação) e aviso de últimas unidades */
+.semEstoque,
+.poucas {
+  margin: 0;
+  font-size: var(--texto-label);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.semEstoque {
+  color: var(--cor-erro);
+}
+
+.poucas {
+  color: var(--cor-atencao-texto);
+}

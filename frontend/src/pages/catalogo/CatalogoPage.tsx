@@ -1,31 +1,31 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { CabecalhoLoja } from '../../components/layout/CabecalhoLoja'
 import { RodapeLoja } from '../../components/layout/RodapeLoja'
 import { AvisoFlutuante } from '../../components/ui/AvisoFlutuante'
+import { Button } from '../../components/ui/Button'
 import { UnfoldAccordion, type UnfoldAccordionItem } from '../../components/ui/UnfoldAccordion'
-import { Icone, type NomeIcone } from '../../components/ui/Icone'
-import { CORES_DISPONIVEIS, FAIXAS_PRECO, categoriaDe, rotuloQuantidade } from '../../features/products/catalogo'
-import { CarrosselVitrine } from '../../features/products/components/CarrosselVitrine'
+import { Icone } from '../../components/ui/Icone'
+import { FAIXAS_PRECO, categoriaDe, rotuloQuantidade } from '../../features/products/catalogo'
 import { CartaoProduto } from '../../features/products/components/CartaoProduto'
-import { FolhaFiltros } from '../../features/products/components/FolhaFiltros'
+import { MenuFiltros } from '../../features/products/components/MenuFiltros'
 import { SecaoAcessorios } from '../../features/products/components/SecaoAcessorios'
 import { SemResultados } from '../../features/products/components/SemResultados'
-import { SeletorOrdem } from '../../features/products/components/SeletorOrdem'
 import { jsonLdCatalogo } from '../../features/products/dadosEstruturados'
 import { filtrosNaUrl, lerFiltrosDaUrl } from '../../features/products/filtrosUrl'
-import { FOTOS_VITRINE } from '../../features/products/fotosVitrine'
-import { CATEGORIAS, PRODUTOS } from '../../features/products/mock/produtos'
+import { useCatalogoVivo } from '../../features/products/catalogoVivo'
 import { useCarrinhoDemo } from '../../features/products/useCarrinhoDemo'
 import { useCatalogo, type Catalogo } from '../../features/products/useCatalogo'
 import { rolarAte } from '../../utils/rolagem'
 import styles from './CatalogoPage.module.css'
-import { Button } from '@/components/ui/Button'
+import { HeroPingo } from './HeroPingo'
 
-const GARANTIAS: Array<{ icone: NomeIcone; texto: string }> = [
-  { icone: 'cartao', texto: 'Pix ou cartão' },
-  { icone: 'caminhao', texto: 'Envio ou retirada' },
-]
+/** Produtos por vez na grade; "Ver mais" soma outro tanto. */
+const LOTE = 12
+
+// Guardado fora do componente: ao voltar de um produto, a grade continua do mesmo tamanho.
+let ultimoLimite = { filtros: '', limite: LOTE }
 
 const DUVIDAS: UnfoldAccordionItem[] = [
   {
@@ -88,10 +88,6 @@ function filtrosAtivos(catalogo: Catalogo): FiltroAtivo[] {
   const lista: FiltroAtivo[] = []
   const busca = catalogo.busca.trim()
   if (busca) lista.push({ id: 'busca', rotulo: `“${busca}”`, remover: () => catalogo.definirBusca('') })
-  for (const id of catalogo.cores) {
-    const cor = CORES_DISPONIVEIS.find((c) => c.id === id)
-    if (cor) lista.push({ id: `cor-${id}`, rotulo: cor.nome, remover: () => catalogo.alternarCor(id) })
-  }
   const { min, max } = catalogo.faixaPreco
   if (min !== null || max !== null) {
     const faixa = FAIXAS_PRECO.find((f) => f.min === min && f.max === max)
@@ -101,9 +97,6 @@ function filtrosAtivos(catalogo: Catalogo): FiltroAtivo[] {
       remover: () => catalogo.definirFaixaPreco({ min: null, max: null }),
     })
   }
-  if (catalogo.apenasPersonalizaveis) {
-    lista.push({ id: 'tipo', rotulo: 'Personalizáveis', remover: () => catalogo.definirApenasPersonalizaveis(false) })
-  }
   return lista
 }
 
@@ -111,24 +104,51 @@ export default function CatalogoPage() {
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
   const [filtrosIniciais] = useState(() => lerFiltrosDaUrl(params))
-  const catalogo = useCatalogo(PRODUTOS, { iniciais: filtrosIniciais })
+  const { produtos, categorias } = useCatalogoVivo()
+  const catalogo = useCatalogo(produtos, { iniciais: filtrosIniciais })
   const carrinho = useCarrinhoDemo()
-  const [filtrosAbertos, setFiltrosAbertos] = useState(false)
   const resultadosRef = useRef<HTMLElement>(null)
-  const jsonLd = useMemo(() => jsonLdCatalogo(PRODUTOS), [])
+  const jsonLd = useMemo(() => jsonLdCatalogo(produtos), [produtos])
 
-  const { busca, categoria, cores } = catalogo
+  const { busca, categoria } = catalogo
   useEffect(() => {
-    const proximo = filtrosNaUrl(params, { busca, categoria, cores })
+    const proximo = filtrosNaUrl(params, { busca, categoria })
     if (proximo.toString() !== params.toString()) setParams(proximo, { replace: true, preventScrollReset: true })
-  }, [busca, categoria, cores, params, setParams])
+  }, [busca, categoria, params, setParams])
 
   const ativos = filtrosAtivos(catalogo)
-  const qtdFiltros = catalogo.cores.length + ativos.filter((f) => f.id === 'preco' || f.id === 'tipo').length
+
+  // Mudar busca, categoria, preço ou ordem recomeça do primeiro lote.
+  const filtros = JSON.stringify([busca, categoria, catalogo.faixaPreco, catalogo.ordem])
+  const [corte, setCorte] = useState(() => ultimoLimite)
+  const limite = corte.filtros === filtros ? corte.limite : LOTE
+  const visiveis = catalogo.resultado.slice(0, limite)
+  // Só uma fileira a mais, cortada, para mostrar que a lista continua.
+  const espiada = catalogo.resultado.slice(limite, limite + 4)
+  const gradeRef = useRef<HTMLUListElement>(null)
+
+  function verMais() {
+    ultimoLimite = { filtros, limite: limite + LOTE }
+    flushSync(() => setCorte(ultimoLimite))
+    // O foco vai para o primeiro produto novo (o botão pode ter sumido).
+    gradeRef.current?.children[limite]?.querySelector<HTMLElement>('a, button')?.focus({ preventScroll: true })
+  }
+
+  function cartao(produto: (typeof visiveis)[number]) {
+    return (
+      <CartaoProduto
+        key={produto.id}
+        produto={produto}
+        onPersonalizar={(p, cor) => navigate(`/produto/${p.id}?cor=${cor.id}`)}
+        onAdicionar={(p, cor) => carrinho.adicionarAoCarrinho(p, cor)}
+      />
+    )
+  }
   const tituloResultados = catalogo.categoria ? categoriaDe(catalogo.categoria).nome : 'Todos os produtos'
 
-  function buscar() {
+  function irParaProdutos() {
     rolarAte(resultadosRef.current)
+    resultadosRef.current?.focus({ preventScroll: true })
   }
 
   return (
@@ -142,36 +162,7 @@ export default function CatalogoPage() {
       <CabecalhoLoja quantidadeCarrinho={carrinho.quantidade} onAbrirCarrinho={carrinho.abrirCarrinho} />
 
       <main className={styles.principal}>
-        <section className={styles.hero} aria-labelledby="titulo-catalogo">
-          <div className={styles.heroPainel}>
-            <div className={styles.heroTexto}>
-              <h1 id="titulo-catalogo" className={styles.heroTitulo}>
-                Do seu jeito.
-              </h1>
-              <p className={styles.heroLead}>
-                Canecas, copos, garrafas e azulejos com o seu nome, a sua foto ou a sua logo. Escolha, personalize e
-                pague aqui mesmo, pelo celular.
-              </p>
-              <form role="search" className={styles.busca} onSubmit={(e) => { e.preventDefault(); buscar() }}>
-                <label htmlFor="busca-catalogo" className="sr-only">Buscar produtos</label>
-                <div className={styles.buscaCampo}>
-                  <Icone nome="busca" tamanho={20} className={styles.buscaIcone} />
-                  <input id="busca-catalogo" type="search" className={styles.buscaInput} value={catalogo.busca} onChange={(e) => catalogo.definirBusca(e.target.value)} placeholder="Caneca, copo, azulejo…" autoComplete="off" />
-                </div>
-                <Button type="submit" tamanho="compacto">Buscar</Button>
-              </form>
-              <ul className={styles.garantias}>
-                {GARANTIAS.map((g) => (
-                  <li key={g.texto} className={styles.garantia}>
-                    <Icone nome={g.icone} tamanho={18} className={styles.garantiaIcone} />
-                    {g.texto}
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <CarrosselVitrine fotos={FOTOS_VITRINE} className={styles.heroCarrossel} />
-          </div>
-        </section>
+        <HeroPingo onPersonalizar={irParaProdutos} />
 
         <section
           ref={resultadosRef}
@@ -189,23 +180,8 @@ export default function CatalogoPage() {
                 {rotuloQuantidade(catalogo.total)}
               </p>
             </div>
-            <div className={styles.barraAcoes}>
-              <Button
-                variante="contorno" tamanho="compacto"
-                onClick={() => setFiltrosAbertos(true)}
-                aria-haspopup="dialog"
-              >
-                <Icone nome="filtro" tamanho={18} />
-                Filtrar
-                {qtdFiltros > 0 && (
-                  <span className={styles.filtrarQtd}>
-                    {qtdFiltros}
-                    <span className="sr-only"> ativos</span>
-                  </span>
-                )}
-              </Button>
-              <SeletorOrdem id="ordem-catalogo" valor={catalogo.ordem} onMudar={catalogo.definirOrdem} className={styles.ordem} />
-            </div>
+            <MenuFiltros catalogo={catalogo} />
+
           </div>
 
           <div className={styles.chips} role="group" aria-label="Categorias">
@@ -217,7 +193,7 @@ export default function CatalogoPage() {
             >
               Todos
             </button>
-            {CATEGORIAS.map((c) => (
+            {categorias.map((c) => (
               <button
                 key={c.id}
                 type="button"
@@ -256,28 +232,38 @@ export default function CatalogoPage() {
           )}
 
           {catalogo.total === 0 ? (
-            <SemResultados busca={catalogo.busca} onLimpar={catalogo.limparFiltros} className={styles.vazio} />
+            <SemResultados
+              busca={catalogo.busca}
+              onLimpar={catalogo.limparFiltros}
+              onBuscarEmTodos={catalogo.categoria ? () => catalogo.definirCategoria(null) : undefined}
+              className={styles.vazio}
+            />
           ) : (
-            <ul className={styles.grade}>
-              {catalogo.resultado.map((produto) => (
-                <CartaoProduto
-                  key={produto.id}
-                  produto={produto}
-                  coresFiltro={catalogo.cores}
-                  onPersonalizar={(p, cor) => navigate(`/produto/${p.id}?cor=${cor.id}`)}
-                  onAdicionar={(p, cor) => carrinho.adicionarAoCarrinho(p, cor)}
-                />
-              ))}
-            </ul>
+            <>
+              <ul ref={gradeRef} className={styles.grade}>
+                {visiveis.map(cartao)}
+              </ul>
+              {espiada.length > 0 && (
+                <div className={styles.mais}>
+                  <ul className={`${styles.grade} ${styles.espiada}`} aria-hidden="true" inert>
+                    {espiada.map(cartao)}
+                  </ul>
+                  <Button variante="contorno" className={styles.verMais} onClick={verMais}>
+                    Ver mais
+                  </Button>
+                </div>
+              )}
+            </>
           )}
         </section>
 
         <SecaoAcessorios
-          produtos={PRODUTOS}
+          produtos={produtos}
           onVerCategoria={(categoria) => {
             catalogo.limparFiltros()
             catalogo.definirCategoria(categoria)
             rolarAte(resultadosRef.current)
+    resultadosRef.current?.focus({ preventScroll: true })
           }}
         />
 
@@ -322,7 +308,6 @@ export default function CatalogoPage() {
       </main>
 
       <RodapeLoja />
-      <FolhaFiltros catalogo={catalogo} aberta={filtrosAbertos} onFechar={() => setFiltrosAbertos(false)} />
       <AvisoFlutuante aviso={carrinho.aviso} />
     </div>
   )

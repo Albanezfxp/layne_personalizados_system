@@ -1,16 +1,17 @@
-import { useId, useRef, type ChangeEvent, type CSSProperties, type ReactNode, type Ref } from 'react'
+import { useId, useRef, useState, type ChangeEvent, type CSSProperties, type ReactNode, type Ref } from 'react'
 import { Icone } from '../../../components/ui/Icone'
 import type { CorProduto } from '../../../types/produto'
 import { cx } from '../../../utils/texto'
 import { ESTILOS, corLetrasDe, preenchido, type Espaco, type EstiloId } from '../estilosFaceis'
-import type { Personalizacao } from '../usePersonalizacao'
-import { ACEITA_IMAGEM } from '../usePersonalizacaoRapida'
+import { MODOS, ROTULO_LADO, recomendacaoVolta } from '../personalizacao'
+import { ACEITA_IMAGEM, TAMANHO_MAX_MB } from '../usePersonalizacaoRapida'
 import { PASSOS_FACIL, type FluxoFacil as Fluxo } from '../useFluxoFacil'
 import { CORES } from '../mock/produtos'
 import { SeletorCor } from './SeletorCor'
 import { Swatches } from './Swatches'
 import styles from './FluxoFacil.module.css'
 import { Input } from '@/components/ui/Input'
+import { Textarea } from '@/components/ui/Textarea'
 
 /* Cores rápidas das letras: neutros e a marca (as demais ficam em "Mais cores"). */
 const CORES_LETRAS: CorProduto[] = [
@@ -25,14 +26,11 @@ const ROTULO_ESPACO: Record<Espaco, string> = { foto: 'Foto', nome: 'Nome', fras
 
 interface FluxoFacilProps {
   fluxo: Fluxo
-  personalizacao: Personalizacao
-  /** Chave Fácil | Livre, renderizada logo abaixo do título. */
-  seletor: ReactNode
   cores: CorProduto[]
   cor: CorProduto
   onCor: (cor: CorProduto) => void
-  /** Leva a arte para o modo livre (ajustes de posição, tamanho e camadas). */
-  onAbrirLivre: () => void
+  /** Gira a prévia para o lado que a pessoa vai preencher (ou para o meio da arte 360°). */
+  onMostrarLado: (lado: 'frente' | 'verso' | 'volta') => void
   /** Quantidade e Adicionar do último passo; `antes` é o botão que divide a linha com o Adicionar. */
   compra: (antes: ReactNode) => ReactNode
   /** Oferece "Só a caneca (sem personalização)" junto dos estilos. */
@@ -40,11 +38,12 @@ interface FluxoFacilProps {
   className?: string
 }
 
-/** Modo fácil da página do produto (proposta S4): estilo → preencher os espaços → cores. */
-export function FluxoFacil({ fluxo: f, personalizacao: p, seletor, cores, cor, onCor, onAbrirLivre, compra, permiteSemArte, className }: FluxoFacilProps) {
+/** Personalização da página do produto (proposta S4): estilo → preencher os espaços → cores. */
+export function FluxoFacil({ fluxo: f, cores, cor, onCor, onMostrarLado, compra, permiteSemArte, className }: FluxoFacilProps) {
   const id = useId()
   const titulo = useRef<HTMLHeadingElement>(null)
-  const { passo, dados, estilo } = f
+  const { passo, estilo, conteudo } = f
+  const [observacoesAbertas, setObservacoesAbertas] = useState(false)
   const semArte = Boolean(permiteSemArte) && f.semArte
   // Sem arte não há o que preencher: o primeiro passo já termina na compra.
   const ultimo = semArte || passo === PASSOS_FACIL.length - 1
@@ -73,8 +72,6 @@ export function FluxoFacil({ fluxo: f, personalizacao: p, seletor, cores, cor, o
           </span>
         )}
       </div>
-
-      {seletor}
 
       {!semArte && (
       <ol className={styles.etapas} aria-label="Etapas">
@@ -110,12 +107,6 @@ export function FluxoFacil({ fluxo: f, personalizacao: p, seletor, cores, cor, o
       </ol>
       )}
 
-      {f.arteDoLivre && !semArte && (
-        <p role="status" className={styles.aviso}>
-          Sua arte foi feita no modo livre. Ao escolher ou preencher algo aqui, ela é trocada pelo estilo.
-        </p>
-      )}
-
       <div className={styles.passo}>
         {passo === 0 && (
           <>
@@ -130,6 +121,28 @@ export function FluxoFacil({ fluxo: f, personalizacao: p, seletor, cores, cor, o
                     : 'Escolha um estilo. Depois é só preencher.'
               }
             />
+            {f.modos.length > 1 && !semArte && (
+              <fieldset className={styles.grupo}>
+                <legend className={styles.rotulo}>Onde imprimir</legend>
+                <div className={styles.segmentado}>
+                  {MODOS.filter((m) => f.modos.includes(m.id)).map((m) => (
+                    <label key={m.id} className={styles.segmento}>
+                      <input
+                        type="radio"
+                        name={`${id}-modo`}
+                        checked={f.modo === m.id}
+                        onChange={() => {
+                          f.definirModo(m.id)
+                          onMostrarLado(m.id === 'volta' ? 'volta' : 'frente')
+                        }}
+                      />
+                      <span>{m.rotulo}</span>
+                    </label>
+                  ))}
+                </div>
+                <p className={styles.apoio}>{MODOS.find((m) => m.id === f.modo)?.descricao}</p>
+              </fieldset>
+            )}
             <fieldset className={styles.estilos}>
               <legend className="sr-only">{permiteSemArte ? 'Estilo da arte ou só a caneca' : 'Estilo da arte'}</legend>
               {ESTILOS.map((e) => (
@@ -139,11 +152,11 @@ export function FluxoFacil({ fluxo: f, personalizacao: p, seletor, cores, cor, o
                     name={`${id}-estilo`}
                     className={styles.estiloInput}
                     value={e.id}
-                    checked={!semArte && dados.estilo === e.id}
+                    checked={!semArte && estilo.id === e.id}
                     onChange={() => f.escolherEstilo(e.id)}
                   />
                   <span className={cx(styles.estiloMiniatura, 'papel-reticulado')} aria-hidden="true">
-                    <Miniatura estilo={e.id} foto={dados.foto?.url} />
+                    <Miniatura estilo={e.id} foto={conteudo.foto?.url} />
                   </span>
                   <span className={styles.estiloNome}>{e.nome}</span>
                   <span className={styles.estiloApoio}>{e.apoio}</span>
@@ -175,24 +188,44 @@ export function FluxoFacil({ fluxo: f, personalizacao: p, seletor, cores, cor, o
         {passo === 1 && (
           <>
             <Cabecalho ref={titulo} titulo="Preencha os espaços" apoio="A prévia muda na hora. Deixe em branco o que não quiser." />
-            <ol className={styles.espacos}>
+            {f.modo === 'frente-verso' && (
+              <fieldset className={styles.grupo}>
+                <legend className="sr-only">Lado que você está preenchendo</legend>
+                <div className={styles.segmentado}>
+                  {(['frente', 'verso'] as const).map((lado) => (
+                    <label key={lado} className={styles.segmento}>
+                      <input
+                        type="radio"
+                        name={`${id}-lado`}
+                        checked={f.lado === lado}
+                        onChange={() => {
+                          f.definirLado(lado)
+                          onMostrarLado(lado)
+                        }}
+                      />
+                      <span>
+                        {ROTULO_LADO[lado]}
+                        {f.ladoPreenchido(lado) && (
+                          <>
+                            <span aria-hidden="true"> ✓</span>
+                            <span className="sr-only"> (preenchido)</span>
+                          </>
+                        )}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            )}
+            {f.modo === 'volta' && f.faixa && estilo.espacos.includes('foto') && <AvisoVolta faixa={f.faixa} />}
+            <ol className={styles.espacos} key={f.lado}>
               {estilo.espacos.map((espaco, i) => (
                 <li key={espaco} className={styles.espaco}>
-                  <span className={styles.espacoNumero} data-cheio={preenchido(dados, espaco) || undefined} aria-hidden="true">
+                  <span className={styles.espacoNumero} data-cheio={preenchido(conteudo, espaco) || undefined} aria-hidden="true">
                     {i + 1}
                   </span>
                   {espaco === 'foto' ? (
-                    <EspacoFoto
-                      f={f}
-                      carregando={p.carregando}
-                      borrada={
-                        (p.fundo?.tipo === 'imagem' && p.fundo.imagem.url === dados.foto?.url && p.fundoBorrado) ||
-                        p.elementos.some(
-                          (el) => el.tipo === 'imagem' && el.imagem.url === dados.foto?.url && p.imagemBorrada(el),
-                        )
-                      }
-                      idBase={id}
-                    />
+                    <EspacoFoto f={f} idBase={id} />
                   ) : (
                     <div className={styles.espacoCampo}>
                       <label htmlFor={`${id}-${espaco}`} className={styles.espacoRotulo}>
@@ -206,7 +239,7 @@ export function FluxoFacil({ fluxo: f, personalizacao: p, seletor, cores, cor, o
                         enterKeyHint="next"
                         maxLength={f.limites[espaco]}
                         placeholder={espaco === 'nome' ? 'Ex.: Ana Clara' : 'Ex.: desde 2019'}
-                        value={dados[espaco]}
+                        value={conteudo[espaco]}
                         onChange={(e) => (espaco === 'nome' ? f.definirNome(e.target.value) : f.definirFrase(e.target.value))}
                       />
                     </div>
@@ -232,16 +265,32 @@ export function FluxoFacil({ fluxo: f, personalizacao: p, seletor, cores, cor, o
             {estilo.espacos.some((e) => e !== 'foto') && (
               <div className={styles.grupo}>
                 <p className={styles.rotulo}>Cor das letras</p>
-                <SeletorCor rotulo="Cor das letras" valor={corLetrasDe(dados)} onChange={f.definirCorLetras} rapidas={CORES_LETRAS} />
+                <SeletorCor rotulo="Cor das letras" valor={corLetrasDe(estilo.id, conteudo, f.letras)} onChange={f.definirCorLetras} rapidas={CORES_LETRAS} />
               </div>
+            )}
+            {observacoesAbertas || f.observacoes ? (
+              <div className={styles.grupo}>
+                <label htmlFor={`${id}-obs`} className={styles.rotulo}>
+                  Observações
+                </label>
+                <Textarea
+                  id={`${id}-obs`}
+                  rows={3}
+                  value={f.observacoes}
+                  onChange={(e) => f.definirObservacoes(e.target.value)}
+                  placeholder="Ex.: a foto é da festa de 80 anos, pode clarear um pouco?"
+                  autoFocus={observacoesAbertas && !f.observacoes}
+                />
+              </div>
+            ) : (
+              <button type="button" className={styles.link} onClick={() => setObservacoesAbertas(true)}>
+                + Observações para a Layne
+              </button>
             )}
             <div className={styles.pronto}>
               <p>
                 <strong>Tudo pronto!</strong> Escolha a quantidade e toque em <strong>Adicionar</strong>.
               </p>
-              <button type="button" className={styles.link} onClick={onAbrirLivre}>
-                Ajustar posição e tamanho no modo livre
-              </button>
             </div>
           </>
         )}
@@ -283,8 +332,8 @@ function Cabecalho({ ref, titulo, apoio }: { ref: Ref<HTMLHeadingElement>; titul
   )
 }
 
-function EspacoFoto({ f, carregando, borrada, idBase }: { f: Fluxo; carregando: boolean; borrada: boolean; idBase: string }) {
-  const foto = f.dados.foto
+function EspacoFoto({ f, idBase }: { f: Fluxo; idBase: string }) {
+  const foto = f.conteudo.foto
 
   function enviar(evento: ChangeEvent<HTMLInputElement>) {
     const arquivo = evento.target.files?.[0]
@@ -306,7 +355,7 @@ function EspacoFoto({ f, carregando, borrada, idBase }: { f: Fluxo; carregando: 
           <img src={foto.url} alt="" className={styles.fotoMiniatura} />
           <div className={styles.fotoInfo}>
             <span className={styles.fotoNome}>{foto.nome}</span>
-            {borrada ? (
+            {f.fotoBorrada ? (
               <span className={styles.fotoAlerta}>Foto pequena: pode sair borrada</span>
             ) : (
               <span className={styles.fotoOk}>Ótima para imprimir</span>
@@ -326,13 +375,25 @@ function EspacoFoto({ f, carregando, borrada, idBase }: { f: Fluxo; carregando: 
         <label className={styles.enviar} aria-describedby={`${idBase}-foto-rotulo`}>
           {entrada}
           <Icone nome="mais" tamanho={22} className={styles.enviarMais} />
-          {carregando ? 'Abrindo a foto…' : 'Escolher do celular'}
+          {f.carregando ? 'Abrindo a foto…' : 'Escolher do celular'}
         </label>
       )}
       {f.erroFoto && (
         <p role="alert" className={styles.erro}>{f.erroFoto}</p>
       )}
     </div>
+  )
+}
+
+/** Tamanho de foto que preenche a volta inteira sem cortar nem borrar. */
+function AvisoVolta({ faixa }: { faixa: NonNullable<Fluxo['faixa']> }) {
+  const r = recomendacaoVolta(faixa)
+  const n = (v: number) => v.toLocaleString('pt-BR')
+  return (
+    <p className={styles.aviso} role="note">
+      A foto dá a volta inteira: prefira uma deitada. Ideal {n(r.larguraPx)} × {n(r.alturaPx)} px (mínimo {n(r.minLarguraPx)} ×{' '}
+      {n(r.minAlturaPx)} px), PNG ou JPG até {TAMANHO_MAX_MB} MB.
+    </p>
   )
 }
 

@@ -21,18 +21,14 @@ export interface FaixaPreco {
 export interface Filtros {
   busca: string
   categoria: CategoriaId | null
-  cores: string[]
   faixaPreco: FaixaPreco
-  apenasPersonalizaveis: boolean
   ordem: Ordem
 }
 
 const FILTROS_INICIAIS: Filtros = {
   busca: '',
   categoria: null,
-  cores: [],
   faixaPreco: { min: null, max: null },
-  apenasPersonalizaveis: false,
   ordem: 'relevancia',
 }
 
@@ -84,10 +80,8 @@ export function useCatalogo(produtos: Produto[], opcoes: { iniciais?: Partial<Fi
     const passa = (p: Produto) => {
       const texto = indice.get(p.id) ?? ''
       if (!termos.every((termo) => texto.includes(termo))) return false
-      if (filtros.cores.length > 0 && !p.cores.some((cor) => filtros.cores.includes(cor.id))) return false
       if (min !== null && p.precoCentavos <= min) return false
       if (max !== null && p.precoCentavos > max) return false
-      if (filtros.apenasPersonalizaveis && !p.personalizavel) return false
       return true
     }
 
@@ -103,22 +97,13 @@ export function useCatalogo(produtos: Produto[], opcoes: { iniciais?: Partial<Fi
   return {
     busca: filtros.busca,
     categoria: filtros.categoria,
-    cores: filtros.cores,
     faixaPreco: filtros.faixaPreco,
-    apenasPersonalizaveis: filtros.apenasPersonalizaveis,
     ordem: filtros.ordem,
 
     definirBusca: (busca: string) => atualizar({ busca }),
     definirCategoria: (categoria: CategoriaId | null) => atualizar({ categoria }),
     definirFaixaPreco: (faixaPreco: FaixaPreco) => atualizar({ faixaPreco }),
-    definirApenasPersonalizaveis: (apenasPersonalizaveis: boolean) => atualizar({ apenasPersonalizaveis }),
     definirOrdem: (ordem: Ordem) => atualizar({ ordem }),
-    alternarCor: (id: string) => {
-      setFiltros((atual) => ({
-        ...atual,
-        cores: atual.cores.includes(id) ? atual.cores.filter((c) => c !== id) : [...atual.cores, id],
-      }))
-    },
     limparFiltros: () => {
       setFiltros((atual) => ({ ...FILTROS_INICIAIS, ordem: atual.ordem }))
     },

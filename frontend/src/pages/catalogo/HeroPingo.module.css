@@ -1,0 +1,304 @@
+/*
+ * Ciclo: a gota cai a cada 2,4s; as quatro cores completam a volta em 9,6s.
+ *
+ * Desempenho: só se anima transform (scale/translate) e opacity, que a placa de vídeo compõe sem
+ * repintar. Nada de animar background-color. Cada cor é uma camada pronta (4 manchas e 4 gotas),
+ * deslocada de 2,4s da anterior; a mancha nova passa por cima da antiga.
+ */
+.hero {
+  --foto: clamp(112px, 14.85vw, 190px);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: var(--esp-8) var(--gutter) calc(var(--foto) * 0.7 + 72px);
+  background-color: var(--cor-acao-suave);
+  text-align: center;
+}
+
+.titulo {
+  margin: 0;
+  color: var(--cor-escura-hover);
+  font-size: clamp(3.75rem, 23vw, 6.5rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+
+.ponto {
+  position: relative;
+  display: inline-block;
+  width: 0.227em;
+  height: 0.267em;
+  margin-left: 0.053em;
+}
+
+/* Círculo pequeno ampliado: uma camada de 512px custa muito menos que uma de 3000px */
+.mancha {
+  position: absolute;
+  z-index: 0;
+  left: 50%;
+  top: 50%;
+  width: 512px;
+  height: 512px;
+  margin: -256px 0 0 -256px;
+  border-radius: 50%;
+  scale: 0;
+  pointer-events: none;
+  will-change: scale;
+  animation: inunda 9.6s var(--atraso) infinite backwards;
+}
+
+/* Camada das manchas, atrás do conteúdo do hero */
+.tintas {
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: 50%;
+}
+
+.queda {
+  position: absolute;
+  left: 0.02em;
+  bottom: 0;
+  width: 0.187em;
+  height: 0.187em;
+  transform-origin: 50% 100%;
+  will-change: transform, opacity;
+  animation: cai 2.4s infinite;
+}
+
+.gota {
+  position: absolute;
+  inset: 0;
+  border-radius: 0 50% 50% 50%;
+  transform: rotate(45deg);
+  opacity: 0;
+  animation: vez 9.6s var(--atraso) infinite;
+}
+
+/* Uma camada por cor, na ordem das quedas */
+.mancha:nth-child(1) { --atraso: 0s; background-color: var(--cor-acao-suave); }
+.mancha:nth-child(2) { --atraso: 2.4s; background-color: var(--cor-tag-azul-fundo); }
+.mancha:nth-child(3) { --atraso: 4.8s; background-color: var(--cor-tag-amarelo-fundo); }
+.mancha:nth-child(4) { --atraso: 7.2s; background-color: var(--cor-tag-verde-fundo); }
+
+.gota:nth-child(1) { --atraso: 0s; background-color: var(--cor-marca); }
+.gota:nth-child(2) { --atraso: 2.4s; background-color: var(--cor-pingo-azul); }
+.gota:nth-child(3) { --atraso: 4.8s; background-color: var(--cor-pingo-amarelo); }
+.gota:nth-child(4) { --atraso: 7.2s; background-color: var(--cor-pingo-verde); }
+
+.lead {
+  max-width: 600px;
+  margin: 14px auto 0;
+  color: var(--cor-texto);
+  line-height: 1.6;
+}
+
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: var(--esp-4) 28px;
+  margin-top: 22px;
+}
+
+.botao {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 26px;
+  border-radius: var(--raio-pill);
+  background-color: var(--cor-escura-hover);
+  color: var(--cor-sobre-escura);
+  font-family: var(--fonte-titulo);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.botao:hover {
+  background-color: var(--cor-escura);
+  color: var(--cor-sobre-escura);
+}
+
+.garantias {
+  margin: 0;
+  color: var(--cor-texto);
+  font-size: var(--texto-sm);
+  font-weight: 700;
+}
+
+.fotos {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--foto) * -0.58);
+  display: flex;
+  justify-content: center;
+  gap: 22px;
+}
+
+.foto {
+  --giro: 0deg;
+  --atraso: 0s;
+  --subida: 0px;
+  box-sizing: content-box;
+  flex: none;
+  width: var(--foto);
+  height: calc(var(--foto) * 240 / 190);
+  margin-top: var(--subida);
+  border: 6px solid var(--cor-fundo);
+  border-radius: 18px;
+  object-fit: cover;
+  box-shadow: 0 14px 30px rgb(38 38 38 / 0.14);
+  rotate: var(--giro);
+  will-change: translate;
+  animation: flutua 3.4s ease-in-out var(--atraso) infinite alternate;
+}
+
+.foto:nth-child(1) {
+  --giro: -6deg;
+}
+
+.foto:nth-child(2) {
+  --giro: 3deg;
+  --atraso: -1.1s;
+  --subida: -26px;
+}
+
+.foto:nth-child(3) {
+  --giro: -2deg;
+  --atraso: -2.3s;
+  --subida: -6px;
+}
+
+.foto:nth-child(4) {
+  --giro: 5deg;
+  --atraso: -0.5s;
+  --subida: -30px;
+}
+
+.foto:nth-child(5) {
+  --giro: -4deg;
+  --atraso: -1.8s;
+}
+
+/* No celular o título quebra em duas linhas: "Do seu" / "jeito." */
+@media (max-width: 639px) {
+  .fim::before {
+    content: '\A';
+    white-space: pre;
+  }
+
+  .fim {
+    display: inline;
+  }
+}
+
+@media (min-width: 640px) {
+  .titulo {
+    font-size: min(9.375rem, 11.7vw);
+    white-space: nowrap;
+  }
+
+  .lead {
+    font-size: 1.1875rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .hero {
+    height: 580px;
+    padding-top: 52px;
+    padding-bottom: 0;
+  }
+}
+
+@keyframes cai {
+  0% {
+    transform: translateY(-2em);
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
+  }
+  8% {
+    opacity: 1;
+  }
+  36% {
+    transform: translateY(0) scale(1, 1);
+    animation-timing-function: ease-out;
+  }
+  43% {
+    transform: translateY(0) scale(1.45, 0.6);
+  }
+  53% {
+    transform: translateY(0) scale(0.9, 1.12);
+  }
+  62%,
+  100% {
+    transform: translateY(0) scale(1, 1);
+    opacity: 1;
+  }
+}
+
+/* A gota da vez fica visível por um quarto do ciclo */
+@keyframes vez {
+  0%, 24.99% { opacity: 1; }
+  25%, 100% { opacity: 0; }
+}
+
+/* A mancha nasce no impacto (36% da queda = 9% do ciclo), cobre o hero e fica até a próxima cobri-la */
+@keyframes inunda {
+  0%, 9% { scale: 0; animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1); }
+  25%, 100% { scale: 7; }
+}
+
+@keyframes flutua {
+  from { translate: 0 0; }
+  to { translate: 0 -12px; }
+}
+
+/* Fora da tela, nada anima */
+.pausado * {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .queda,
+  .gota,
+  .foto {
+    animation: none;
+  }
+
+  .gota:nth-child(1) {
+    opacity: 1;
+  }
+
+  .tintas {
+    display: none;
+  }
+}
+
+/* Celular: o mesmo hero, mais baixo, para o primeiro produto aparecer sem tanta rolagem. */
+@media (max-width: 639px) {
+  .hero {
+    --foto: 88px;
+    padding-top: var(--esp-4);
+    padding-bottom: calc(var(--foto) * 0.7 + 44px);
+  }
+
+  .titulo {
+    font-size: clamp(3rem, 17vw, 5rem);
+  }
+
+  .lead {
+    margin-top: 8px;
+    font-size: var(--texto-sm);
+    line-height: 1.5;
+  }
+
+  .acoes {
+    gap: var(--esp-2);
+    margin-top: 12px;
+  }
+}

@@ -18,6 +18,18 @@ export const STATUS_PEDIDO: Record<StatusPedido, MetaStatus> = {
 
 export const ORDEM_STATUS: StatusPedido[] = ['RECEBIDO', 'EM_PRODUCAO', 'PRONTO', 'ENTREGUE']
 
+const posicaoStatus = (s: StatusPedido) => (ORDEM_STATUS.indexOf(s) + 1 || ORDEM_STATUS.length + 1) - 1
+
+/**
+ * Ordem das listas do painel: Recebido, Em produção, Pronto, Entregue (status desconhecido no fim).
+ * A ordenação do JavaScript é estável: no mesmo status vale o critério seguinte ou a ordem de chegada.
+ */
+export const compararStatus = (a: { status: StatusPedido }, b: { status: StatusPedido }) =>
+  posicaoStatus(a.status) - posicaoStatus(b.status)
+
+/** A fila chega da API do mais antigo para o mais novo: aqui o último que entrou fica no topo do status. */
+export const ordenarFila = <T extends { status: StatusPedido }>(fila: T[]) => [...fila].reverse().sort(compararStatus)
+
 export const ETAPAS_FILA = 3
 
 export const ROTULO_PAGAMENTO: Record<StatusPagamento, string> = {

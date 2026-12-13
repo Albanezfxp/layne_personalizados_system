@@ -12,7 +12,7 @@ import { GaleriaProduto } from '../../features/products/components/GaleriaProdut
 import { ImagemProduto } from '../../features/products/components/ImagemProduto'
 import { CartaoProduto } from '../../features/products/components/CartaoProduto'
 import { estiloCor } from '../../features/products/estiloCor'
-import { PRODUTOS } from '../../features/products/mock/produtos'
+import { corInicial, useCatalogoVivo } from '../../features/products/catalogoVivo'
 import { useCarrinhoDemo } from '../../features/products/useCarrinhoDemo'
 import type { CategoriaId, CorProduto, Produto } from '../../types/produto'
 import { formatarPreco } from '../../utils/formatarPreco'
@@ -39,17 +39,17 @@ const GARANTIAS: Array<{ icone: NomeIcone; texto: string }> = [
   { icone: 'caminhao', texto: 'Envio ou retirada' },
 ]
 
-function relacionados(produto: Produto): Produto[] {
+function relacionados(produto: Produto, produtos: Produto[]): Produto[] {
   const complemento = COMPLEMENTO[produto.categoria]
-  const mesmaCategoria = PRODUTOS.filter((p) => p.categoria === produto.categoria && p.id !== produto.id)
-  const outros = complemento ? PRODUTOS.filter((p) => p.categoria === complemento) : []
+  const mesmaCategoria = produtos.filter((p) => p.categoria === produto.categoria && p.id !== produto.id)
+  const outros = complemento ? produtos.filter((p) => p.categoria === complemento) : []
   return [...mesmaCategoria, ...outros].slice(0, 4)
 }
 
 /** Vitrine de personalizados abaixo da compra: mais vendidos primeiro. */
-function maisVendidosPersonalizaveis(): Produto[] {
+function maisVendidosPersonalizaveis(produtos: Produto[]): Produto[] {
   const peso = (p: Produto) => (p.destaque === 'mais-vendido' ? 0 : p.destaque === 'novo' ? 1 : 2)
-  return PRODUTOS.filter((p) => p.personalizavel)
+  return produtos.filter((p) => p.personalizavel)
     .sort((a, b) => peso(a) - peso(b))
     .slice(0, 4)
 }
@@ -58,7 +58,8 @@ export function PaginaProdutoPronto({ produto }: { produto: Produto }) {
   const [params] = useSearchParams()
   const carrinho = useCarrinhoDemo()
   const navigate = useNavigate()
-  const [cor, setCor] = useState(() => produto.cores.find((c) => c.id === params.get('cor')) ?? produto.cores[0])
+  const [corEscolhida, setCorEscolhida] = useState(() => params.get('cor'))
+  const cor = produto.cores.find((c) => c.id === corEscolhida) ?? corInicial(produto)
   const [variacao, setVariacao] = useState<string | null>(null)
   const [erroVariacao, setErroVariacao] = useState(false)
   const [unidades, setUnidades] = useState(1)
@@ -66,14 +67,14 @@ export function PaginaProdutoPronto({ produto }: { produto: Produto }) {
 
   const nome = nomeCompleto(produto)
   const categoria = categoriaDe(produto.categoria)
-  const lista = relacionados(produto)
-  const personalizaveis = maisVendidosPersonalizaveis()
+  const { produtos } = useCatalogoVivo()
+  const lista = relacionados(produto, produtos)
+  const personalizaveis = maisVendidosPersonalizaveis(produtos)
   const idVariacao = 'variacao-produto'
   const ehCelular = produto.variacao?.nome.toLowerCase().includes('celular') ?? false
 
   function escolherCor(nova: CorProduto) {
-    if (nova.id === cor.id) return
-    setCor(nova)
+    setCorEscolhida(nova.id)
   }
 
   function escolherVariacao(opcao: string) {
@@ -154,6 +155,8 @@ export function PaginaProdutoPronto({ produto }: { produto: Produto }) {
                       className={styles.radio}
                       checked={c.id === cor.id}
                       onChange={() => escolherCor(c)}
+                      // Clicar na cor já marcada também conta como escolha: o estoque que chegar depois não a troca.
+                      onClick={() => escolherCor(c)}
                     />
                     <span
                       className={cx(styles.corPonto, c.translucida && styles.corTranslucida)}
@@ -265,7 +268,6 @@ export function PaginaProdutoPronto({ produto }: { produto: Produto }) {
                 <CartaoProduto
                   key={p.id}
                   produto={p}
-                  coresFiltro={[]}
                   onPersonalizar={(item, c) => navigate(`/produto/${item.id}?cor=${c.id}`)}
                   onAdicionar={(item, c) => carrinho.adicionarAoCarrinho(item, c)}
                 />

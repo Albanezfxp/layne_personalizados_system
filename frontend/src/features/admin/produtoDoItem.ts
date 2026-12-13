@@ -56,11 +56,16 @@ function procurar(item: Pick<ItemPedido, 'productName' | 'variantName'>): Produt
   const arte = SILHUETAS.find(([padrao]) => padrao.test(item.productName))?.[1]
   if (!arte) return null
   const cor = Object.values<CorProduto>(CORES).find((c) => c.nome === nomeCor) ?? CORES.branco
+  return { produto: pecaGenerica(item.productName, arte, cor), cor }
+}
+
+/** Só a silhueta, para um produto que não está mais no catálogo (`sku` vazio). */
+export function pecaGenerica(nome: string, arte: TipoArte, cor: CorProduto): Produto {
   // `personalizavel: true` faz a ImagemProduto desenhar só a peça, sem o cenário de foto.
-  const produto: Produto = {
-    id: item.productName,
+  return {
+    id: nome,
     sku: '',
-    nome: item.productName,
+    nome,
     categoria: 'canecas',
     precoCentavos: 0,
     descricao: '',
@@ -68,5 +73,4 @@ function procurar(item: Pick<ItemPedido, 'productName' | 'variantName'>): Produt
     arte,
     personalizavel: true,
   }
-  return { produto, cor }
 }

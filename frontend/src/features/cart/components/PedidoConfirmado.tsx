@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Icone } from '../../../components/ui/Icone'
+import { useConfiguracoesPublicas } from '../../configuracoes/configuracoesPublicas'
 import { nomeCompleto } from '../../products/catalogo'
 import { formatarPreco } from '../../../utils/formatarPreco'
 import type { PedidoCriado } from '../enviarPedido'
@@ -19,6 +20,7 @@ export interface ReciboPedido {
 /** Tela de confirmação da compra: nº do pedido, itens, total, entrega/pagamento e link de acompanhamento. */
 export function PedidoConfirmado({ recibo }: { recibo: ReciboPedido }) {
   const { pedido, linhas, totalCentavos, dados } = recibo
+  const loja = useConfiguracoesPublicas()
   const caminho = `/pedido/${pedido.trackingToken}`
   const link = `${window.location.origin}${caminho}`
   const [copiado, setCopiado] = useState(false)
@@ -90,7 +92,17 @@ export function PedidoConfirmado({ recibo }: { recibo: ReciboPedido }) {
         <dl className={styles.valores}>
           <div>
             <dt>Entrega</dt>
-            <dd>{retirada ? 'Retirada na loja' : endereco}</dd>
+            <dd>
+              {retirada ? (
+                <>
+                  Retirada na loja
+                  {loja.pickupAddress && <small className={styles.localRetirada}>{loja.pickupAddress}</small>}
+                  {loja.pickupHours && <small className={styles.localRetirada}>{loja.pickupHours}</small>}
+                </>
+              ) : (
+                endereco
+              )}
+            </dd>
           </div>
           <div>
             <dt>Pagamento</dt>

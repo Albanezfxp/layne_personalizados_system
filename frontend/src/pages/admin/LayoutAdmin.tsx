@@ -7,6 +7,7 @@ import { useEventosPainel } from '../../features/admin/eventosPainel'
 import { NovidadesFilaProvider } from '../../features/admin/NovidadesFilaProvider'
 import type { Alerta } from '../../features/admin/tipos'
 import { useContadoresMenu } from '../../features/admin/useVisaoGeral'
+import { ValoresProvider } from '../../features/admin/ValoresProvider'
 import { VendasProvider } from '../../features/admin/VendasProvider'
 import styles from './LayoutAdmin.module.css'
 
@@ -30,14 +31,16 @@ export default function LayoutAdmin() {
       <NovidadesFilaProvider>
         <NavAdmin contadores={contadores} />
         <VendasProvider>
-          <div className={styles.coluna}>
-            <BarraAdmin alertas={alertas} />
-            <main id="conteudo-painel" className={styles.conteudo}>
-              <DefinirAlertasContext.Provider value={setAlertas}>
-                <Outlet />
-              </DefinirAlertasContext.Provider>
-            </main>
-          </div>
+          <ValoresProvider>
+            <div className={styles.coluna}>
+              <BarraAdmin alertas={alertas} />
+              <main id="conteudo-painel" className={styles.conteudo}>
+                <DefinirAlertasContext.Provider value={setAlertas}>
+                  <Outlet />
+                </DefinirAlertasContext.Provider>
+              </main>
+            </div>
+          </ValoresProvider>
         </VendasProvider>
       </NovidadesFilaProvider>
     </div>

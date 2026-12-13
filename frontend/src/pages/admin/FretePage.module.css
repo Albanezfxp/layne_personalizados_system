@@ -1,0 +1,138 @@
+/* Cabeçalho igual ao da tela de Clientes. */
+.cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.titulos {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.titulo {
+  color: var(--cor-texto-forte);
+  font: 800 30px/1.1 var(--fonte-titulo);
+  letter-spacing: -0.02em;
+}
+
+.subtitulo {
+  color: var(--cor-texto-apoio);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.ferramentas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+/* ---------- Abas ---------- */
+
+.abas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 28px;
+  border-bottom: 1px solid var(--cor-linha);
+}
+
+.aba {
+  position: relative;
+  min-height: 44px;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--cor-texto-mudo);
+  font: 700 15px var(--fonte-titulo);
+  cursor: pointer;
+}
+
+.aba:hover {
+  color: var(--cor-texto-forte);
+}
+
+/* Aba atual: filete de 2px na cor da marca, como o link ativo da loja. */
+.aba[aria-selected='true'] {
+  color: var(--cor-texto-forte);
+}
+
+.aba[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: -1px;
+  block-size: 2px;
+  background: var(--cor-marca);
+}
+
+.aba:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.painelAba {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.estado {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 24px;
+  border-radius: var(--raio-md);
+  background: var(--papel);
+  box-shadow: 0 1px 2px rgb(61 61 61 / 0.05), 0 6px 20px rgb(61 61 61 / 0.06);
+  color: var(--grafite-suave);
+  font: 500 14px/1.4 var(--fonte-corpo);
+}
+
+@media (max-width: 700px) {
+  .ferramentas {
+    width: 100%;
+  }
+
+  /* Uma linha só, arrastando para o lado, sem barra de rolagem. */
+  .abas {
+    flex-wrap: nowrap;
+    gap: 22px;
+    overflow: auto hidden;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+  }
+
+  .abas::-webkit-scrollbar {
+    display: none;
+  }
+
+  .aba {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  /* Dentro da faixa: abaixo dela o filete criaria rolagem vertical. */
+  .aba[aria-selected='true']::after {
+    inset-block-end: 0;
+  }
+}
+
+.aConfirmar {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cor-acao);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}

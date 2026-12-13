@@ -139,6 +139,14 @@
   --sombra-card-hover: 0 8px 24px rgb(61 61 61 / 0.12);
   --sombra-acao: 0 4px 14px rgb(216 27 67 / 0.28);
   --sombra-modal: 0 16px 48px rgb(61 61 61 / 0.2);
+  /* Profundidade das telas de Pedidos e Fila: painel principal e cartões dentro dele */
+  --sombra-painel:
+    0 1px 2px rgb(61 61 61 / 0.05),
+    0 4px 12px rgb(61 61 61 / 0.05),
+    0 18px 36px -12px rgb(61 61 61 / 0.14);
+  --sombra-cartao:
+    0 1px 2px rgb(61 61 61 / 0.05),
+    0 8px 18px -8px rgb(61 61 61 / 0.12);
 
   /* Movimento */
   --ease-padrao: cubic-bezier(0.2, 0, 0, 1);
@@ -155,9 +163,6 @@
   --cinza-segmento: #ececef;
   --cinza-eixo: #d4d4d4;
   --cinza-texto-mudo: #6e6e6e;
-  --laranja-status: #e8710a;
-  --laranja-status-suave: #fdeee1;
-  --laranja-status-texto: #9a4600;
 
   /* Painel administrativo: semânticos */
   --cor-fundo-painel: var(--cinza-painel);
@@ -174,22 +179,21 @@
   /*
    * Status do pedido (OrderStatus): único lugar onde as cores de cada status são definidas.
    * Cada status tem três tokens: base (barras, pontos e rosca), -fundo e -texto (pílulas).
-   * Paleta validada para daltonismo; laranja e verde ficam próximos para deuteranopes,
-   * por isso o status vem sempre acompanhado de rótulo visível. Nenhum status usa o rosa
-   * (marca, ação e foco).
+   * Cores com sentido: azul chegou, âmbar está em andamento, verde está pronto e cinza saiu da
+   * fila. Nenhuma usa o rosa (marca, ação e foco); o rótulo continua sempre visível.
    */
-  --cor-status-recebido: var(--azul-tinta);
-  --cor-status-recebido-fundo: var(--azul-tinta-suave);
-  --cor-status-recebido-texto: var(--azul-tinta-texto);
-  --cor-status-producao: var(--roxo-tinta);
-  --cor-status-producao-fundo: var(--roxo-tinta-suave);
-  --cor-status-producao-texto: var(--roxo-tinta);
-  --cor-status-pronto: var(--laranja-status);
-  --cor-status-pronto-fundo: var(--laranja-status-suave);
-  --cor-status-pronto-texto: var(--laranja-status-texto);
-  --cor-status-entregue: var(--verde-tinta);
-  --cor-status-entregue-fundo: var(--verde-tinta-suave);
-  --cor-status-entregue-texto: var(--verde-tinta-texto);
+  --cor-status-recebido: #4c6ef5;
+  --cor-status-recebido-fundo: #e8edff;
+  --cor-status-recebido-texto: #2b44a8;
+  --cor-status-producao: #f0a000;
+  --cor-status-producao-fundo: #fdf0d5;
+  --cor-status-producao-texto: #855400;
+  --cor-status-pronto: #0e9f6e;
+  --cor-status-pronto-fundo: #dbf4e9;
+  --cor-status-pronto-texto: #076848;
+  --cor-status-entregue: #9a9fa8;
+  --cor-status-entregue-fundo: #ececef;
+  --cor-status-entregue-texto: #4d525a;
 }
 
 @media (min-width: 1024px) {

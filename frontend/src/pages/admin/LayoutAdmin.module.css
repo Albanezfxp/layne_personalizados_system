@@ -16,6 +16,8 @@
 }
 
 .conteudo {
+  /* As tabelas viram cartões pela largura que sobra ao lado do menu, não pela da janela. */
+  container: painel / inline-size;
   display: flex;
   flex: 1;
   flex-direction: column;

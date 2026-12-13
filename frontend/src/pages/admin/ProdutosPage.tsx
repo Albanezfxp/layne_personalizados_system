@@ -1,17 +1,31 @@
-import { memo, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
+import { memo, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { AvisoFlutuante } from '../../components/ui/AvisoFlutuante'
 import { CarregandoGota } from '../../components/ui/CarregandoGota'
 import { produtoDoItem } from '../../features/admin/produtoDoItem'
-import { useProdutosPainel, type ProdutoPainel } from '../../features/admin/useProdutosPainel'
+import { EdicaoProdutoPainel } from '../../features/admin/components/EdicaoProdutoPainel'
+import { BuscaComFiltros } from '../../features/admin/components/BuscaComFiltros'
+import { CampoBusca } from '../../features/admin/components/CampoBusca'
+import { MenuEscolha } from '../../features/admin/components/MenuEscolha'
+import { chaveDe, pendenciasDe, useProdutosPainel, type ProdutoPainel } from '../../features/admin/useProdutosPainel'
 import { ImagemProduto } from '../../features/products/components/ImagemProduto'
+import { ProdutoArte } from '../../features/products/components/ProdutoArte'
+import { TODOS_PRODUTOS } from '../../features/products/mock/produtos'
+import type { Aviso } from '../../features/products/useCarrinhoDemo'
+import type { TipoArte } from '../../types/produto'
 import { formatarPreco } from '../../utils/formatarPreco'
+import { AnimatedNumber } from '../../components/ui/AnimatedNumber'
 import styles from './ProdutosPage.module.css'
 
 const POR_PAGINA = 7
 
 /* Desempenho = vendas dos últimos 30 dias em relação ao produto que mais vendeu. */
 type Desempenho = 'alto' | 'medio' | 'baixo'
-const ROTULO_DESEMPENHO: Record<Desempenho, string> = { alto: 'Vende bem', medio: 'Regular', baixo: 'Parado' }
+const ROTULO_DESEMPENHO: Record<Desempenho, string> = {
+  alto: 'Vende bem',
+  medio: 'Regular',
+  baixo: 'Parado',
+}
 
 function desempenhoDe(nota: number): Desempenho {
   if (nota >= 0.6) return 'alto'
@@ -19,18 +33,42 @@ function desempenhoDe(nota: number): Desempenho {
 }
 
 const ORDENS = {
-  vendidos: { rotulo: 'Mais vendidos', comparar: (a: ProdutoPainel, b: ProdutoPainel) => b.vendidos - a.vendidos },
-  nome: { rotulo: 'Nome (A–Z)', comparar: (a: ProdutoPainel, b: ProdutoPainel) => a.nome.localeCompare(b.nome, 'pt-BR') },
-  'menor-preco': { rotulo: 'Menor preço', comparar: (a: ProdutoPainel, b: ProdutoPainel) => a.precoCentavos - b.precoCentavos },
-  'maior-preco': { rotulo: 'Maior preço', comparar: (a: ProdutoPainel, b: ProdutoPainel) => b.precoCentavos - a.precoCentavos },
-  estoque: { rotulo: 'Menor estoque', comparar: (a: ProdutoPainel, b: ProdutoPainel) => a.estoque - b.estoque },
+  vendidos: {
+    rotulo: 'Mais vendidos',
+    comparar: (a: ProdutoPainel, b: ProdutoPainel) => b.vendidos - a.vendidos,
+  },
+  nome: {
+    rotulo: 'Nome (A–Z)',
+    comparar: (a: ProdutoPainel, b: ProdutoPainel) => a.nome.localeCompare(b.nome, 'pt-BR'),
+  },
+  'menor-preco': {
+    rotulo: 'Menor preço',
+    comparar: (a: ProdutoPainel, b: ProdutoPainel) => a.precoCentavos - b.precoCentavos,
+  },
+  'maior-preco': {
+    rotulo: 'Maior preço',
+    comparar: (a: ProdutoPainel, b: ProdutoPainel) => b.precoCentavos - a.precoCentavos,
+  },
+  estoque: {
+    rotulo: 'Menor estoque',
+    // Sob demanda não tem limite: vai para o fim de "menor estoque".
+    comparar: (a: ProdutoPainel, b: ProdutoPainel) =>
+      (a.sobDemanda ? Infinity : a.estoque) - (b.sobDemanda ? Infinity : b.estoque) || 0,
+  },
 }
 type Ordem = keyof typeof ORDENS
 
 const EXIBICOES = {
   todos: { rotulo: 'Todos os produtos', filtrar: () => true },
   loja: { rotulo: 'Na loja', filtrar: (p: ProdutoPainel) => p.ativo },
-  ocultos: { rotulo: 'Ocultos da loja', filtrar: (p: ProdutoPainel) => !p.ativo },
+  ocultos: {
+    rotulo: 'Ocultos da loja',
+    filtrar: (p: ProdutoPainel) => !p.ativo,
+  },
+  incompletos: {
+    rotulo: 'Incompletos',
+    filtrar: (p: ProdutoPainel) => pendenciasDe(p).length > 0,
+  },
 }
 type Exibicao = keyof typeof EXIBICOES
 
@@ -38,13 +76,45 @@ function chaveValida<T extends object>(mapa: T, valor: string | null, padrao: ke
   return valor && valor in mapa ? (valor as keyof T) : padrao
 }
 
+/** "7 sem foto · 2 sem estoque": as faltas mais comuns primeiro. */
+function contarFaltas(produtos: ProdutoPainel[]): string {
+  const contagem = new Map<string, number>()
+  for (const p of produtos) for (const f of pendenciasDe(p)) contagem.set(f, (contagem.get(f) ?? 0) + 1)
+  return [...contagem]
+    .sort((a, b) => b[1] - a[1])
+    .map(([falta, n]) => `${n} ${falta}`)
+    .join(' · ')
+}
+
 /* ---------- Peças ---------- */
 
-const Miniatura = memo(function Miniatura({ nome, tamanho }: { nome: string; tamanho: number }) {
-  const original = produtoDoItem({ productName: nome, variantName: null })
+const DO_CATALOGO_POR_SKU = new Map(TODOS_PRODUTOS.map((p) => [p.sku, p]))
+
+/**
+ * Produto do catálogo do site que corresponde à linha: pelo SKU (não muda quando a Layne renomeia)
+ * e, nos produtos antigos sem SKU no catálogo, pelo nome.
+ */
+function doCatalogo(p: ProdutoPainel) {
+  const porSku = p.sku ? DO_CATALOGO_POR_SKU.get(p.sku) : undefined
+  if (porSku) return { produto: porSku, cor: porSku.cores[0] }
+  return produtoDoItem({ productName: p.nome, variantName: null })
+}
+
+const Miniatura = memo(function Miniatura({ produto, tamanho }: { produto: ProdutoPainel; tamanho: number }) {
+  const original = doCatalogo(produto)
+  const cor = produto.variantes[0]?.cor
   return (
     <span className={styles.miniatura} style={{ width: tamanho, height: tamanho }} aria-hidden="true">
-      {original && <ImagemProduto produto={original.produto} cor={original.cor} classNameArte={styles.desenho} />}
+      {original ? (
+        <ImagemProduto produto={original.produto} cor={original.cor} classNameArte={styles.desenho} />
+      ) : (
+        // Fora do catálogo do site: desenha a silhueta (artKey) na cor da primeira variante.
+        <ProdutoArte
+          tipo={produto.artKey as TipoArte}
+          cor={{ id: cor?.slug ?? 'branco', nome: cor?.nome ?? 'Branco', hex: cor?.hex ?? '#FFFFFF' }}
+          className={styles.desenho}
+        />
+      )}
     </span>
   )
 })
@@ -63,88 +133,86 @@ function Medidor({ nota, largura = 60, rotulo }: { nota: number; largura?: numbe
       aria-hidden={rotulo ? undefined : true}
     >
       <path d={arco} pathLength={100} className={styles.medidorTrilho} />
-      {nota > 0 && <path d={arco} pathLength={100} className={styles.medidorCheio} strokeDasharray={`${nota * 100} 100`} />}
+      {nota > 0 && (
+        <path d={arco} pathLength={100} className={styles.medidorCheio} strokeDasharray={`${nota * 100} 100`} />
+      )}
     </svg>
   )
 }
 
-function Interruptor({ ligado, rotulo, onAlternar }: { ligado: boolean; rotulo: string; onAlternar: () => void }) {
+function Interruptor({
+  ligado,
+  rotulo,
+  onAlternar,
+  motivoBloqueio,
+}: {
+  ligado: boolean
+  rotulo: string
+  onAlternar: () => void
+  /** Quando há, a chave fica desativada e o motivo aparece ao passar o mouse. */
+  motivoBloqueio?: string
+}) {
   return (
-    <button type="button" role="switch" aria-checked={ligado} aria-label={rotulo} className={styles.interruptor} onClick={onAlternar}>
+    <button
+      type="button"
+      role="switch"
+      aria-checked={ligado}
+      aria-label={rotulo}
+      className={styles.interruptor}
+      onClick={onAlternar}
+      disabled={Boolean(motivoBloqueio)}
+      title={motivoBloqueio}
+    >
       <span className={styles.bolinha} />
     </button>
   )
 }
 
-/** Botão que abre uma lista curta de opções (ordenação, exibição). */
-function MenuEscolha<T extends string>({
+/**
+ * Título de coluna que ordena a lista. Com duas ordens (preço), o segundo clique inverte;
+ * a seta mostra a direção da ordem ativa.
+ */
+function BotaoColuna({
   rotulo,
-  conteudo,
-  opcoes,
+  ordens,
   atual,
-  onEscolher,
+  onOrdenar,
+  className,
 }: {
   rotulo: string
-  conteudo: ReactNode
-  opcoes: Array<[T, string]>
-  atual: T
-  onEscolher: (valor: T) => void
+  ordens: Ordem[]
+  atual: Ordem
+  onOrdenar: (ordem: Ordem) => void
+  className?: string
 }) {
-  const [aberto, setAberto] = useState(false)
-  const raiz = useRef<HTMLDivElement>(null)
-  const idLista = useId()
-
-  useEffect(() => {
-    if (!aberto) return
-    const fora = (e: PointerEvent) => {
-      if (!raiz.current?.contains(e.target as Node)) setAberto(false)
-    }
-    const tecla = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
-      setAberto(false)
-      raiz.current?.querySelector('button')?.focus()
-    }
-    document.addEventListener('pointerdown', fora)
-    raiz.current?.addEventListener('keydown', tecla)
-    const el = raiz.current
-    return () => {
-      document.removeEventListener('pointerdown', fora)
-      el?.removeEventListener('keydown', tecla)
-    }
-  }, [aberto])
-
+  const ativa = ordens.includes(atual)
+  const proxima = ativa && ordens.length > 1 ? ordens[(ordens.indexOf(atual) + 1) % ordens.length] : ordens[0]
+  // Nome A–Z, menor estoque e menor preço sobem; mais vendidos e maior preço descem.
+  const sobe = atual === 'nome' || atual === 'estoque' || atual === 'menor-preco'
   return (
-    <div className={styles.menu} ref={raiz}>
+    <span className={className}>
       <button
         type="button"
-        className={styles.botaoClaro}
-        aria-label={rotulo}
-        aria-expanded={aberto}
-        aria-controls={idLista}
-        onClick={() => setAberto(!aberto)}
+        className={styles.botaoColuna}
+        aria-pressed={ativa}
+        aria-label={`${rotulo}: ordenar por ${ORDENS[proxima].rotulo.toLowerCase()}`}
+        onClick={() => onOrdenar(proxima)}
       >
-        {conteudo}
+        {rotulo}
+        <svg
+          className={styles.setaColuna}
+          data-ativa={ativa || undefined}
+          data-sobe={(ativa && sobe) || undefined}
+          width="10"
+          height="12"
+          viewBox="0 0 10 12"
+          aria-hidden="true"
+        >
+          <path d="M5 1l3.5 4h-7z" className={styles.setaCima} />
+          <path d="M5 11l3.5-4h-7z" className={styles.setaBaixo} />
+        </svg>
       </button>
-      {aberto && (
-        <ul id={idLista} className={styles.menuLista} aria-label={rotulo}>
-          {opcoes.map(([valor, texto]) => (
-            <li key={valor}>
-              <button
-                type="button"
-                aria-pressed={valor === atual}
-                className={styles.menuOpcao}
-                onClick={() => {
-                  onEscolher(valor)
-                  setAberto(false)
-                }}
-              >
-                {texto}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+    </span>
   )
 }
 
@@ -156,9 +224,18 @@ function MenuEscolha<T extends string>({
  */
 export default function ProdutosPage() {
   const [params, setParams] = useSearchParams()
-  const { produtos, carregando, atualizando, erro, temDados, recarregar, alternarNaLoja, erroVitrine } = useProdutosPainel()
-  const [resumoAberto, setResumoAberto] = useState(true)
-  const idBusca = useId()
+  const { produtos, categorias, carregando, atualizando, erro, temDados, recarregar, alternarNaLoja, erroVitrine } =
+    useProdutosPainel()
+  const [avisoSalvo, setAvisoSalvo] = useState<string | null>(null)
+  const editando = params.get('editar')
+  const [avisoNaoSalvo, setAvisoNaoSalvo] = useState<Aviso | null>(null)
+  useEffect(() => {
+    if (!avisoNaoSalvo) return
+    const fim = window.setTimeout(() => setAvisoNaoSalvo(null), 6000)
+    return () => window.clearTimeout(fim)
+  }, [avisoNaoSalvo])
+  // No celular o resumo começa fechado, para os produtos aparecerem primeiro.
+  const [resumoAberto, setResumoAberto] = useState(() => !window.matchMedia('(max-width: 700px)').matches)
 
   const busca = params.get('busca') ?? ''
   const ordem = chaveValida(ORDENS, params.get('ordem'), 'vendidos') as Ordem
@@ -181,10 +258,10 @@ export default function ProdutosPage() {
     return {
       naLoja: produtos.filter((p) => p.ativo).length,
       campeao,
-      /** Produtos com ao menos 1 unidade vendida na janela. */
-      comVenda: produtos.filter((p) => p.vendidos > 0).length,
+      completos: produtos.filter((p) => pendenciasDe(p).length === 0).length,
+      faltas: contarFaltas(produtos),
       vendidos: produtos.reduce((t, p) => t + p.vendidos, 0),
-      semEstoque: produtos.filter((p) => p.estoque === 0).length,
+      semEstoque: produtos.filter((p) => !p.sobDemanda && p.estoque === 0).length,
     }
   }, [produtos, maxVendidos])
 
@@ -196,8 +273,19 @@ export default function ProdutosPage() {
       .sort(ORDENS[ordem].comparar)
   }, [produtos, busca, exibicao, ordem])
 
+  /** Fecha a linha aberta e devolve o foco ao lápis dela (quem usa teclado não perde o lugar). */
+  function fecharEdicao(chave: string) {
+    atualizar({ editar: '' })
+    requestAnimationFrame(() => document.getElementById(`editar-${chave}`)?.focus())
+  }
+
+  const ordenar = (valor: Ordem) => atualizar({ ordem: valor === 'vendidos' ? '' : valor, pagina: '' })
+
   const paginas = Math.max(1, Math.ceil(filtrados.length / POR_PAGINA))
-  const pagina = Math.min(Math.max(1, Number(params.get('pagina')) || 1), paginas)
+  // Link de edição sem página (?editar=...): abre na página em que o produto está.
+  const posicaoEditando = editando ? filtrados.findIndex((p) => chaveDe(p) === editando) : -1
+  const paginaPadrao = posicaoEditando >= 0 ? Math.floor(posicaoEditando / POR_PAGINA) + 1 : 1
+  const pagina = Math.min(Math.max(1, Number(params.get('pagina')) || paginaPadrao), paginas)
   const visiveis = filtrados.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA)
 
   return (
@@ -211,24 +299,15 @@ export default function ProdutosPage() {
         </div>
 
         <div className={styles.ferramentas}>
-          <form className={styles.busca} role="search" onSubmit={(e) => e.preventDefault()}>
-            <label htmlFor={idBusca} className={styles.oculto}>
-              Buscar produto
-            </label>
-            <svg className={styles.buscaIcone} width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4" />
-            </svg>
-            <input
-              id={idBusca}
-              type="search"
-              className={styles.buscaCampo}
-              placeholder="Nome ou SKU"
-              value={busca}
-              onChange={(e) => atualizar({ busca: e.target.value, pagina: '' })}
-              autoComplete="off"
-            />
-          </form>
-
+<BuscaComFiltros
+  busca={
+    <CampoBusca
+            rotulo="Nome ou SKU"
+            valor={busca}
+            onMudar={(valor) => atualizar({ busca: valor, pagina: '' })}
+          />
+  }
+>
           <MenuEscolha
             rotulo="Ordenar produtos"
             atual={ordem}
@@ -246,23 +325,13 @@ export default function ProdutosPage() {
 
           <MenuEscolha
             rotulo="Quais produtos mostrar"
+            icone="filtro"
             atual={exibicao}
             opcoes={Object.entries(EXIBICOES).map(([k, v]) => [k as Exibicao, v.rotulo])}
             onEscolher={(v) => atualizar({ ver: v === 'todos' ? '' : v, pagina: '' })}
-            conteudo={
-              <>
-                {EXIBICOES[exibicao].rotulo}
-                <span className={styles.contagem}>{produtos.filter(EXIBICOES[exibicao].filtrar).length}</span>
-              </>
-            }
+            contagem={produtos.filter(EXIBICOES[exibicao].filtrar).length}
           />
-
-          <button type="button" className={styles.botaoEscuro} disabled title="O cadastro de produto é a próxima etapa">
-            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-            Novo produto
-          </button>
+</BuscaComFiltros>
         </div>
       </header>
 
@@ -300,7 +369,8 @@ export default function ProdutosPage() {
                 <div className={styles.numero}>
                   <dt>Na loja</dt>
                   <dd>
-                    <strong>{resumo.naLoja}</strong> de {produtos.length} {produtos.length === 1 ? 'produto' : 'produtos'}
+                    <strong>{resumo.naLoja}</strong> de {produtos.length}{' '}
+                    {produtos.length === 1 ? 'produto' : 'produtos'}
                   </dd>
                 </div>
                 <div className={styles.numero}>
@@ -308,7 +378,7 @@ export default function ProdutosPage() {
                   <dd className={styles.numeroLinha}>
                     {resumo.campeao ? (
                       <>
-                        <Miniatura nome={resumo.campeao.nome} tamanho={32} />
+                        <Miniatura produto={resumo.campeao} tamanho={32} />
                         <strong className={styles.campeao}>{resumo.campeao.nome}</strong>
                       </>
                     ) : (
@@ -317,24 +387,36 @@ export default function ProdutosPage() {
                   </dd>
                 </div>
                 <div className={styles.numero}>
-                  <dt>Com venda em 30 dias</dt>
+                  <dt>Catálogo completo</dt>
                   <dd className={styles.numeroLinha}>
-                    <Medidor nota={produtos.length ? resumo.comVenda / produtos.length : 0} largura={48} />
+                    <Medidor nota={produtos.length ? resumo.completos / produtos.length : 0} largura={48} />
                     <span>
-                      <strong>{resumo.comVenda}</strong> de {produtos.length}
+                      <strong><AnimatedNumber value={resumo.completos} /></strong> de {produtos.length}
                     </span>
                   </dd>
+                  {resumo.faltas && (
+                    <dd className={styles.faltas}>
+                      <button
+                        type="button"
+                        className={styles.linkFaltas}
+                        onClick={() => atualizar({ ver: 'incompletos', pagina: '' })}
+                      >
+                        {resumo.faltas}
+                      </button>
+                    </dd>
+                  )}
                 </div>
                 <div className={styles.numero}>
                   <dt>Vendidos em 30 dias</dt>
                   <dd>
-                    <strong>{resumo.vendidos.toLocaleString('pt-BR')}</strong> {resumo.vendidos === 1 ? 'unidade' : 'unidades'}
+                    <strong><AnimatedNumber value={resumo.vendidos} /></strong>{' '}
+                    {resumo.vendidos === 1 ? 'unidade' : 'unidades'}
                   </dd>
                 </div>
                 <div className={styles.numero}>
                   <dt>Sem estoque</dt>
                   <dd>
-                    <strong data-alerta={resumo.semEstoque > 0 || undefined}>{resumo.semEstoque}</strong>{' '}
+                    <strong data-alerta={resumo.semEstoque > 0 || undefined}><AnimatedNumber value={resumo.semEstoque} /></strong>{' '}
                     {resumo.semEstoque === 1 ? 'produto' : 'produtos'}
                   </dd>
                 </div>
@@ -348,91 +430,170 @@ export default function ProdutosPage() {
                 {erroVitrine}
               </p>
             )}
+            <p className={styles.avisoSalvo} role="status" hidden={!avisoSalvo}>
+              {avisoSalvo}
+            </p>
 
             {visiveis.length === 0 ? (
-              <p className={styles.vazio}>{produtos.length ? 'Nenhum produto encontrado.' : 'Nenhum produto cadastrado.'}</p>
+              <p className={styles.vazio}>
+                {produtos.length ? 'Nenhum produto encontrado.' : 'Nenhum produto cadastrado.'}
+              </p>
             ) : (
-              <ul className={styles.lista}>
-                {visiveis.map((p) => {
-                  const nota = notaDe(p)
-                  const d = desempenhoDe(nota)
-                  const naLoja = produtoDoItem({ productName: p.nome, variantName: null })
-                  const situacaoEstoque = p.estoque === 0 ? 'esgotado' : p.estoque <= 10 ? 'baixo' : undefined
-                  return (
-                    <li key={p.id} className={styles.linha}>
-                      <div className={styles.produto}>
-                        <Miniatura nome={p.nome} tamanho={56} />
-                        <div className={styles.produtoTextos}>
-                          <p className={styles.nome}>{p.nome}</p>
-                          <p className={styles.sku}>{p.sku ?? p.slug}</p>
+              <>
+                <div className={`${styles.linha} ${styles.cabecalhoLista}`} role="group" aria-label="Ordenar a lista">
+                  <BotaoColuna rotulo="Produto" ordens={['nome']} atual={ordem} onOrdenar={ordenar} />
+                  <BotaoColuna
+                    rotulo="Desempenho"
+                    ordens={['vendidos']}
+                    atual={ordem}
+                    onOrdenar={ordenar}
+                    className={`${styles.colunaTopo} ${styles.colDesempenho} ${styles.topoDesempenho}`}
+                  />
+                  <BotaoColuna
+                    rotulo="Estoque"
+                    ordens={['estoque']}
+                    atual={ordem}
+                    onOrdenar={ordenar}
+                    className={`${styles.colunaTopo} ${styles.colEstoque}`}
+                  />
+                  <BotaoColuna
+                    rotulo="Preço"
+                    ordens={['menor-preco', 'maior-preco']}
+                    atual={ordem}
+                    onOrdenar={ordenar}
+                    className={`${styles.colunaTopo} ${styles.colPreco}`}
+                  />
+                  <span className={`${styles.colunaTopo} ${styles.colLoja} ${styles.topoTexto}`}>Na loja</span>
+                  <span className={styles.topoAcoes}>
+                    <span className={styles.oculto}>Ações</span>
+                  </span>
+                </div>
+                <ul className={styles.lista}>
+                  {visiveis.map((p) => {
+                    const nota = notaDe(p)
+                    const d = desempenhoDe(nota)
+                    const naLoja = doCatalogo(p)
+                    const chave = chaveDe(p)
+                    const aberto = editando === chave
+                    const idEdicao = `edicao-${chave}`
+                    const situacaoEstoque = p.sobDemanda ? undefined : p.estoque === 0 ? 'esgotado' : p.estoque <= 10 ? 'baixo' : undefined
+                    return (
+                      <li key={chave} className={styles.linha} data-aberta={aberto || undefined}>
+                        <div className={styles.produto}>
+                          <Miniatura produto={p} tamanho={56} />
+                          <div className={styles.produtoTextos}>
+                            <p className={styles.nome}>{p.nome}</p>
+                            <p className={styles.sku}>
+                              {p.sku ?? p.slug}
+                              {!p.noBanco && <span className={styles.seloCatalogo}>Só no catálogo</span>}
+                            </p>
+                            {pendenciasDe(p).length > 0 && (
+                              <p className={styles.pendencia}>Falta: {pendenciasDe(p).map((x) => x.replace('sem ', '')).join(', ')}</p>
+                            )}
+                          </div>
                         </div>
-                      </div>
 
-                      <div className={`${styles.coluna} ${styles.colDesempenho}`}>
-                        <p className={styles.rotulo}>
-                          Desempenho <span data-d={d}>{ROTULO_DESEMPENHO[d]}</span>
-                        </p>
-                        <p className={styles.valor}>
-                          <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M3 17l6-6 4 4 8-8M15 7h6v6" />
-                          </svg>
-                          {p.vendidos} {p.vendidos === 1 ? 'vendido' : 'vendidos'}
-                        </p>
-                      </div>
+                        <div className={`${styles.coluna} ${styles.colDesempenho}`}>
+                          <p className={styles.rotulo}>
+                            <span className={styles.soCelular}>Desempenho </span>
+                            <span data-d={d}>{ROTULO_DESEMPENHO[d]}</span>
+                          </p>
+                          <p className={styles.valor}>
+                            <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">
+                              <path d="M3 17l6-6 4 4 8-8M15 7h6v6" />
+                            </svg>
+                            {p.vendidos} {p.vendidos === 1 ? 'vendido' : 'vendidos'}
+                          </p>
+                        </div>
 
-                      <div className={styles.colMedidor}>
-                        <Medidor nota={nota} rotulo={`Desempenho: ${ROTULO_DESEMPENHO[d]}`} />
-                      </div>
+                        <div className={styles.colMedidor}>
+                          <Medidor nota={nota} rotulo={`Desempenho: ${ROTULO_DESEMPENHO[d]}`} />
+                        </div>
 
-                      <div className={`${styles.coluna} ${styles.colEstoque}`}>
-                        <p className={styles.rotulo}>Estoque</p>
-                        <p className={styles.valor} data-estoque={situacaoEstoque}>
-                          {p.estoque} un.
-                        </p>
-                      </div>
+                        <div className={`${styles.coluna} ${styles.colEstoque}`}>
+                          <p className={`${styles.rotulo} ${styles.soCelular}`}>Estoque</p>
+                          <p className={styles.valor} data-estoque={situacaoEstoque}>
+                            {p.sobDemanda ? 'Sob demanda' : `${p.estoque} un.`}
+                          </p>
+                        </div>
 
-                      <div className={`${styles.coluna} ${styles.colPreco}`}>
-                        <p className={styles.rotulo}>Preço</p>
-                        <p className={styles.valor}>{formatarPreco(p.precoCentavos)}</p>
-                      </div>
+                        <div className={`${styles.coluna} ${styles.colPreco}`}>
+                          <p className={`${styles.rotulo} ${styles.soCelular}`}>Preço</p>
+                          <p className={styles.valor}>{formatarPreco(p.precoCentavos)}</p>
+                        </div>
 
-                      <div className={`${styles.coluna} ${styles.colLoja}`}>
-                        <p className={styles.rotulo}>Na loja</p>
-                        <Interruptor ligado={p.ativo} rotulo={`Mostrar ${p.nome} na loja`} onAlternar={() => alternarNaLoja(p)} />
-                      </div>
+                        <div className={`${styles.coluna} ${styles.colLoja}`}>
+                          <p className={`${styles.rotulo} ${styles.soCelular}`}>Na loja</p>
+                          <Interruptor
+                            ligado={p.ativo}
+                            rotulo={`Mostrar ${p.nome} na loja`}
+                            onAlternar={() => alternarNaLoja(p)}
+                            motivoBloqueio={p.noBanco ? undefined : 'Salve o produto antes de mudar a vitrine'}
+                          />
+                        </div>
 
-                      <div className={styles.acoes}>
-                        <button
-                          type="button"
-                          className={styles.icone}
-                          disabled
-                          aria-label={`Editar ${p.nome}`}
-                          title="A edição do produto é a próxima etapa"
-                        >
-                          <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" />
-                          </svg>
-                        </button>
-                        {naLoja && p.ativo ? (
-                          <Link
-                            to={`/produto/${naLoja.produto.id}`}
-                            target="_blank"
+                        <div className={styles.acoes}>
+                          <button
+                            type="button"
+                            id={`editar-${chave}`}
                             className={styles.icone}
-                            aria-label={`Ver ${p.nome} na loja (abre em outra aba)`}
+                            aria-label={`Editar ${p.nome}`}
+                            aria-expanded={aberto}
+                            aria-controls={aberto ? idEdicao : undefined}
+                            data-ativo={aberto || undefined}
+                            onClick={() => {
+                              setAvisoSalvo(null)
+                              atualizar({ editar: aberto ? '' : chave })
+                            }}
                           >
                             <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true">
-                              <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
-                              <circle cx="12" cy="12" r="3" />
+                              <path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" />
                             </svg>
-                          </Link>
-                        ) : (
-                          <span className={styles.iconeVazio} aria-hidden="true" />
+                          </button>
+                          {naLoja && p.ativo ? (
+                            <Link
+                              to={`/produto/${naLoja.produto.id}`}
+                              target="_blank"
+                              className={styles.icone}
+                              aria-label={`Ver ${p.nome} na loja (abre em outra aba)`}
+                            >
+                              <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+                                <circle cx="12" cy="12" r="3" />
+                              </svg>
+                            </Link>
+                          ) : (
+                            <span className={styles.iconeVazio} aria-hidden="true" />
+                          )}
+                        </div>
+
+                        {aberto && (
+                          <div className={styles.areaEdicao}>
+                            <EdicaoProdutoPainel
+                              key={chave}
+                              id={idEdicao}
+                              produto={p}
+                              categorias={categorias}
+                              onFechar={() => fecharEdicao(chave)}
+                              onSalvo={(mensagem) => {
+                                setAvisoSalvo(mensagem)
+                                fecharEdicao(chave)
+                              }}
+                              onNaoSalvo={(nome) =>
+                                setAvisoNaoSalvo({
+                                  id: Date.now(),
+                                  texto: `As alterações em "${nome}" não foram salvas.`,
+                                  tom: 'warning',
+                                })
+                              }
+                            />
+                          </div>
                         )}
-                      </div>
-                    </li>
-                  )
-                })}
-              </ul>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </>
             )}
 
             <nav className={styles.paginacao} aria-label="Páginas">
@@ -440,7 +601,11 @@ export default function ProdutosPage() {
                 type="button"
                 className={styles.botaoPagina}
                 disabled={pagina <= 1}
-                onClick={() => atualizar({ pagina: pagina - 1 > 1 ? String(pagina - 1) : '' })}
+                onClick={() =>
+                  atualizar({
+                    pagina: pagina - 1 > 1 ? String(pagina - 1) : '',
+                  })
+                }
               >
                 Anterior
               </button>
@@ -459,6 +624,8 @@ export default function ProdutosPage() {
           </section>
         </>
       )}
+
+      <AvisoFlutuante aviso={avisoNaoSalvo} />
     </>
   )
 }

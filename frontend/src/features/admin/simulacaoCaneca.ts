@@ -1,7 +1,7 @@
 import type { EspecImpressao, Produto } from '../../types/produto'
 import { areaDe } from '../products/areasImpressao'
 import { planejarImpressao } from '../products/geometriaImpressao'
-import { criarFaixa } from '../products/personalizacao'
+import { criarFaixa, impressaoDaPeca } from '../products/personalizacao'
 import type { Impressao } from './folhaImpressao'
 
 /*
@@ -27,7 +27,8 @@ export interface VistaCaneca {
 export function vistasNaCaneca(produto: Produto, impressao: Impressao, designJson: unknown): VistaCaneca[] | null {
   // Produto renomeado ou fora do catálogo não tem a especificação: arquivo bem deitado é a volta.
   const volta = impressao.pecas === 1 && impressao.larguraMm >= impressao.alturaMm * 1.5
-  const espec: EspecImpressao | undefined = produto.impressao ?? (volta ? { ...impressao, modo: 'VOLTA' } : undefined)
+  const cadastrada: EspecImpressao | undefined = produto.impressao ?? (volta ? { ...impressao, modo: 'VOLTA' } : undefined)
+  const espec = cadastrada && impressaoDaPeca(produto.arte, cadastrada)
   const area = areaDe(produto.arte, espec)
   if (!produto.arte.startsWith('caneca') || !espec || !area) return null
   // O designJson vem do navegador do cliente: confere antes de usar.

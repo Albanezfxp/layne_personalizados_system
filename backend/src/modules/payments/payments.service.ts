@@ -18,6 +18,23 @@ import type {
   UpdatePaymentDto,
 } from './payments.schema.js';
 
+/** Unidades a descontar por variante (itens da mesma variante somados). */
+function baixasDeEstoque(
+  itens: Array<{
+    variantId: string | null;
+    quantity: number;
+    variant?: { product: { onDemand: boolean } } | null;
+  }>,
+): Array<[string, number]> {
+  const total = new Map<string, number>();
+  for (const { variantId, quantity, variant } of itens) {
+    // Produto sob demanda não tem baixa de estoque.
+    if (variant?.product.onDemand) continue;
+    if (variantId) total.set(variantId, (total.get(variantId) ?? 0) + quantity);
+  }
+  return [...total];
+}
+
 @Injectable()
 export class PaymentsService {
   constructor(
@@ -107,13 +124,22 @@ export class PaymentsService {
     }
   }
 
-  // Marca o pagamento e o pedido como PAGO (não altera Order.status)
+  // Marca o pagamento e o pedido como PAGO (não altera Order.status) e baixa o estoque
   async markAsPaid(id: string) {
     const payment = await this.findOne(id);
     // Só avisa o cliente na primeira confirmação (o gateway pode repetir o webhook).
     const pedido = await this.prisma.order.findUnique({
       where: { id: payment.orderId },
-      include: { customer: { select: { email: true } } },
+      include: {
+        customer: { select: { email: true } },
+        items: {
+          select: {
+            variantId: true,
+            quantity: true,
+            variant: { select: { product: { select: { onDemand: true } } } },
+          },
+        },
+      },
     });
     try {
       const operacoes = [
@@ -132,6 +158,7 @@ export class PaymentsService {
       }
       // A notificação nasce na mesma transação do pagamento; o upsert evita duplicar.
       const dedupeKey = `confirmado:${payment.orderId}`;
+      // A ordem importa: o resultado é lido por posição (pagamento, pedido, notificação).
       const [updated, , notificacao] = await this.prisma.$transaction([
         ...operacoes,
         this.prisma.notification.upsert({
@@ -144,6 +171,15 @@ export class PaymentsService {
             dedupeKey,
           },
         }),
+        // Baixa do estoque só na primeira confirmação (o gateway pode repetir o webhook),
+        // na mesma transação: pedido pago e estoque descontado andam juntos.
+        // Itens sem variante (pedidos antigos) não mexem no estoque.
+        ...baixasDeEstoque(pedido.items).map(([variantId, quantidade]) =>
+          this.prisma.productVariant.update({
+            where: { id: variantId },
+            data: { stock: { decrement: quantidade } },
+          }),
+        ),
       ]);
       void this.emails.dispatch(notificacao.id);
       // Depois do commit: o painel já encontra a venda quando buscar.

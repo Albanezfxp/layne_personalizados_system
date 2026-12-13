@@ -1,5 +1,6 @@
 import { S3Client } from '@aws-sdk/client-s3';
 import { describe, expect, it } from 'vitest';
+import { settingsMock } from '../settings/settings.test-helpers.js';
 import { StorageService } from './storage.service.js';
 
 /** Assinatura real do SDK com credenciais falsas: é só cálculo local, nada sai pela rede. */
@@ -13,6 +14,7 @@ const service = new StorageService(
     credentials: { accessKeyId: 'chave-falsa', secretAccessKey: 'segredo-falso' },
   }),
   'bucket-teste',
+  settingsMock() as never,
 );
 
 const chave = 'artes/ped_123/0b9f6d3e-5c1a-4a8e-9b7d-2f1c3d4e5f60.webp';

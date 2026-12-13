@@ -1,10 +1,13 @@
-import type { Categoria, CategoriaId, CorProduto, Destaque, Produto } from '../../types/produto'
-import { CATEGORIAS, PRODUTOS } from './mock/produtos'
+import type { Categoria, CategoriaId, Destaque, Produto } from '../../types/produto'
+import { catalogoAtual } from './catalogoVivo'
+import { TODAS_CATEGORIAS } from './mock/produtos'
 
-const CATEGORIA_POR_ID = new Map<CategoriaId, Categoria>(CATEGORIAS.map((c) => [c.id, c]))
-
+/** Categoria pelo catálogo da loja (banco) e, se faltar, pela lista fixa. */
 export function categoriaDe(id: CategoriaId): Categoria {
-  return CATEGORIA_POR_ID.get(id) ?? { id, nome: id, acento: 'neutro' }
+  return (
+    catalogoAtual().categorias.find((c) => c.id === id) ??
+    TODAS_CATEGORIAS.find((c) => c.id === id) ?? { id, nome: id, acento: 'neutro' }
+  )
 }
 
 export function nomeCompleto(produto: Produto): string {
@@ -19,19 +22,6 @@ export const ROTULO_DESTAQUE: Record<Destaque, string> = {
 export function rotuloQuantidade(total: number): string {
   if (total === 0) return 'Nenhum produto'
   return total === 1 ? '1 produto' : `${total} produtos`
-}
-
-/** Cores que existem em algum produto, na ordem em que aparecem. */
-export const CORES_DISPONIVEIS: CorProduto[] = Array.from(
-  new Map(PRODUTOS.flatMap((p) => p.cores).map((cor) => [cor.id, cor])).values(),
-)
-
-const precos = PRODUTOS.map((p) => p.precoCentavos)
-
-/** Limites do controle de preço, arredondados para R$ 5. */
-export const LIMITES_PRECO = {
-  min: Math.floor(Math.min(...precos) / 500) * 500,
-  max: Math.ceil(Math.max(...precos) / 500) * 500,
 }
 
 export interface OpcaoFaixaPreco {

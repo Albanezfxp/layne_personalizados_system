@@ -1,0 +1,256 @@
+/* Resumo e gráficos da Visão geral (no computador, ver o fim do arquivo). */
+
+.resumo {
+  overflow: clip;
+  border-radius: var(--raio-lg);
+  background: var(--papel);
+  box-shadow: var(--sombra-card);
+}
+
+.destaque {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 20px 18px 4px;
+  background: var(--grafite-profundo);
+  color: var(--papel);
+}
+
+.destaqueRotulo,
+.destaqueApoio {
+  color: var(--cor-sobre-escura-apoio);
+  font: 600 13px/1.35 var(--fonte-corpo);
+}
+
+.destaqueValor {
+  font: 800 clamp(30px, 10vw, 40px)/1.1 var(--fonte-titulo);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+
+.ritmo {
+  display: grid;
+  min-width: 0;
+}
+
+.pingos {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pingos li {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  gap: 4px;
+  padding: 16px 10px;
+}
+
+.pingos li + li {
+  border-left: 1px solid var(--cor-linha-sutil);
+}
+
+.pingos li[data-tom='rosa'] {
+  --tom: var(--rosa-tinta);
+}
+
+.pingos li[data-tom='azul'] {
+  --tom: var(--azul-tinta-texto);
+}
+
+.pingos li[data-tom='roxo'] {
+  --tom: var(--roxo-tinta);
+}
+
+.pingos li[data-tom='amarelo'] {
+  --tom: var(--amarelo-tinta-texto);
+}
+
+/* Gota da marca: um quadrado com três cantos redondos, girado. */
+.pingo {
+  width: 11px;
+  height: 11px;
+  margin: 2px 0 6px 2px;
+  border-radius: 0 50% 50% 50%;
+  background: var(--tom);
+  rotate: 45deg;
+}
+
+.pingos strong {
+  /* O valor nunca quebra: a coluna dele alarga. */
+  white-space: nowrap;
+  color: var(--cor-texto-forte);
+  font: 800 clamp(16px, 4.8vw, 20px)/1.15 var(--fonte-titulo);
+  font-variant-numeric: tabular-nums;
+}
+
+.pingos h2 {
+  color: var(--cor-texto-forte);
+  font: 700 12px/1.3 var(--fonte-corpo);
+}
+
+.pingos p {
+  color: var(--cor-texto-apoio);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.graficos {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.abas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.abas button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: var(--raio-md);
+  background: var(--cinza-segmento);
+  color: var(--cor-texto-apoio);
+  font: 700 12px/1.3 var(--fonte-corpo);
+  text-align: left;
+  transition:
+    background-color var(--dur-media) var(--ease-padrao),
+    border-color var(--dur-media) var(--ease-padrao);
+}
+
+.abas button[aria-selected='true'] {
+  border-bottom-color: var(--cor-marca);
+  background: var(--papel);
+  box-shadow: var(--sombra-card);
+  color: var(--cor-texto-forte);
+}
+
+.abas button:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+.abas strong {
+  color: var(--cor-texto-forte);
+  font: 800 24px/1.1 var(--fonte-titulo);
+  font-variant-numeric: tabular-nums;
+}
+
+.abas small {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* O gráfico entra pelo lado da aba escolhida. */
+.painel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  animation: entrar var(--dur-media) var(--ease-saida);
+}
+
+.painel > * {
+  flex: none;
+}
+
+@keyframes entrar {
+  from {
+    opacity: 0;
+    translate: calc(var(--sentido) * 24px) 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .painel {
+    animation: none;
+  }
+}
+
+/* Computador (protótipo preto e rosa): números à esquerda, barras à direita, tudo no escuro. */
+@media (min-width: 701px) {
+  .resumo {
+    background: var(--grafite-profundo);
+  }
+
+  .ritmo {
+    border-top: 1px solid rgb(255 255 255 / 0.14);
+  }
+
+  .destaque {
+    padding: 28px 28px 20px;
+  }
+
+  .destaqueValor {
+    font-size: 52px;
+  }
+
+  .pingos {
+    border-top: 1px solid rgb(255 255 255 / 0.14);
+  }
+
+  .pingos li {
+    padding: 20px 28px;
+  }
+
+  .pingos li + li {
+    border-left-color: rgb(255 255 255 / 0.14);
+  }
+
+  .pingos li[data-tom] {
+    --tom: var(--rosa-tinta);
+  }
+
+  .pingos strong,
+  .pingos h2 {
+    color: var(--papel);
+  }
+
+  .pingos strong {
+    font-size: 26px;
+  }
+
+  .pingos p {
+    color: var(--cor-sobre-escura-apoio);
+  }
+}
+
+@media (min-width: 1100px) {
+  .resumo {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      'destaque ritmo'
+      'pingos ritmo';
+  }
+
+  .destaque {
+    grid-area: destaque;
+    justify-content: center;
+  }
+
+  .pingos {
+    grid-area: pingos;
+  }
+
+  .pingos li {
+    padding-inline: 18px;
+  }
+
+  .ritmo {
+    grid-area: ritmo;
+    padding: 12px 10px;
+    border-top: 0;
+    border-left: 1px solid rgb(255 255 255 / 0.14);
+  }
+}

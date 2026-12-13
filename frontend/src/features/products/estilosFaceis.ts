@@ -1,11 +1,10 @@
-import { tamanhoElemento, type Faixa, type Fundo } from './personalizacao'
-import type { NovoElemento } from './usePersonalizacao'
+import { escalaCheia, larguraLado, tamanhoElemento, type ElementoArte, type Faixa, type Lado } from './personalizacao'
 import type { ImagemPrevia } from './usePersonalizacaoRapida'
 
 /*
  * Modo fácil (proposta S4 do Paper): a pessoa escolhe um layout pronto e só preenche os espaços.
- * Cada estilo vira elementos comuns da personalização (frente do produto), então a prévia 3D, o
- * carrinho e, mais adiante, a arte em alta resolução funcionam igual ao modo livre.
+ * Cada estilo vira elementos de um lado da peça (frente, verso ou a volta inteira), que a prévia
+ * 3D, o carrinho e a arte em alta resolução desenham do mesmo jeito.
  */
 
 export type EstiloId = 'nome' | 'foto' | 'foto-nome' | 'foto-fundo'
@@ -32,21 +31,26 @@ export function estiloDe(id: EstiloId): Estilo {
   return ESTILOS.find((e) => e.id === id) ?? ESTILOS[0]
 }
 
-export interface DadosFacil {
-  estilo: EstiloId
+/** O que a pessoa preenche em cada lado. */
+export interface Conteudo {
   nome: string
   frase: string
   foto: ImagemPrevia | null
+}
+
+export const CONTEUDO_VAZIO: Conteudo = { nome: '', frase: '', foto: null }
+
+export interface Letras {
   /** `null` = cor automática: branca sobre foto de fundo ou produto escuro, grafite nos demais. */
   corLetras: string | null
   /** O produto é escuro (ex.: caneca preta): as letras automáticas ficam brancas. */
   produtoEscuro: boolean
 }
 
-export function corLetrasDe(dados: DadosFacil): string {
-  if (dados.corLetras) return dados.corLetras
-  const sobreFoto = dados.estilo === 'foto-fundo' && dados.foto !== null
-  return sobreFoto || dados.produtoEscuro ? '#FFFFFF' : '#262626'
+export function corLetrasDe(estilo: EstiloId, conteudo: Conteudo, { corLetras, produtoEscuro }: Letras): string {
+  if (corLetras) return corLetras
+  const sobreFoto = estilo === 'foto-fundo' && conteudo.foto !== null
+  return sobreFoto || produtoEscuro ? '#FFFFFF' : '#262626'
 }
 
 /** Cor escura o bastante para pedir letras claras (luminância relativa abaixo de 0,3). */
@@ -61,58 +65,62 @@ export function corEscura(hex: string): boolean {
 }
 
 /** O espaço está preenchido (texto não vazio ou foto enviada). */
-export function preenchido(dados: DadosFacil, espaco: Espaco): boolean {
-  if (espaco === 'foto') return dados.foto !== null
-  return dados[espaco].trim() !== ''
-}
-
-function texto(conteudo: string, y: number, escala: number, cor: string, fonte: 'montserrat' | 'nunito'): NovoElemento {
-  return { tipo: 'texto', lado: 'frente', x: 0.5, y, escala, rotacao: 0, texto: conteudo.trim(), fonte, cor }
+export function preenchido(conteudo: Conteudo, espaco: Espaco): boolean {
+  if (espaco === 'foto') return conteudo.foto !== null
+  return conteudo[espaco].trim() !== ''
 }
 
 /**
- * Monta a arte do estilo com o que a pessoa preencheu. Espaços vazios somem e o que sobra
- * se reorganiza (ex.: "Foto e nome" sem foto centraliza o nome). Tamanhos acima do que cabe
- * são reduzidos pelo hook (o nome comprido encolhe até caber na largura).
+ * Monta a arte de um lado com o que a pessoa preencheu. Espaços vazios somem e o que sobra se
+ * reorganiza (ex.: "Foto e nome" sem foto centraliza o nome). Tamanhos acima do que cabe são
+ * reduzidos (o nome comprido encolhe até caber na largura). O primeiro elemento fica por baixo.
  */
-export function montarArte(dados: DadosFacil, faixa: Faixa): { elementos: NovoElemento[]; fundo: Fundo | null } {
-  const cor = corLetrasDe(dados)
-  const nome = dados.nome.trim()
-  const frase = dados.frase.trim()
-  const foto = dados.foto
-  const elementos: NovoElemento[] = []
-  let fundo: Fundo | null = null
+export function montarArte(estilo: EstiloId, conteudo: Conteudo, letras: Letras, lado: Lado, faixa: Faixa): ElementoArte[] {
+  const cor = corLetrasDe(estilo, conteudo, letras)
+  const nome = conteudo.nome.trim()
+  const frase = conteudo.frase.trim()
+  const foto = conteudo.foto
+  const elementos: ElementoArte[] = []
 
-  switch (dados.estilo) {
+  function adicionar(el: ElementoArte) {
+    elementos.push({ ...el, escala: Math.min(el.escala, escalaCheia(el, faixa)) })
+  }
+  function texto(campo: 'nome' | 'frase', y: number, escala: number, fonte: 'montserrat' | 'nunito') {
+    adicionar({ id: `${lado}-${campo}`, tipo: 'texto', lado, x: 0.5, y, escala, rotacao: 0, texto: conteudo[campo].trim(), fonte, cor })
+  }
+  function imagem(y: number, escala: number) {
+    if (foto) adicionar({ id: `${lado}-foto`, tipo: 'imagem', lado, x: 0.5, y, escala, rotacao: 0, imagem: foto })
+  }
+  // Escala acima do teto: é reduzida para "cobrir a área inteira".
+  const COBRIR = 99
+
+  switch (estilo) {
     case 'nome': {
-      if (nome) elementos.push(texto(nome, frase ? 0.44 : 0.5, 1.6, cor, 'montserrat'))
-      if (frase) elementos.push(texto(frase, nome ? 0.68 : 0.5, nome ? 0.55 : 0.9, cor, 'nunito'))
+      if (nome) texto('nome', frase ? 0.44 : 0.5, 1.6, 'montserrat')
+      if (frase) texto('frase', nome ? 0.68 : 0.5, nome ? 0.55 : 0.9, 'nunito')
       break
     }
     case 'foto': {
-      // Escala acima do teto: o hook reduz para "cobrir a área inteira".
-      if (foto) elementos.push({ tipo: 'imagem', lado: 'frente', x: 0.5, y: 0.5, escala: 99, rotacao: 0, imagem: foto })
+      imagem(0.5, COBRIR)
       break
     }
     case 'foto-nome': {
       const temTexto = nome !== '' || frase !== ''
       if (foto) {
         // A foto ocupa a metade de cima; se for muito larga, encolhe para caber com folga nas laterais.
-        const base = tamanhoElemento({ tipo: 'imagem', id: '', lado: 'frente', x: 0, y: 0, escala: 1, rotacao: 0, imagem: foto }, faixa.area.h)
-        const escala = Math.min(temTexto ? 1.15 : 1.9, (faixa.area.w * 0.9) / base.w)
-        elementos.push({ tipo: 'imagem', lado: 'frente', x: 0.5, y: temTexto ? 0.37 : 0.5, escala, rotacao: 0, imagem: foto })
+        const base = tamanhoElemento({ tipo: 'imagem', id: '', lado, x: 0, y: 0, escala: 1, rotacao: 0, imagem: foto }, faixa.area.h)
+        imagem(temTexto ? 0.37 : 0.5, Math.min(temTexto ? 1.15 : 1.9, (larguraLado(faixa, lado) * 0.9) / base.w))
       }
-      const yNome = foto ? 0.78 : frase ? 0.45 : 0.5
-      if (nome) elementos.push(texto(nome, yNome, foto ? 0.75 : 1.2, cor, 'montserrat'))
-      if (frase) elementos.push(texto(frase, foto ? (nome ? 0.91 : 0.8) : nome ? 0.64 : 0.5, foto ? 0.4 : 0.55, cor, 'nunito'))
+      if (nome) texto('nome', foto ? 0.78 : frase ? 0.45 : 0.5, foto ? 0.75 : 1.2, 'montserrat')
+      if (frase) texto('frase', foto ? (nome ? 0.91 : 0.8) : nome ? 0.64 : 0.5, foto ? 0.4 : 0.55, 'nunito')
       break
     }
     case 'foto-fundo': {
-      if (foto) fundo = { tipo: 'imagem', imagem: foto }
-      if (nome) elementos.push(texto(nome, frase ? 0.76 : 0.82, 0.85, cor, 'montserrat'))
-      if (frase) elementos.push(texto(frase, nome ? 0.89 : 0.85, 0.45, cor, 'nunito'))
+      imagem(0.5, COBRIR)
+      if (nome) texto('nome', frase ? 0.76 : 0.82, 0.85, 'montserrat')
+      if (frase) texto('frase', nome ? 0.89 : 0.85, 0.45, 'nunito')
       break
     }
   }
-  return { elementos, fundo }
+  return elementos
 }

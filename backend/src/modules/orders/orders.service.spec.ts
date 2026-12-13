@@ -9,6 +9,9 @@ import { modelMock, prismaError } from '../../common/testing/prisma-mock.js';
 import type { EmailDispatcherService } from '../emails/email-dispatcher.service.js';
 import type { StorageService } from '../storage/storage.service.js';
 import type { PainelEventosService } from '../painel-eventos/painel-eventos.service.js';
+import { settingsMock } from '../settings/settings.test-helpers.js';
+import type { SettingsService } from '../settings/settings.service.js';
+import type { ShippingZonesService } from '../shipping-zones/shipping-zones.service.js';
 import { OrdersService } from './orders.service.js';
 
 function setup() {
@@ -19,13 +22,25 @@ function setup() {
     gerarUrlPreview: vi.fn().mockResolvedValue({ url: 'https://r2/arte' }),
   };
   const painel = { emitir: vi.fn() };
+  const settings = settingsMock();
+  // Banco do frete simulado: só Camboinha (R$ 6,00) é atendido.
+  const shipping = {
+    freteDe: vi.fn().mockImplementation((cidade: string, bairro: string) => {
+      if (cidade === 'Cabedelo' && bairro === 'Camboinha') {
+        return Promise.resolve({ valor: '6.00', zoneId: 'z6', prazoDias: 1 });
+      }
+      return Promise.reject(new BadRequestException('fora da área'));
+    }),
+  };
   const service = new OrdersService(
     prisma as unknown as PrismaService,
     emails as unknown as EmailDispatcherService,
     storage as unknown as StorageService,
     painel as unknown as PainelEventosService,
+    settings as unknown as SettingsService,
+    shipping as unknown as ShippingZonesService,
   );
-  return { service, prisma, order, emails, storage, painel };
+  return { service, prisma, order, emails, storage, painel, settings, shipping };
 }
 
 describe('OrdersService', () => {
@@ -51,7 +66,7 @@ describe('OrdersService', () => {
           where: { status: 'RECEBIDO', paymentStatus: 'PAGO' },
           skip: 20,
           take: 20,
-          orderBy: { createdAt: 'desc' },
+          orderBy: [{ status: 'asc' }, { createdAt: 'desc' }],
         }),
       );
       expect(order.count).toHaveBeenCalledWith({
@@ -136,8 +151,54 @@ describe('OrdersService', () => {
       await ctx.service.create(entrega as never);
       const { data } = ctx.order.create.mock.calls[0][0];
       expect(data.shippingFee).toBe('6.00');
+      expect(data.shippingZoneId).toBe('z6');
       expect(data.total).toBe('106.00');
       expect(data.statusHistory).toEqual({ create: { toStatus: 'RECEBIDO' } });
+    });
+
+    it('recusa pedido novo com a loja pausada, usando o aviso salvo', async () => {
+      ctx.settings.obter.mockResolvedValue({
+        ...(await ctx.settings.obter()),
+        ordersPaused: true,
+        pausedMessage: 'Voltamos dia 10.',
+      });
+      await expect(ctx.service.create(base as never)).rejects.toThrow(
+        'Voltamos dia 10.',
+      );
+      expect(ctx.order.create).not.toHaveBeenCalled();
+    });
+
+    it('com a loja pausada e sem aviso, usa a mensagem padrão', async () => {
+      ctx.settings.obter.mockResolvedValue({
+        ...(await ctx.settings.obter()),
+        ordersPaused: true,
+        pausedMessage: null,
+      });
+      await expect(ctx.service.create(base as never)).rejects.toThrow(
+        /não está recebendo novos pedidos/,
+      );
+    });
+
+    it('recusa retirada quando a loja desligou a retirada', async () => {
+      ctx.settings.obter.mockResolvedValue({
+        ...(await ctx.settings.obter()),
+        allowPickup: false,
+      });
+      await expect(ctx.service.create(base as never)).rejects.toThrow(
+        'A retirada na loja está indisponível.',
+      );
+      expect(ctx.order.create).not.toHaveBeenCalled();
+    });
+
+    it('recusa entrega quando a loja desligou a entrega', async () => {
+      ctx.settings.obter.mockResolvedValue({
+        ...(await ctx.settings.obter()),
+        allowDelivery: false,
+      });
+      await expect(ctx.service.create(entrega as never)).rejects.toThrow(
+        'A entrega está indisponível.',
+      );
+      expect(ctx.order.create).not.toHaveBeenCalled();
     });
 
     it('ignora frete e total enviados pelo navegador', async () => {
@@ -147,13 +208,18 @@ describe('OrdersService', () => {
         shippingFee: '0',
         total: '1.00',
       } as never);
-      expect(ctx.order.create.mock.calls[0][0].data.total).toBe('106.00');
+      const { data } = ctx.order.create.mock.calls[0][0];
+      expect(data.total).toBe('106.00');
+      expect(data.shippingFee).toBe('6.00');
     });
 
     it('retirada não tem frete', async () => {
       ctx.order.create.mockResolvedValue({});
       await ctx.service.create({ ...base, shippingFee: '12.50' } as never);
-      expect(ctx.order.create.mock.calls[0][0].data.total).toBe('100.00');
+      const { data } = ctx.order.create.mock.calls[0][0];
+      expect(data.total).toBe('100.00');
+      expect(data.shippingZoneId).toBeNull();
+      expect(ctx.shipping.freteDe).not.toHaveBeenCalled();
     });
 
     it('recusa entrega fora da área', async () => {

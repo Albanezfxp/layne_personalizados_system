@@ -12,8 +12,10 @@ export interface ArteEnviada {
   chavePreview: string
   /** Imagens que o cliente enviou, sem alteração. Ausente em itens antigos. */
   originais?: Array<{ chave: string; largura: number; altura: number }>
-  /** Miniatura (data URL) mostrada na sacola. Ausente em itens antigos. */
+  /** Miniatura (data URL) do arquivo da arte. Ausente em itens antigos. */
   miniatura?: string
+  /** Foto (data URL) do produto escolhido com a arte aplicada: o que a sacola mostra. */
+  naPeca?: string
   largura: number
   altura: number
   enviadaEm: number

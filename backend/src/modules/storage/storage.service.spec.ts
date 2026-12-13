@@ -7,14 +7,19 @@ vi.mock('@aws-sdk/s3-request-presigner', () => ({
 
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { loadStorageEnv } from '../../config/storage.config.js';
+import { settingsMock } from '../settings/settings.test-helpers.js';
 import { StorageService } from './storage.service.js';
 
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 const MB60 = 60 * 1024 * 1024;
 
-function setup() {
+function setup(ajustes: Parameters<typeof settingsMock>[0] = {}) {
   const s3 = { send: vi.fn().mockResolvedValue({}) };
-  const service = new StorageService(s3 as never, 'bucket-teste');
+  const service = new StorageService(
+    s3 as never,
+    'bucket-teste',
+    settingsMock(ajustes) as never,
+  );
   return { service, s3 };
 }
 
@@ -287,6 +292,35 @@ describe('StorageService', () => {
         ),
       ).rejects.toThrow('falha r2');
     });
+  });
+});
+
+describe('StorageService: regras salvas no painel', () => {
+  it('usa o tamanho máximo da loja quando é menor que o teto', async () => {
+    const { service } = setup({ maxArtSizeMb: 10 });
+    await expect(
+      service.gerarUrlUpload({ ...base, tamanho: 11 * 1024 * 1024 }),
+    ).rejects.toThrow(/limite de 10 MB/);
+    await expect(
+      service.gerarUrlUpload({ ...base, tamanho: 10 * 1024 * 1024 }),
+    ).resolves.toBeDefined();
+  });
+
+  it('o teto fixo de 60 MB vale mesmo se a configuração vier maior', async () => {
+    const { service } = setup({ maxArtSizeMb: 500 });
+    await expect(
+      service.gerarUrlUpload({ ...base, tamanho: MB60 + 1 }),
+    ).rejects.toThrow(/limite de 60 MB/);
+  });
+
+  it('recusa formato desligado, na arte e no rascunho', async () => {
+    const { service } = setup({ acceptedArtTypes: ['pdf'] });
+    await expect(service.gerarUrlUpload(base)).rejects.toThrow(
+      /não aceita arquivos PNG/,
+    );
+    await expect(
+      service.gerarUrlRascunho({ contentType: 'image/png', tamanho: 1024 }),
+    ).rejects.toThrow(/não aceita arquivos PNG/);
   });
 });
 

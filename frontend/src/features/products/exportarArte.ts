@@ -1,6 +1,6 @@
 import { enviarRascunho } from '../storage/enviarRascunho'
 import { planejarImpressao } from './geometriaImpressao'
-import { larguraLado, type ElementoArte, type Faixa, type Fundo, type Lado } from './personalizacao'
+import { larguraLado, type ElementoArte, type Faixa, type Lado } from './personalizacao'
 import { carregarFontes, desenharLado } from './projecaoCilindrica'
 
 /*
@@ -26,7 +26,6 @@ export interface EntradaExportacao {
   faixa: Faixa
   lados: Lado[]
   elementos: ElementoArte[]
-  fundo: Fundo | null
 }
 
 /** O que o painel precisa para montar a folha de impressão (vai no designJson). */
@@ -79,13 +78,12 @@ async function gerarPreview(canvas: HTMLCanvasElement, g: CanvasRenderingContext
   return paraBlob(canvas, 'image/jpeg', QUALIDADE_PREVIEW)
 }
 
-export async function exportarArteHD({ faixa, lados, elementos, fundo }: EntradaExportacao): Promise<ArteExportada> {
+export async function exportarArteHD({ faixa, lados, elementos }: EntradaExportacao): Promise<ArteExportada> {
   if (lados.length === 0) throw new Error('Nenhum lado para imprimir.')
   await carregarFontes()
 
   const urls = new Set<string>()
   for (const el of elementos) if (el.tipo === 'imagem') urls.add(el.imagem.url)
-  if (fundo?.tipo === 'imagem') urls.add(fundo.imagem.url)
   const imagens = new Map<string, HTMLImageElement>()
   await Promise.all([...urls].map(async (u) => imagens.set(u, await carregarImagem(u))))
 
@@ -112,7 +110,6 @@ export async function exportarArteHD({ faixa, lados, elementos, fundo }: Entrada
       altura,
       K,
       elementos,
-      fundo,
       imagem: (url) => imagens.get(url),
     })
   })
@@ -150,12 +147,8 @@ export async function exportarArteHD({ faixa, lados, elementos, fundo }: Entrada
 }
 
 /** Sobe ao R2 as imagens que o cliente enviou, como ele enviou (a Layne pode precisar delas). */
-export async function enviarOriginais(elementos: ElementoArte[], fundo: Fundo | null) {
-  const imagens = new Map(
-    [...elementos.flatMap((el) => (el.tipo === 'imagem' ? [el.imagem] : [])), ...(fundo?.tipo === 'imagem' ? [fundo.imagem] : [])].map(
-      (i) => [i.url, i],
-    ),
-  )
+export async function enviarOriginais(elementos: ElementoArte[]) {
+  const imagens = new Map(elementos.flatMap((el) => (el.tipo === 'imagem' ? [[el.imagem.url, el.imagem] as const] : [])))
   return Promise.all(
     [...imagens.values()].map(async ({ url, largura, altura }) => {
       const arquivo = await (await fetch(url)).blob()
@@ -166,7 +159,7 @@ export async function enviarOriginais(elementos: ElementoArte[], fundo: Fundo | 
 
 /** Estado do editor para o `designJson` do pedido. Sem blob URLs: elas não existem fora do aparelho. */
 export function designDoEditor(
-  p: { modo: string; impressos: ElementoArte[]; fundo: Fundo | null; observacoes: string },
+  p: { modo: string; elementos: ElementoArte[]; observacoes: string },
   produto: string,
   impressao: ImpressaoArte,
 ) {
@@ -176,8 +169,7 @@ export function designDoEditor(
     produto,
     impressao,
     modo: p.modo,
-    fundo: p.fundo ? (p.fundo.tipo === 'cor' ? p.fundo : { tipo: 'imagem', imagem: meta(p.fundo.imagem) }) : null,
-    elementos: p.impressos.map((el) => (el.tipo === 'imagem' ? { ...el, imagem: meta(el.imagem) } : el)),
+    elementos: p.elementos.map((el) => (el.tipo === 'imagem' ? { ...el, imagem: meta(el.imagem) } : el)),
     observacoes: p.observacoes,
   }
 }

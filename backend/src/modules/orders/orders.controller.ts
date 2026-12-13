@@ -45,11 +45,13 @@ export class OrdersController {
     return this.ordersService.findOne(id);
   }
 
+  @UseGuards(AuthGuard)
   @Post()
   create(@Body({ schema: createOrderSchema }) dto: CreateOrderDto) {
     return this.ordersService.create(dto);
   }
 
+  @UseGuards(AuthGuard)
   @Post(':id/notify-received')
   @HttpCode(200)
   notifyReceived(@Param('id') id: string) {

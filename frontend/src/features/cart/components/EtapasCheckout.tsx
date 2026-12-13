@@ -25,6 +25,10 @@ interface EtapasCheckoutProps {
   textoFrete: string
   /** Bairros atendidos e seus fretes. */
   areaEntrega: EstadoAreaEntrega
+  /** A loja aceita retirada? Desligada nas Configurações, a opção some. */
+  permiteRetirada?: boolean
+  /** A loja faz entrega? Desligada nas Configurações, a opção some. */
+  permiteEntrega?: boolean
   /** Botão de finalizar (vive no fim do fio de tinta). */
   rodape: ReactNode
 }
@@ -35,7 +39,17 @@ const ETAPAS = [
   { id: 'pagamento', titulo: 'Pagamento', tinta: 'roxo' },
 ] as const
 
-export function EtapasCheckout({ dados, erros, onCampo, onSair, textoFrete, areaEntrega, rodape }: EtapasCheckoutProps) {
+export function EtapasCheckout({
+  dados,
+  erros,
+  onCampo,
+  onSair,
+  textoFrete,
+  areaEntrega,
+  permiteRetirada = true,
+  permiteEntrega = true,
+  rodape,
+}: EtapasCheckoutProps) {
   const entrega = dados.entrega === 'ENTREGA'
 
   // CEP completo: preenche rua, bairro, cidade e UF com o que o ViaCEP encontrar.
@@ -147,6 +161,7 @@ export function EtapasCheckout({ dados, erros, onCampo, onSair, textoFrete, area
               <>
                 <fieldset className={styles.opcoes}>
                   <legend className="sr-only">Como você quer receber</legend>
+                  {permiteRetirada && (
                   <Opcao<TipoEntrega>
                     nome="entrega"
                     valor="RETIRADA"
@@ -157,6 +172,8 @@ export function EtapasCheckout({ dados, erros, onCampo, onSair, textoFrete, area
                     descricao="Avisamos quando estiver pronto."
                     lateral="Grátis"
                   />
+                  )}
+                  {permiteEntrega && (
                   <Opcao<TipoEntrega>
                     nome="entrega"
                     valor="ENTREGA"
@@ -167,6 +184,7 @@ export function EtapasCheckout({ dados, erros, onCampo, onSair, textoFrete, area
                     descricao="A Layne entrega no seu endereço."
                     lateral={textoFrete}
                   />
+                  )}
                 </fieldset>
 
                 <div className={cx(styles.revelar, entrega && styles.revelarAberto)} inert={!entrega}>

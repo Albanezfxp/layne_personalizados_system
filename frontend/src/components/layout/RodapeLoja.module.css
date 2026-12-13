@@ -83,3 +83,10 @@
   color: inherit;
   font-weight: 700;
 }
+
+.horario {
+  display: block;
+  color: var(--cor-texto-apoio);
+  font-size: var(--texto-sm);
+  font-weight: 400;
+}

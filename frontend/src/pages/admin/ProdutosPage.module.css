@@ -1,3 +1,12 @@
+/* Sombras desta tela: em camadas, leves, para os blocos não parecerem chapados. */
+.cabecalho,
+.card,
+.estado {
+  --sombra-bloco: 0 1px 2px rgb(61 61 61 / 0.05), 0 6px 20px rgb(61 61 61 / 0.06);
+  --sombra-controle: 0 1px 2px rgb(61 61 61 / 0.06), 0 2px 6px rgb(61 61 61 / 0.06);
+  --sombra-controle-hover: 0 2px 4px rgb(61 61 61 / 0.08), 0 6px 14px rgb(61 61 61 / 0.08);
+}
+
 /* ---------- Cabeçalho ---------- */
 
 .cabecalho {
@@ -42,64 +51,21 @@
   white-space: nowrap;
 }
 
-.busca {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-
-.buscaIcone {
-  position: absolute;
-  left: 14px;
-  fill: none;
-  stroke: var(--cor-texto-mudo);
-  stroke-width: 1.8;
-  pointer-events: none;
-}
-
-.buscaCampo {
-  width: 260px;
-  height: 44px;
-  padding: 0 14px 0 42px;
-  border: 1px solid var(--cor-linha);
-  border-radius: var(--raio-md);
-  background: var(--papel);
-  color: var(--cor-texto-forte);
-  font: 400 14px var(--fonte-corpo);
-}
-
-.buscaCampo:focus-visible {
-  border-color: var(--cor-borda-campo);
-  outline: 2px solid var(--cor-foco);
-  outline-offset: 2px;
-}
-
-.botaoClaro,
 .botaoEscuro {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   height: 44px;
-  padding: 0 16px;
-  border: 1px solid var(--cor-linha);
-  border-radius: var(--raio-md);
-  background: var(--papel);
-  color: var(--cor-texto-forte);
-  font: 700 14px/1 var(--fonte-corpo);
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background-color var(--dur-rapida) var(--ease-padrao);
-}
-
-.botaoClaro:hover {
-  background: var(--cor-superficie-sutil);
-}
-
-.botaoEscuro {
   padding: 0 18px;
   border: 0;
+  border-radius: var(--raio-md);
   background: var(--cor-texto-forte);
   color: var(--papel);
+  font: 700 14px/1 var(--fonte-corpo);
+  white-space: nowrap;
+  box-shadow: 0 1px 2px rgb(38 38 38 / 0.16), 0 4px 12px rgb(38 38 38 / 0.14);
+  cursor: pointer;
+  transition: background-color var(--dur-rapida) var(--ease-padrao);
 }
 
 .botaoEscuro:hover:not(:disabled) {
@@ -107,92 +73,20 @@
 }
 
 .botaoEscuro:disabled {
+  box-shadow: none;
   cursor: not-allowed;
   opacity: 0.55;
 }
 
-.botaoClaro svg,
 .botaoEscuro svg {
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.8;
-}
-
-.botaoEscuro svg {
   stroke-width: 2;
 }
 
-.botaoClaro:focus-visible,
 .botaoEscuro:focus-visible {
   outline: 2px solid var(--cor-foco);
   outline-offset: 2px;
-}
-
-.contagem {
-  padding: 3px 8px;
-  border-radius: var(--raio-pill);
-  background: var(--cinza-segmento);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Menu das opções */
-.menu {
-  position: relative;
-}
-
-.menuLista {
-  position: absolute;
-  z-index: 5;
-  top: calc(100% + 6px);
-  left: 0;
-  min-width: 100%;
-  margin: 0;
-  padding: 6px;
-  border: 1px solid var(--cor-linha);
-  border-radius: var(--raio-md);
-  background: var(--papel);
-  box-shadow: var(--sombra-card-hover);
-  list-style: none;
-  transform-origin: top left;
-  animation: abrirMenu var(--dur-media) var(--ease-saida);
-}
-
-@keyframes abrirMenu {
-  from {
-    opacity: 0;
-    transform: scale(0.96);
-  }
-}
-
-.menuOpcao {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  min-height: 40px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--cor-texto-forte);
-  font: 600 14px/1.2 var(--fonte-corpo);
-  text-align: left;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.menuOpcao:hover {
-  background: var(--cor-fundo-painel);
-}
-
-.menuOpcao[aria-pressed='true'] {
-  background: var(--cor-fundo-painel);
-  font-weight: 800;
-}
-
-.menuOpcao:focus-visible {
-  outline: 2px solid var(--cor-foco);
-  outline-offset: -2px;
 }
 
 /* ---------- Cartões ---------- */
@@ -200,7 +94,7 @@
 .card {
   border-radius: var(--raio-lg);
   background: var(--papel);
-  box-shadow: var(--sombra-card);
+  box-shadow: var(--sombra-bloco);
 }
 
 .estado {
@@ -211,6 +105,7 @@
   padding: 24px;
   border-radius: var(--raio-md);
   background: var(--papel);
+  box-shadow: var(--sombra-bloco);
   color: var(--grafite-suave);
   font: 500 14px/1.4 var(--fonte-corpo);
 }
@@ -321,6 +216,35 @@
   white-space: nowrap;
 }
 
+.numero .faltas {
+  margin-top: -2px;
+}
+
+.linkFaltas {
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--cor-texto-apoio);
+  font: 600 12px/1.3 var(--fonte-corpo);
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--cor-filete);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.linkFaltas:hover {
+  color: var(--cor-texto-forte);
+  text-decoration-color: currentColor;
+}
+
+.linkFaltas:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
 /* ---------- Miniatura, medidor e chave ---------- */
 
 .miniatura {
@@ -331,6 +255,7 @@
   border: 1px solid rgb(0 0 0 / 0.08);
   border-radius: 10px;
   background: var(--cor-papel-reticulado);
+  box-shadow: 0 1px 2px rgb(61 61 61 / 0.06);
 }
 
 .desenho {
@@ -575,17 +500,145 @@
   background: var(--papel);
   color: var(--cor-texto-forte);
   font: 700 13px/1 var(--fonte-corpo);
+  box-shadow: var(--sombra-controle);
   cursor: pointer;
+  transition: box-shadow var(--dur-media) var(--ease-padrao);
+}
+
+.botaoPagina:hover:not(:disabled) {
+  box-shadow: var(--sombra-controle-hover);
 }
 
 .botaoPagina:disabled {
   color: var(--cor-texto-mudo);
+  box-shadow: none;
   cursor: default;
 }
 
 .botaoPagina:focus-visible {
   outline: 2px solid var(--cor-foco);
   outline-offset: 2px;
+}
+
+/* ---------- Edição na própria linha ---------- */
+
+.linha[data-aberta] {
+  background: var(--cor-superficie-sutil);
+}
+
+.areaEdicao {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.icone[data-ativo] {
+  background: var(--cor-texto-forte);
+  color: var(--papel);
+}
+
+.icone[data-ativo]:hover {
+  background: var(--grafite);
+}
+
+.seloCatalogo {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  margin-left: 8px;
+  padding: 0 8px;
+  border-radius: var(--raio-pill);
+  background: var(--cor-atencao-fundo);
+  color: var(--cor-atencao-texto);
+  font-size: 11px;
+  font-weight: 700;
+  vertical-align: 1px;
+}
+
+.avisoSalvo {
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--cor-linha-sutil);
+  border-radius: var(--raio-lg) var(--raio-lg) 0 0;
+  background: var(--verde-tinta-suave);
+  color: var(--verde-tinta-texto);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.avisoSalvo[hidden] {
+  display: none;
+}
+
+.interruptor:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+/* Cabeçalho da lista: mesmas colunas das linhas */
+.cabecalhoLista {
+  padding-block: 10px;
+  border-bottom: 1px solid var(--cor-linha);
+}
+
+.colunaTopo {
+  padding-left: 18px;
+}
+
+/* Desempenho ocupa também a coluna do medidor */
+.topoDesempenho {
+  grid-column: span 2;
+}
+
+.topoTexto,
+.botaoColuna {
+  color: var(--cor-texto-mudo);
+  font: 700 12px/1 var(--fonte-corpo);
+  white-space: nowrap;
+}
+
+.botaoColuna {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  transition: color var(--dur-rapida) var(--ease-padrao);
+}
+
+.botaoColuna:hover,
+.botaoColuna[aria-pressed='true'] {
+  color: var(--cor-texto-forte);
+}
+
+.botaoColuna:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+.setaColuna path {
+  fill: currentColor;
+  opacity: 0.35;
+}
+
+.setaColuna[data-ativa] .setaBaixo,
+.setaColuna[data-ativa][data-sobe] .setaCima {
+  opacity: 1;
+}
+
+.setaColuna[data-ativa][data-sobe] .setaBaixo {
+  opacity: 0.35;
+}
+
+.topoAcoes {
+  width: 90px;
+}
+
+/* Com o cabeçalho, as linhas não repetem os rótulos (só no celular, sem cabeçalho). */
+.soCelular {
+  display: none;
 }
 
 /* ---------- Telas menores ---------- */
@@ -613,12 +666,6 @@
 
 /* Celular: cada produto vira um bloco de duas linhas. */
 @media (max-width: 700px) {
-  .busca,
-  .buscaCampo {
-    flex: 1 1 100%;
-    width: 100%;
-  }
-
   .numeros {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     padding: 0 16px 20px;
@@ -638,6 +685,14 @@
   .resumoTopo,
   .paginacao {
     padding-inline: 16px;
+  }
+
+  .cabecalhoLista {
+    display: none;
+  }
+
+  .soCelular {
+    display: revert;
   }
 
   .linha {
@@ -683,5 +738,26 @@
 
   .acoes {
     grid-area: acoes;
+  }
+}
+
+.pendencia {
+  margin-top: 3px;
+  color: var(--rosa-tinta-profunda);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Celular: as ações descem para uma linha própria e não cobrem o preço. */
+@media (max-width: 700px) {
+  .linha {
+    grid-template-areas:
+      'produto produto loja'
+      'estoque preco preco'
+      'acoes acoes acoes';
+  }
+
+  .acoes {
+    justify-self: end;
   }
 }

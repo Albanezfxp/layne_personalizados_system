@@ -66,6 +66,11 @@ export interface PedidoDetalhe extends Omit<PedidoResumo, 'customer'> {
   shippingFee: string
   notes: string | null
   /** Endereço de envio (snapshot). Nulo quando é RETIRADA. */
+  addressZip?: string | null
+  addressStreet?: string | null
+  addressNumber?: string | null
+  addressComplement?: string | null
+  addressNeighborhood?: string | null
   addressCity?: string | null
   addressState?: string | null
   customer: { id: string; name: string; email: string; whatsapp: string }

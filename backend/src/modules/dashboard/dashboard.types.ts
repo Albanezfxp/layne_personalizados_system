@@ -54,6 +54,8 @@ export interface PedidoFila {
   status: StatusEmAberto;
   /** aaaa-mm-dd. Null quando o pedido não tem prazo estimado (ver DashboardService). */
   prazo: string | null;
+  /** Data e hora em que o pedido foi feito (ISO 8601). */
+  criadoEm: string;
   /** Produto e variação do 1º item: sem arte, o painel mostra a foto dele. */
   primeiroItem: { productName: string; variantName: string | null } | null;
   /** Id do ArtFile PREVIEW do 1º item personalizado (miniatura da fila). Null se não houver. */

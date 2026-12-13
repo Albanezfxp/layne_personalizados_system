@@ -1,33 +1,32 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { Logo } from '../../components/layout/Logo'
 import { AvisoFlutuante } from '../../components/ui/AvisoFlutuante'
 import { Preco } from '../../components/ui/Preco'
 import { nomeCompleto } from '../../features/products/catalogo'
-import { areaDe } from '../../features/products/areasImpressao'
 import { Compra } from '../../features/products/components/Compra'
 import { FluxoFacil } from '../../features/products/components/FluxoFacil'
-import { PersonalizarProduto } from '../../features/products/components/PersonalizarProduto'
-import { SeletorFluxo, type Fluxo } from '../../features/products/components/SeletorFluxo'
-import { TourPersonalizacao } from '../../features/products/components/TourPersonalizacao'
 import { ProdutoArte } from '../../features/products/components/ProdutoArte'
 import { Visualizador3D } from '../../features/products/components/Visualizador3D'
 import { estiloCor } from '../../features/products/estiloCor'
-import { PRODUTOS } from '../../features/products/mock/produtos'
+import { corInicial, estoqueDe, recarregarCatalogo, useCatalogoVivo } from '../../features/products/catalogoVivo'
 import { designDoEditor, enviarOriginais, exportarArteHD } from '../../features/products/exportarArte'
+import { fotografarPeca } from '../../features/products/fotografarPeca'
 import { enviarRascunho } from '../../features/storage/enviarRascunho'
-import { criarFaixa, ladoVisivel, normalizarAngulo, type ElementoArte, type Lado } from '../../features/products/personalizacao'
+import { ladoVisivel, normalizarAngulo, type ElementoArte, type Lado, type ModoImpressao } from '../../features/products/personalizacao'
 import { useCarrinhoDemo, type ExtrasPersonalizacao } from '../../features/products/useCarrinhoDemo'
 import { corEscura } from '../../features/products/estilosFaceis'
 import { arteBase, corDoCorpo } from '../../features/products/modelosCaneca'
 import { useFluxoFacil } from '../../features/products/useFluxoFacil'
-import { usePersonalizacao } from '../../features/products/usePersonalizacao'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import type { CorProduto, Produto } from '../../types/produto'
 import { cx } from '../../utils/texto'
 import NaoEncontradoPage from '../NaoEncontradoPage'
 import { PaginaProdutoPronto } from './ProdutoProntoPage'
+import estadoStyles from '../NaoEncontradoPage.module.css'
 import styles from './ProdutoPage.module.css'
+import { CarregandoGota } from '../../components/ui/CarregandoGota'
+import { Button } from '@/components/ui/Button'
 
 /** Graus por segundo no giro automático. */
 const VELOCIDADE_GIRO = 45
@@ -40,62 +39,72 @@ function plural(n: number, singular: string, pluralizado: string) {
   return `${n} ${n === 1 ? singular : pluralizado}`
 }
 
-/** "com 2 textos e 1 imagem" para o aviso do carrinho. */
-function resumoArte(impressos: ElementoArte[], comFundo: boolean): string {
+/** "360°, com 2 textos e 1 imagem" para o aviso do carrinho. */
+function resumoArte(impressos: ElementoArte[], modo: ModoImpressao): string {
   const textos = impressos.filter((el) => el.tipo === 'texto').length
   const imagens = impressos.length - textos
-  const partes = [
-    textos > 0 && plural(textos, 'texto', 'textos'),
-    imagens > 0 && plural(imagens, 'imagem', 'imagens'),
-    comFundo && 'fundo',
-  ].filter(Boolean)
-  return partes.length > 0 ? `com ${partes.join(' e ')}` : 'sem personalização'
+  const partes = [textos > 0 && plural(textos, 'texto', 'textos'), imagens > 0 && plural(imagens, 'imagem', 'imagens')].filter(Boolean)
+  if (partes.length === 0) return 'sem personalização'
+  const onde = modo === 'volta' ? '360°, ' : modo === 'frente-verso' ? 'frente e verso, ' : ''
+  return `${onde}com ${partes.join(' e ')}`
 }
 
 export default function ProdutoPage() {
   const { id } = useParams()
-  const produto = PRODUTOS.find((p) => p.id === id)
-  if (!produto) return <NaoEncontradoPage />
+  const { produtos, resposta } = useCatalogoVivo()
+  const produto = produtos.find((p) => p.id === id)
+  if (!produto) {
+    // O produto pode existir só no banco: "não encontrada" apenas depois da resposta.
+    if (resposta === 'pendente') return <CarregandoGota texto="Carregando o produto" />
+    if (resposta === 'falhou') return <ErroDoProduto />
+    return <NaoEncontradoPage />
+  }
   // Itens prontos (carregadores, capinhas, embalagens) têm página própria, sem editor.
   if (!produto.personalizavel) return <PaginaProdutoPronto key={produto.id} produto={produto} />
   // A key reinicia o estado (personalização, ângulo) ao navegar para outro produto.
   return <PaginaProduto key={produto.id} produto={produto} />
 }
 
+function ErroDoProduto() {
+  return (
+    <main className={estadoStyles.pagina}>
+      <title>Erro ao carregar · Layne Personalizados</title>
+      <Logo variante="completa" className={estadoStyles.logo} />
+      <h1 className={estadoStyles.titulo}>Não deu para carregar o produto</h1>
+      <p className={estadoStyles.texto} role="alert">
+        Verifique a sua conexão e tente de novo.
+      </p>
+      <Button onClick={recarregarCatalogo}>Tentar de novo</Button>
+    </main>
+  )
+}
+
 function PaginaProduto({ produto }: { produto: Produto }) {
   const [params] = useSearchParams()
   const carrinho = useCarrinhoDemo()
-  const [cor, setCor] = useState(() => produto.cores.find((c) => c.id === params.get('cor')) ?? produto.cores[0])
+  // Só guarda a cor pedida (link ou clique); sem ela, vale a primeira com estoque, mesmo que o estoque chegue depois.
+  const [corEscolhida, setCorEscolhida] = useState(() => params.get('cor'))
+  const cor = produto.cores.find((c) => c.id === corEscolhida) ?? corInicial(produto)
   const [unidades, setUnidades] = useState(1)
   const [enviandoArte, setEnviandoArte] = useState(false)
   // O ref barra cliques em sequência antes do React redesenhar o botão desabilitado.
   const envioEmCurso = useRef(false)
-  const [tutorialAberto, setTutorialAberto] = useState(false)
-  // O passo "Editar o elemento" do tour monta um exemplo real (texto "Layne") e o desfaz ao sair do passo.
-  const exemploTour = useRef<{ criado: string | null; selecaoTemporaria: boolean }>({ criado: null, selecaoTemporaria: false })
+  const previaRef = useRef<HTMLDivElement>(null)
 
-  const faixa = useMemo(() => {
-    const area = areaDe(produto.arte, produto.impressao)
-    return area && produto.impressao ? criarFaixa(produto.arte, area, produto.impressao) : null
-  }, [produto.arte, produto.impressao])
-  const personalizacao = usePersonalizacao(faixa)
-  // Modo fácil (estilos prontos) por padrão: é o caminho de quem nunca personalizou nada.
-  const [fluxo, setFluxo] = useState<Fluxo>(() => (params.get('modo') === 'livre' ? 'livre' : 'facil'))
-  const facil = useFluxoFacil(personalizacao, faixa, {
-    produtoEscuro: corEscura(corDoCorpo(produto.arte, cor.hex)),
-    // A arte do modo fácil fica na frente: se a prévia estiver mostrando o verso, volta para ela.
-    aoAplicar: () => {
-      if (ladoVisivel(anguloRef.current) !== 'frente') irPara(0)
-    },
-  })
+  // A cor automática das letras acompanha a cor do produto na tela.
+  const arte = useFluxoFacil(produto, corEscura(corDoCorpo(produto.arte, cor.hex)))
+  const faixa = arte.faixa
 
-  // "Só a caneca" é do modo fácil: no livre a arte vale normalmente (e a troca de modo não a apaga).
   const permiteSemArte = produto.categoria === 'canecas'
-  const semArte = permiteSemArte && fluxo === 'facil' && facil.semArte
+  const semArte = permiteSemArte && arte.semArte
+
+  const estoque = estoqueDe(produto, cor.id)
 
   function escolherCor(nova: CorProduto) {
-    setCor(nova)
-    facil.definirProdutoEscuro(corEscura(corDoCorpo(produto.arte, nova.hex)))
+    setCorEscolhida(nova.id)
+    // A nova cor pode ter menos estoque que a quantidade já escolhida.
+    const disponivel = estoqueDe(produto, nova.id)
+    if (disponivel !== null) setUnidades((u) => Math.max(1, Math.min(u, disponivel)))
   }
 
   /* ---------- Ângulo da prévia 3D ---------- */
@@ -164,88 +173,74 @@ function PaginaProduto({ produto }: { produto: Produto }) {
     setGirando((g) => !g)
   }
 
+  /** 270° põe o meio da arte 360° (o lado oposto ao cabo) de frente. */
   function mostrarLado(lado: Lado) {
-    if (lado === 'frente') irPara(0)
-    else if (lado === 'verso') irPara(180)
+    irPara(lado === 'frente' ? 0 : lado === 'verso' ? 180 : 270)
   }
 
   const visivel = ladoVisivel(angulo)
-  const ladoAtual: Lado = personalizacao.modo === 'volta' ? 'volta' : visivel
+  // De lado (cabo para frente ou para trás) nenhuma das abas fica marcada.
+  const deLado = Math.abs(Math.cos((angulo * Math.PI) / 180)) < 0.2
 
   /* ---------- Compra ---------- */
   const nome = nomeCompleto(produto)
   const total = produto.precoCentavos * unidades
   const objeto = arteBase(produto.arte) === 'caneca' ? 'da caneca' : 'do produto'
 
-  function desfazerExemploTour() {
-    const exemplo = exemploTour.current
-    if (exemplo.criado) personalizacao.remover(exemplo.criado)
-    else if (exemplo.selecaoTemporaria) personalizacao.selecionar(null)
-    exemploTour.current = { criado: null, selecaoTemporaria: false }
-  }
-
-  function aoMudarPassoTour(idPasso: string) {
-    if (idPasso !== 'editor-elemento') {
-      desfazerExemploTour()
-      return
-    }
-    const exemplo = exemploTour.current
-    if (personalizacao.selecionado || exemplo.criado || exemplo.selecaoTemporaria) return
-    const existentes = personalizacao.elementos
-    if (existentes.length > 0) {
-      // Já há elementos: só escolhe o do topo para mostrar o editor.
-      personalizacao.selecionar(existentes[existentes.length - 1].id)
-      exemplo.selecaoTemporaria = true
-      return
-    }
-    const novo = personalizacao.adicionarTexto(ladoAtual)
-    personalizacao.atualizar(novo, { texto: 'Layne' })
-    exemplo.criado = novo
-  }
-
-  function trocarFluxo(novo: Fluxo) {
-    setFluxo(novo)
-    if (tutorialAberto) fecharTour()
-  }
-
-  function fecharTour() {
-    desfazerExemploTour()
-    setTutorialAberto(false)
+  /** Foto do produto com a arte, no ângulo que melhor mostra os dois; devolve a prévia ao ângulo anterior. */
+  async function fotografar(): Promise<string | undefined> {
+    const palco = previaRef.current?.querySelector<HTMLElement>('[data-palco]')
+    if (!palco || !faixa) return undefined
+    const soVerso = arte.modo === 'frente-verso' && !arte.elementos.some((el) => el.lado === 'frente')
+    // 360°: três quartos de volta, com a alça e a arte à vista.
+    const alvo = arte.modo === 'volta' ? 315 : soVerso ? 180 : 0
+    interagir()
+    const anterior = anguloRef.current
+    setAngulo(alvo)
+    // Dois quadros: a prévia precisa redesenhar no ângulo novo.
+    await new Promise((pronto) => requestAnimationFrame(() => requestAnimationFrame(pronto)))
+    const foto = fotografarPeca(palco, faixa.largura, faixa.altura).catch(() => undefined)
+    setAngulo(anterior)
+    return foto
   }
 
   async function adicionar() {
     if (envioEmCurso.current) return
+    // Confere o estoque antes de gerar e enviar a arte: não adianta subir arquivo de um pedido que será recusado.
+    const semEstoque = carrinho.verificarEstoque(produto, cor, unidades)
+    if (semEstoque) {
+      carrinho.avisar(semEstoque, undefined, 'danger')
+      return
+    }
     envioEmCurso.current = true
-    const temArte = personalizacao.impressos.length > 0 || personalizacao.fundo !== null
+    const temArte = arte.elementos.length > 0
     // "Só a caneca", ou nada na arte nem nas observações: o item entra liso na sacola.
-    const liso = semArte || (!temArte && !personalizacao.observacoes.trim())
-    const detalhe = liso ? undefined : resumoArte(personalizacao.impressos, personalizacao.fundo !== null)
-    let extras: ExtrasPersonalizacao | undefined = liso ? undefined : { observacoes: personalizacao.observacoes }
+    const liso = semArte || (!temArte && !arte.observacoes.trim())
+    const detalhe = liso ? undefined : resumoArte(arte.elementos, arte.modo)
+    let extras: ExtrasPersonalizacao | undefined = liso ? undefined : { observacoes: arte.observacoes }
 
-    // Com arte no editor: gera o PNG em alta, sobe para o R2 e só então entra na sacola.
+    // Com arte: gera o PNG em alta, sobe para o R2 e só então entra na sacola.
     if (extras && faixa && temArte) {
       setEnviandoArte(true)
       try {
-        const arte = await exportarArteHD({
+        const naPeca = await fotografar()
+        const final = await exportarArteHD({
           faixa,
-          // Lado marcado mas vazio (e sem fundo) não vira peça em branco na folha.
-          lados: personalizacao.ladosImpressos.filter(
-            (lado) => personalizacao.fundo !== null || personalizacao.impressos.some((el) => el.lado === lado),
-          ),
-          elementos: personalizacao.impressos,
-          fundo: personalizacao.fundo,
+          // Lado sem nada preenchido não vira peça em branco na folha.
+          lados: arte.ladosImpressos.filter((lado) => arte.elementos.some((el) => el.lado === lado)),
+          elementos: arte.elementos,
         })
         const [chaveHd, chavePreview, originais] = await Promise.all([
-          enviarRascunho(arte.hd),
-          enviarRascunho(arte.preview),
-          enviarOriginais(personalizacao.impressos, personalizacao.fundo),
+          enviarRascunho(final.hd),
+          enviarRascunho(final.preview),
+          enviarOriginais(arte.elementos),
         ])
         extras = {
           ...extras,
-          arte: { chaveHd, chavePreview, originais, miniatura: arte.miniatura, largura: arte.largura, altura: arte.altura, enviadaEm: Date.now() },
-          designJson: designDoEditor(personalizacao, produto.arte, arte.impressao),
+          arte: { chaveHd, chavePreview, originais, miniatura: final.miniatura, naPeca, largura: final.largura, altura: final.altura, enviadaEm: Date.now() },
+          designJson: designDoEditor(arte, produto.arte, final.impressao),
         }
-        if (arte.reduzida) carrinho.avisar('Sua arte foi gerada em resolução menor que 300 dpi neste aparelho.', undefined, 'warning')
+        if (final.reduzida) carrinho.avisar('Sua arte foi gerada em resolução menor que 300 dpi neste aparelho.', undefined, 'warning')
       } catch {
         carrinho.avisar('Não foi possível enviar a arte agora. Verifique a conexão e tente de novo.', undefined, 'danger')
         setEnviandoArte(false)
@@ -266,7 +261,8 @@ function PaginaProduto({ produto }: { produto: Produto }) {
       totalCentavos={total}
       onAdicionar={() => void adicionar()}
       enviando={enviandoArte}
-      desabilitado={!semArte && personalizacao.carregando}
+      desabilitado={!semArte && arte.carregando}
+      estoque={estoque}
       antes={antes}
     />
   )
@@ -318,38 +314,21 @@ function PaginaProduto({ produto }: { produto: Produto }) {
         <section className={cx(styles.palco, faixa && styles.palcoFixo)} aria-label="Prévia do produto">
           {faixa ? (
             <>
-              <div className={styles.previa} data-tour="previa-3d">
+              <div ref={previaRef} className={styles.previa}>
               <Visualizador3D
                 tipo={produto.arte}
                 cor={cor}
                 faixa={faixa}
-                elementos={semArte ? SEM_ELEMENTOS : personalizacao.impressos}
-                ladosImpressos={semArte ? SEM_LADOS : personalizacao.ladosImpressos}
-                fundo={semArte ? null : personalizacao.fundo}
+                elementos={semArte ? SEM_ELEMENTOS : arte.elementos}
+                ladosImpressos={semArte ? SEM_LADOS : arte.ladosImpressos}
                 angulo={angulo}
                 onAngulo={setAngulo}
                 onInteragir={interagir}
-                edicao={
-                  fluxo === 'livre'
-                    ? {
-                        selecionadoId: personalizacao.selecionado?.id ?? null,
-                        onSelecionar: (idElemento) => {
-                          interagir()
-                          personalizacao.selecionar(idElemento)
-                        },
-                        onTransformar: personalizacao.atualizar,
-                      }
-                    : undefined
-                }
               />
               </div>
               {faixa.plana ? (
                 <p className={styles.dicaGiro}>
-                  <span>
-                    {fluxo === 'livre' && personalizacao.impressos.length > 0
-                      ? 'Arraste a arte para mover e o canto para redimensionar.'
-                      : 'Prévia aproximada da peça.'}
-                  </span>
+                  <span>Prévia aproximada da peça.</span>
                 </p>
               ) : (
               <>
@@ -359,22 +338,20 @@ function PaginaProduto({ produto }: { produto: Produto }) {
                   <path d="M26 10l-4 3 4 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
                 <span>
-                  {fluxo === 'livre' && personalizacao.impressos.length > 0
-                    ? 'Arraste a arte para mover e o canto para redimensionar. Fora dela, gira.'
-                    : semArte
-                      ? `Arraste para girar · prévia aproximada ${objeto}`
-                      : `Arraste para girar · prévia aproximada, a arte acompanha a curva ${objeto}`}
+                  {semArte
+                    ? `Arraste para girar · prévia aproximada ${objeto}`
+                    : `Arraste para girar · prévia aproximada, a arte acompanha a curva ${objeto}`}
                 </span>
               </p>
-              <div className={styles.abas} role="group" aria-label="Lado da prévia" data-tour="abas-lado">
-                <button type="button" className={styles.aba} aria-pressed={!girando && visivel === 'frente'} onClick={() => irPara(0)}>
+              <div className={styles.abas} role="group" aria-label="Lado da prévia">
+                <button type="button" className={styles.aba} aria-pressed={!girando && !deLado && visivel === 'frente'} onClick={() => irPara(0)}>
                   Frente
                 </button>
-                <button type="button" className={styles.aba} aria-pressed={!girando && visivel === 'verso'} onClick={() => irPara(180)}>
+                <button type="button" className={styles.aba} aria-pressed={!girando && !deLado && visivel === 'verso'} onClick={() => irPara(180)}>
                   Verso
                 </button>
                 <button type="button" className={styles.aba} aria-pressed={girando} onClick={alternarGiro}>
-                  360°
+                  Girar
                 </button>
               </div>
               </>
@@ -404,53 +381,45 @@ function PaginaProduto({ produto }: { produto: Produto }) {
             </span>
           </div>
 
-          <div data-tour="cores-produto">
           <fieldset className={styles.opcao}>
             <legend className={styles.rotulo}>Cor · {cor.nome}</legend>
             <div className={styles.cores}>
               {produto.cores.map((c) => (
-                <label key={c.id} className={styles.cor} title={c.nome}>
+                <label
+                  key={c.id}
+                  className={styles.cor}
+                  data-esgotada={estoqueDe(produto, c.id) === 0 || undefined}
+                  title={estoqueDe(produto, c.id) === 0 ? `${c.nome} (esgotada)` : c.nome}
+                >
                   <input
                     type="radio"
                     name="cor-produto"
                     className={styles.corInput}
                     checked={c.id === cor.id}
                     onChange={() => escolherCor(c)}
+                    // Clicar na cor já marcada também conta como escolha: o estoque que chegar depois não a troca.
+                    onClick={() => escolherCor(c)}
                   />
                   <span
                     className={cx(styles.corPonto, c.translucida && styles.corTranslucida)}
                     style={estiloCor(c)}
                     aria-hidden="true"
                   />
-                  <span className="sr-only">{c.nome}</span>
+                  <span className="sr-only">{estoqueDe(produto, c.id) === 0 ? `${c.nome} (esgotada)` : c.nome}</span>
                 </label>
               ))}
             </div>
           </fieldset>
-          </div>
 
-          {faixa && fluxo === 'facil' ? (
+          {faixa ? (
             <FluxoFacil
-              fluxo={facil}
-              personalizacao={personalizacao}
-              seletor={<SeletorFluxo valor={fluxo} onChange={trocarFluxo} semPassos={semArte} />}
+              fluxo={arte}
               permiteSemArte={permiteSemArte}
               cores={produto.cores}
               cor={cor}
               onCor={escolherCor}
-              onAbrirLivre={() => trocarFluxo('livre')}
-              compra={blocoCompra}
-            />
-          ) : faixa ? (
-            <PersonalizarProduto
-              personalizacao={personalizacao}
-              faixa={faixa}
-              ladoVisivel={ladoAtual}
-              corProduto={cor}
               onMostrarLado={mostrarLado}
-              onAbrirTutorial={() => setTutorialAberto(true)}
-              seletor={<SeletorFluxo valor={fluxo} onChange={trocarFluxo} />}
-              compra={blocoCompra()}
+              compra={blocoCompra}
             />
           ) : (
             <>
@@ -462,7 +431,6 @@ function PaginaProduto({ produto }: { produto: Produto }) {
         </div>
       </main>
 
-      <TourPersonalizacao aberto={tutorialAberto} onFechar={fecharTour} aoMudarPasso={aoMudarPassoTour} />
       <AvisoFlutuante aviso={carrinho.aviso} />
     </div>
   )

@@ -85,8 +85,8 @@
   width: 166px;
 }
 
-.colPrazo {
-  width: 84px;
+.colFeito {
+  width: 96px;
 }
 
 .tabela th {
@@ -105,9 +105,10 @@
   vertical-align: middle;
 }
 
-.tabela .prazo {
+.tabela .feito {
   padding-right: 0;
   text-align: right;
+  white-space: nowrap;
 }
 
 .pedido {
@@ -169,13 +170,13 @@
   line-height: 1.15;
 }
 
-.prazo {
+.feito {
   color: var(--cor-texto);
   font-size: 14px;
   font-weight: 600;
 }
 
-.prazoRotulo {
+.feitoRotulo {
   display: none;
 }
 
@@ -213,8 +214,8 @@
     display: grid;
     grid-template-areas:
       'pedido pedido'
-      'etapas prazo'
-      'status prazo';
+      'etapas feito'
+      'status feito';
     grid-template-columns: 1fr auto;
     row-gap: 10px;
     column-gap: 12px;
@@ -239,12 +240,12 @@
     grid-area: status;
   }
 
-  .tabela .prazo {
-    grid-area: prazo;
+  .tabela .feito {
+    grid-area: feito;
     align-self: center;
   }
 
-  .prazoRotulo {
+  .feitoRotulo {
     display: inline;
     color: var(--cor-texto-mudo);
     font-weight: 400;
@@ -283,27 +284,15 @@
   min-width: 0;
 }
 
-.miniatura {
-  flex: none;
-  width: 48px;
-  height: 36px;
-  border-radius: 6px;
-  background: var(--cor-papel-reticulado);
-  border: 1px solid rgb(0 0 0 / 0.1);
-  object-fit: contain;
+.tabela tbody tr[data-status] {
+  cursor: pointer;
 }
 
-img.miniatura {
-  background: var(--fundo-transparencia);
+.tabela tbody tr[data-status]:hover {
+  background: var(--cinza-card);
 }
 
-.miniaturaProduto {
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-}
-
-/* A ilustração é quadrada: a largura define a altura dentro da miniatura. */
-.miniaturaDesenho {
-  width: 34px;
+.linhaPrincipal a {
+  color: inherit;
+  text-underline-offset: 3px;
 }

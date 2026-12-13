@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   Param,
   Patch,
   Post,
@@ -21,14 +22,17 @@ import {
   type UpdatePaymentDto,
 } from './payments.schema.js';
 import { AuthGuard } from '../auth/auth.guard.js';
+import { OwnerGuard } from '../auth/owner.guard.js';
 
 @Controller('payments')
 @UsePipes(new StandardSchemaValidationPipe())
 export class PaymentsController {
   constructor(private readonly paymentsService: PaymentsService) {}
 
-  @UseGuards(AuthGuard)
+  // A lista inteira soma o faturamento: só o proprietário.
+  @UseGuards(AuthGuard, OwnerGuard)
   @Get()
+  @Header('Cache-Control', 'no-store')
   findAll(
     @Query({ schema: listPaymentsQuerySchema }) query: ListPaymentsQuery,
   ) {

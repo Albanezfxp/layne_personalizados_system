@@ -1,11 +1,14 @@
 import { useContext, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { Button } from '../../../components/ui/Button'
 import { NotificationBell, type Notification } from '../../../components/ui/NotificationBell'
 import { formatarPreco } from '../../../utils/formatarPreco'
 import { tempoDesde } from '../tempoDesde'
 import type { Alerta } from '../tipos'
+import { useValores } from '../ValoresContext'
 import { VendasContext } from '../VendasContext'
 import styles from './BarraAdmin.module.css'
+import estilosValores from './ValoresOcultos.module.css'
 
 interface BarraAdminProps {
   /** Pendências exibidas no sino, abaixo das vendas; cada uma navega para a rota do alerta. */
@@ -15,6 +18,7 @@ interface BarraAdminProps {
 /** Sino e conta: fica no layout, igual em todas as telas do painel. Sair fica no menu lateral. */
 export function BarraAdmin({ alertas }: BarraAdminProps) {
   const navegar = useNavigate()
+  const { liberado, ocultar } = useValores()
   const [lidas, setLidas] = useState<ReadonlySet<string>>(new Set())
   const { vendas, lidas: vendasLidas, marcarComoLidas } = useContext(VendasContext)
   const itens = useMemo<Notification[]>(
@@ -45,6 +49,18 @@ export function BarraAdmin({ alertas }: BarraAdminProps) {
 
   return (
     <header className={styles.barra}>
+      {liberado && (
+        <Button
+          id="ocultar-valores"
+          variante="contorno"
+          tamanho="compacto"
+          className={estilosValores.ocultar}
+          onClick={ocultar}
+        >
+          Ocultar valores
+        </Button>
+      )}
+
       <NotificationBell
         notifications={itens}
         onMarkAsRead={(id) => marcarLidas([id])}

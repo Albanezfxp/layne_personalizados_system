@@ -60,11 +60,11 @@ export function useCarrinhoDemo() {
     detalhe?: string,
     extras?: ExtrasPersonalizacao,
     variacao?: string,
-  ) {
+  ): boolean {
     const corEscolhida = cor ?? produto.cores[0]
     if (produto.variacao && !variacao) {
       navigate(`/produto/${produto.id}?cor=${corEscolhida.id}`)
-      return
+      return false
     }
     const personalizacao =
       detalhe || extras
@@ -74,7 +74,11 @@ export function useCarrinhoDemo() {
             ...(extras?.arte && { arte: extras.arte, designJson: extras.designJson }),
           }
         : null
-    carrinho.adicionar(produto, corEscolhida, unidades, personalizacao, variacao ?? null)
+    const resultado = carrinho.adicionar(produto, corEscolhida, unidades, personalizacao, variacao ?? null)
+    if (!resultado.ok) {
+      avisar(resultado.mensagem, undefined, 'danger')
+      return false
+    }
 
     const detalhes = [cor && produto.cores.length > 1 ? cor.nome.toLowerCase() : '', variacao ?? ''].filter(Boolean)
     const detalheCor = detalhes.length > 0 ? ` (${detalhes.join(', ')})` : ''
@@ -84,11 +88,19 @@ export function useCarrinhoDemo() {
       rotulo: 'Ver sacola',
       executar: () => navigate('/carrinho'),
     })
+    return true
   }
 
   function abrirCarrinho() {
     navigate('/carrinho')
   }
 
-  return { quantidade: carrinho.quantidade, aviso, avisar, adicionarAoCarrinho, abrirCarrinho }
+  return {
+    quantidade: carrinho.quantidade,
+    aviso,
+    avisar,
+    adicionarAoCarrinho,
+    abrirCarrinho,
+    verificarEstoque: carrinho.verificarEstoque,
+  }
 }
