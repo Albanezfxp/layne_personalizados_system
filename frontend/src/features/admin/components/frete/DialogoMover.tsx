@@ -1,8 +1,8 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { Button } from '../../../../components/ui/Button'
+import { Select } from '../../../../components/ui/Select'
 import { formatarPreco } from '../../../../utils/formatarPreco'
 import { emCentavos, type BairroFrete, type DadosGrupo, type DestinoBairros, type GrupoFrete } from '../../useFretePainel'
-import { MenuEscolha } from '../MenuEscolha'
 import { CamposGrupo } from './CamposGrupo'
 import { Dialogo } from './Dialogo'
 import { dadosDe, formularioDe, mensagemDeErro, validarGrupo, type ErrosGrupo, type FormularioGrupo } from './formularioGrupo'
@@ -48,8 +48,6 @@ function CorpoMover({ bairros, grupos, onConfirmar, onFechar }: Omit<DialogoMove
     for (const b of bairros) contagem.set(b.grupo, (contagem.get(b.grupo) ?? 0) + 1)
     return [...contagem].map(([nome, qtd]) => `${nome} (${qtd})`).join(', ')
   }, [bairros])
-
-  const opcoes = grupos.map((g): [string, string] => [g.id, `${g.nome} · ${formatarPreco(emCentavos(g.valor))}`])
 
   function mudar<K extends keyof FormularioGrupo>(campo: K, valor: FormularioGrupo[K]) {
     setForm((f) => ({ ...f, [campo]: valor }))
@@ -102,16 +100,23 @@ function CorpoMover({ bairros, grupos, onConfirmar, onFechar }: Omit<DialogoMove
       </div>
 
       {modo === 'existente' ? (
-        <MenuEscolha
+        <Select
           rotulo="Grupo de destino"
-          opcoes={opcoes}
-          atual={destino}
-          onEscolher={(v) => {
-            setDestino(v)
+          obrigatorio
+          placeholder="Escolha o grupo"
+          erro={erroDestino || undefined}
+          value={destino}
+          onChange={(e) => {
+            setDestino(e.target.value)
             setErroDestino('')
           }}
-          campo={{ obrigatorio: true, placeholder: 'Escolha o grupo', erro: erroDestino || undefined }}
-        />
+        >
+          {grupos.map((g) => (
+            <option key={g.id} value={g.id}>
+              {g.nome} · {formatarPreco(emCentavos(g.valor))}
+            </option>
+          ))}
+        </Select>
       ) : (
         <CamposGrupo form={form} erros={erros} onMudar={mudar} />
       )}

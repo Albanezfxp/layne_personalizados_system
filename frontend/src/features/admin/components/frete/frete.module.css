@@ -490,7 +490,7 @@ button.th {
 /* ---------- Diálogo (grupo e mover bairros) ---------- */
 
 .dialogo {
-  width: min(520px, calc(100vw - 32px));
+  width: min(640px, calc(100vw - 32px));
   max-height: calc(100dvh - 32px);
   padding: 0;
   border: 0;
@@ -498,6 +498,11 @@ button.th {
   background: var(--papel);
   color: var(--cor-texto);
   box-shadow: var(--sombra-modal);
+}
+
+/* Lista de seleção aberta: passa da borda do modal em vez de ser cortada por ele. */
+.dialogo:has([role='listbox']) {
+  overflow: visible;
 }
 
 .dialogo::backdrop {

@@ -1,21 +1,18 @@
 import { useState, type FormEvent } from "react";
 import { Button } from "../../../../components/ui/Button";
 import { Input } from "../../../../components/ui/Input";
+import { Select } from "../../../../components/ui/Select";
 import { formatarPreco } from "../../../../utils/formatarPreco";
 import {
   emCentavos,
   type DadosBairro,
   type GrupoFrete,
 } from "../../useFretePainel";
-import { MenuEscolha } from "../MenuEscolha";
 import { Dialogo } from "./Dialogo";
 import { mensagemDeErro } from "./formularioGrupo";
 import styles from "./frete.module.css";
 
-const CIDADES: [string, string][] = [
-  ["Cabedelo", "Cabedelo"],
-  ["João Pessoa", "João Pessoa"],
-];
+const CIDADES = ["Cabedelo", "João Pessoa"];
 
 interface DialogoBairroProps {
   aberto: boolean;
@@ -59,11 +56,6 @@ function CorpoBairro({
   const [falha, setFalha] = useState("");
   const [ocupado, setOcupado] = useState(false);
 
-  const opcoesGrupo = grupos.map((g): [string, string] => [
-    g.id,
-    `${g.nome} · ${formatarPreco(emCentavos(g.valor))}`,
-  ]);
-
   async function enviar(e: FormEvent) {
     e.preventDefault();
     const encontrados = {
@@ -87,20 +79,23 @@ function CorpoBairro({
   return (
     <form onSubmit={enviar} noValidate style={{ display: "contents" }}>
       <div className={styles.campos}>
-        <MenuEscolha
+        <Select
           rotulo="Cidade"
-          opcoes={CIDADES}
-          atual={cidade}
-          onEscolher={(v) => {
-            setCidade(v);
+          obrigatorio
+          placeholder="Escolha a cidade"
+          erro={erros.cidade}
+          value={cidade}
+          onChange={(e) => {
+            setCidade(e.target.value);
             setErros((x) => ({ ...x, cidade: undefined }));
           }}
-          campo={{
-            obrigatorio: true,
-            placeholder: "Escolha a cidade",
-            erro: erros.cidade,
-          }}
-        />
+        >
+          {CIDADES.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </Select>
         <Input
           rotulo="Nome do bairro"
           obrigatorio
@@ -113,20 +108,25 @@ function CorpoBairro({
             setErros((x) => ({ ...x, nome: undefined }));
           }}
         />
-        <MenuEscolha
+        {/* Linha inteira: nome do grupo e valor cabem sem cortar. */}
+        <Select
           rotulo="Grupo de frete"
-          opcoes={opcoesGrupo}
-          atual={grupo}
-          onEscolher={(v) => {
-            setGrupo(v);
+          obrigatorio
+          placeholder="Escolha o grupo"
+          erro={erros.grupo}
+          classeCampo={styles.campoLargo}
+          value={grupo}
+          onChange={(e) => {
+            setGrupo(e.target.value);
             setErros((x) => ({ ...x, grupo: undefined }));
           }}
-          campo={{
-            obrigatorio: true,
-            placeholder: "Escolha o grupo",
-            erro: erros.grupo,
-          }}
-        />
+        >
+          {grupos.map((g) => (
+            <option key={g.id} value={g.id}>
+              {g.nome} · {formatarPreco(emCentavos(g.valor))}
+            </option>
+          ))}
+        </Select>
       </div>
 
       {falha && (
