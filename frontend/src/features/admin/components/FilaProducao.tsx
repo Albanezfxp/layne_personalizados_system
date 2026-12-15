@@ -103,6 +103,13 @@ export const FilaProducao = memo(function FilaProducao({ pedidos }: { pedidos: P
           </tbody>
         </table>
       </div>
+
+      {/* No celular a lista não rola por dentro: o restante fica a um toque. */}
+      {pedidos.length > 9 && (
+        <Link to="/admin/producao" className={styles.verMais}>
+          Ver mais {pedidos.length - 9} na fila
+        </Link>
+      )}
     </article>
   )
 })

@@ -58,6 +58,16 @@
   overflow-y: auto;
 }
 
+.verMais {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  color: var(--cor-acao);
+  font-size: 14px;
+  font-weight: 700;
+}
+
 .rolagem[tabindex] {
   padding-right: 6px;
 }
@@ -257,6 +267,27 @@
 
   .etapas {
     width: min(168px, 100%);
+  }
+
+  /*
+ * Celular: rolagem dentro da página prende o dedo. Ficam os 9 primeiros em
+ * altura livre (o !important vence o max-height do useLimiteDeItens).
+ */
+  .rolagem {
+    max-height: none !important;
+    overflow: visible;
+  }
+
+  .rolagem[tabindex] {
+    padding-right: 0;
+  }
+
+  .tabela tbody tr:nth-child(n + 10) {
+    display: none;
+  }
+
+  .verMais {
+    display: flex;
   }
 }
 
