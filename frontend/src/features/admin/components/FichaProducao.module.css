@@ -578,9 +578,13 @@
 .outros summary {
   display: flex;
   align-items: center;
-  min-height: 44px;
-  color: var(--cor-texto-apoio);
-  font: 600 14px/1.3 var(--fonte-corpo);
+  justify-content: center;
+  min-height: 48px;
+  padding-inline: 16px;
+  border: 2px solid var(--grafite-profundo);
+  border-radius: 999px;
+  color: var(--grafite-profundo);
+  font: 700 15px/1.3 var(--fonte-corpo);
   cursor: pointer;
 }
 

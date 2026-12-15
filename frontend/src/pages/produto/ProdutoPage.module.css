@@ -211,6 +211,11 @@
   .palcoFixo .dicaGiro {
     display: none;
   }
+
+  /* A área da caneca termina logo abaixo da sombra, sem folga até as abas. */
+  .palcoFixo .previa {
+    margin-bottom: -14px;
+  }
 }
 
 /* Coluna de opções */
