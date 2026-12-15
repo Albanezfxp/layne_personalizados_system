@@ -44,6 +44,7 @@ export function ResumoPeriodo({ dados }: { dados: VisaoGeral }) {
             titulo={dados.vendas.titulo.replace('Vendas', 'Faturamento')}
             texto="O gráfico e o ticket médio são visíveis só para o proprietário."
             escuro
+            comBotao={false}
           />
         ) : (
           <RitmoVendas serie={dados.vendas} />
